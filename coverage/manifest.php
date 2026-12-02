@@ -99,5 +99,8 @@ return [
 
     // Library classes marked @internal that the demo still names, and why.
     // ApiCoverageTest keeps this list equal to the demo's imports.
-    'internal' => [],
+    'internal' => [
+        'Middag\\Ui\\Action\\ActionResult' => 'Provisional wire shape: the ticket close action answers with an ActionResult, outside the support promise until a client reads it.',
+        'Middag\\Ui\\Region\\Fragment' => 'Provisional wire shape: /ui/fragment serves a Fragment, outside the support promise until a client reads it.',
+    ],
 ];
