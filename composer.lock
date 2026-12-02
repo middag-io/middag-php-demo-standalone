@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "58565a321450649ac1b31fe18eac2261",
+    "content-hash": "18846c3cfcbdb2ae7a684fb261c1c1ec",
     "packages": [
         {
             "name": "middag-io/framework",
@@ -132,16 +132,16 @@
         },
         {
             "name": "middag-io/ui",
-            "version": "v2.0.0-rc.2",
+            "version": "v2.0.0-rc.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-ui.git",
-                "reference": "15b8b3652d764e07af3966294a2a9a9842e673bf"
+                "reference": "9d982b1fe9392a173488cd3f6a14a0ee6caa4541"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-ui/zipball/15b8b3652d764e07af3966294a2a9a9842e673bf",
-                "reference": "15b8b3652d764e07af3966294a2a9a9842e673bf",
+                "url": "https://api.github.com/repos/middag-io/middag-php-ui/zipball/9d982b1fe9392a173488cd3f6a14a0ee6caa4541",
+                "reference": "9d982b1fe9392a173488cd3f6a14a0ee6caa4541",
                 "shasum": ""
             },
             "require": {
@@ -188,8 +188,8 @@
                 "security": "https://github.com/middag-io/middag-php-ui/security/policy",
                 "source": "https://github.com/middag-io/middag-php-ui"
             },
-            "time": "2026-11-25T03:45:42+00:00",
-            "published-time": "2026-11-25T03:46:44+00:00"
+            "time": "2026-12-02T19:03:02+00:00",
+            "published-time": "2026-12-02T19:04:06+00:00"
         },
         {
             "name": "monolog/monolog",

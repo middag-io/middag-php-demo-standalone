@@ -44,9 +44,11 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 #[CoversNothing]
 final class WireSchemaTest extends DemoTestCase
 {
-    private const string SCHEMA_ID = 'https://ui-docs.middag.io/schemas/page-contract.json';
+    private const string SCHEMA_ID = 'https://ui-docs.middag.io/schemas/ui/2/page-contract.json';
 
-    private const string FRAGMENT_SCHEMA_ID = 'https://ui-docs.middag.io/schemas/fragment.json';
+    private const string FRAGMENT_SCHEMA_ID = 'https://ui-docs.middag.io/schemas/ui/2/fragment.json';
+
+    private const string PAGE_PROPS_SCHEMA_ID = 'https://ui-docs.middag.io/schemas/ui/2/page-props.json';
 
     /**
      * The `*BlockData` definitions the demo routes reach, sorted.
@@ -59,6 +61,7 @@ final class WireSchemaTest extends DemoTestCase
         'DenseTableBlockData',
         'DetailPanelBlockData',
         'EmptyStateBlockData',
+        'FormPanelBlockData',
         'LinkListBlockData',
         'MarkdownPanelBlockData',
         'MetricCardBlockData',
@@ -89,6 +92,37 @@ final class WireSchemaTest extends DemoTestCase
     {
         foreach (['/', '/tickets', '/tickets/1', '/tickets/1/edit', '/tickets/1/attachments', '/tickets/new', '/tickets/new?step=1', '/agents', '/agents/1', '/customers', '/parity', '/help', '/coverage', '/ui/page'] as $route) {
             yield $route => [$route];
+        }
+    }
+
+    /**
+     * The props of every page response (the contract plus overlay, help,
+     * inspector and editablePanel, next to the shared props the host merges)
+     * match the published page props schema.
+     */
+    #[Test]
+    #[DataProvider('inertiaRoutes')]
+    public function pagePropsMatchThePublishedSchema(string $route): void
+    {
+        $this->container->get(AuthenticatorInterface::class)->login(1, ['name' => 'Supervisor', 'capabilities' => ['helpdesk:supervise']]);
+
+        $props = $this->json($this->handle('GET', $route, [], ['HTTP_X_INERTIA' => 'true']))['props'];
+
+        $this->assertValid($props, self::PAGE_PROPS_SCHEMA_ID, $route . ' props');
+    }
+
+    /**
+     * The routes that answer with an Inertia page; /ui/page serves the bare
+     * contract.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function inertiaRoutes(): iterable
+    {
+        foreach (self::routes() as $name => $route) {
+            if ($name !== '/ui/page') {
+                yield $name => $route;
+            }
         }
     }
 
@@ -376,6 +410,7 @@ final class WireSchemaTest extends DemoTestCase
         $schemaDir = $this->projectRoot() . '/vendor/middag-io/ui/schema';
         $resolver->registerFile(self::SCHEMA_ID, $schemaDir . '/page-contract.json');
         $resolver->registerFile(self::FRAGMENT_SCHEMA_ID, $schemaDir . '/fragment.json');
+        $resolver->registerFile(self::PAGE_PROPS_SCHEMA_ID, $schemaDir . '/page-props.json');
 
         return $validator;
     }
