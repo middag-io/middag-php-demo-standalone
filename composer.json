@@ -3,6 +3,7 @@
   "description": "Standalone harness proving the middag-io/framework OSS surface + middag-io/ui contracts — no Moodle/WordPress host, no proprietary core. Boots a real PSR-15 HTTP app (contract-driven Inertia, session auth + #[Auth] gate, middleware pipeline, CSRF, flash/PRG) + Symfony Console command worker over SQLite (Active Record + Data Mapper, converged Symfony Messenger bus, hooks, forms, schema migrations, logging).",
   "type": "project",
   "license": "Apache-2.0",
+  "authors": [{"name": "MIDDAG", "email": "opensource@middag.io"}],
   "require": {
     "php": "^8.3",
     "ext-pdo": "*",

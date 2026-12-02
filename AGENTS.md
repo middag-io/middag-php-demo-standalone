@@ -51,18 +51,11 @@ silently here. And never import a host API or the proprietary core: that boundar
   `0.x`; from `2.0.0` it fails the version family check outside a window) —
   **never** `build(deps):`/`chore(deps):`, which release-please treats as non-user-facing and
   skips (the image then never publishes).
-- **Version family (https://docs.middag.dev/libraries/reference/versioning-and-compatibility):** this repo is in
-  the `middag-php-*` family. It stays on `0.x` until the family cut, then jumps to `2.0.0`
-  with every other member. From `2.0.0`: shared MAJOR.MINOR, PATCH is fix-only, `feat`
-  waits for a family MINOR window, a break waits for a family MAJOR window (deprecate
-  first in a MINOR), and one `^2.N` range for every `middag-io/*` sibling. The product
-  owner decides every family MINOR and MAJOR. The PR check
-  `php-version-family-check / check` reads the window from the org variable
-  `PHP_LIBS_OPEN_RELEASE`; `!`/`BREAKING CHANGE` fail now unless a MAJOR window is open, so
-  on `0.x` a break ships as `feat:`. A window counts as open only
-  when it is ahead of the demo's version; while one is open, merge the Release PR only at the
-  coordinated `X.Y.0`.
-  A waiting PR is kept current by merging `main` into it, never by rebase or force-push.
+- **Version family (https://docs.middag.dev/libraries/reference/versioning-and-compatibility/):** only the MAJOR is shared across the
+  `middag-php-*` family; MINOR and PATCH are per library. The maintainers open and close
+  each repository's `2.N` window. A `feat:` needs an open `2.N` (or MAJOR) window; `!`,
+  `BREAKING CHANGE:` and `Release-As:` are refused outside an open window. A waiting PR is
+  kept current by merging `main` into it, never by rebase or force-push.
   Detail: [`CONTRIBUTING.md`](CONTRIBUTING.md#versioning). Do not change the
   release-please `versioning` or the sibling ranges before the cut.
 - **PHP style:** `declare(strict_types=1)` in every file; PSR-12 + `@PhpCsFixer`; PSR-4
