@@ -28,14 +28,10 @@ Closes #
 - [ ] This PR introduces a breaking change
 
 <!--
-Version family: the `php-version-family-check / check` job fails a
-breaking change unless a family MAJOR window is open, and from 2.0.0 it fails a
-`feat` unless a family window is open. The window is the organization variable
-PHP_LIBS_OPEN_RELEASE, set on the order of the product owner. Do not use `!` or a
-`BREAKING CHANGE:` footer outside a family MAJOR window; on 0.x a break ships as
-`feat:`. A PR that has to wait stays open; keep it current by merging `main`
-into it (no rebase, no force-push).
-See CONTRIBUTING.md#versioning.
+Version family: only the MAJOR is shared; MINOR and PATCH are per library. The
+maintainers open and close each repository's 2.N window. A `feat:` needs an open
+2.N (or MAJOR) window; `!`, `BREAKING CHANGE:` and `Release-As:` are refused outside
+an open window. See CONTRIBUTING.md#versioning and https://docs.middag.dev/libraries/reference/versioning-and-compatibility/
 -->
 
 ## Scope check

@@ -91,55 +91,26 @@ Longer body when the "why" isn't obvious.
   `ci`, `chore`, `revert`.
 - One scope per commit, lowercase — the `commit-msg` hook rejects comma-separated
   multi-scope subjects. Do **not** mark a breaking change with `!` or a `BREAKING CHANGE:`
-  footer outside a family MAJOR window: the hook accepts both, but the version family
-  check refuses them. On `0.x` a break ships as `feat:`. See [Versioning](#versioning)
+  footer outside an open window: the hook accepts both, but the version family
+  check refuses them. See [Versioning](#versioning)
   for when a `feat` or a breaking change can land.
 - **Never** add `Co-Authored-By` trailers.
 - The branch base is **`main`**.
 
 ## Versioning
 
-The demo belongs to the `middag-php-*` version family
-(see https://docs.middag.dev/libraries/reference/versioning-and-compatibility). release-please derives
-each release from the commit types on `main`.
+Releases are cut by `release-please` from the Conventional Commit history on `main`.
+The family policy has one normative copy: <https://docs.middag.dev/libraries/reference/versioning-and-compatibility/>. In short:
 
-- **Now (`0.x`).** `feat:` and `fix:` cut a release as before. A breaking change ships
-  as `feat:`; `!` or a `BREAKING CHANGE:` footer fails the version family check unless
-  a family MAJOR window is open.
-- The `0.x` line is pre-stable and unsupported: it gets no backports or security fixes, and the move to `2.0.0` is a clean cut.
-- **The cut.** The family ships `2.0.0` through a coordinated
-  `Release-As: 2.0.0` in every family repo. The demo jumps from `0.x` to `2.0.0`.
-- **From `2.0.0`.** From `2.0.0`, the open-source `middag-php-*` libraries (`ui`, `framework`, `moodle`, `wordpress` and the `demo-standalone` example) share the MAJOR version. MINOR and PATCH releases are per library. Each library requires its siblings with `^2.N`, where `N` is the lowest MINOR it needs, so Composer installs a compatible set. A PATCH carries fixes only. A MINOR carries additive `@api` changes. A MAJOR carries breaking `@api` changes, deprecated first in a MINOR where possible. Only a MAJOR is a coordinated `Release-As: X.0.0` in every family repo, and the product owner decides each MAJOR. A dependency bump meant to ship a release is `fix(deps):`.
+- Only the MAJOR is shared across the `middag-php-*` family; MINOR and PATCH are per library.
+- The maintainers open and close each repository's `2.N` release window.
+- A `feat:` needs an open `2.N` (or MAJOR) window. `!`, `BREAKING CHANGE:` and
+  `Release-As:` are refused outside an open window.
+- A dependency bump meant to ship a release is `fix(deps):`.
 
-### The version family check
-
-`php-version-family-check / check` runs on every pull request
-(`.github/workflows/family-window.yml`). It reads the PR title and the header and
-footers of every commit in the PR except merge commits.
-
-- **The window** is the organization variable `PHP_LIBS_OPEN_RELEASE`, set and
-  cleared on the order of the product owner. Empty means closed. `X.Y` (with Y > 0)
-  is a family MINOR window. `X.0` is a family MAJOR window; the `2.0.0` cut is
-  window `2.0`. A PR into any branch other than `main` sees the window closed.
-- A `!` before the colon or a `BREAKING CHANGE:` footer fails unless a MAJOR window
-  is open.
-- A `feat` fails unless a window is open, but only once the version in
-  `.release-please-manifest.json` on the base branch is `2.0.0` or higher. Below
-  that, `feat` passes.
-- A `Release-As:` footer fails unless a window is open and the footer names the
-  `X.Y.0` of that window.
-
-The check still describes the earlier window model, including the family MINOR window. Under the policy above only the MAJOR is shared; the check will be aligned in a separate change, so until then follow what it enforces.
-
-To pass it, use the type that describes the change; never relabel a feature as a
-`fix`. A feature or a break that has to wait stays on its open PR. Keep the PR
-current by merging `main` into it, and re-run the check when the window opens.
-
-A window counts as open only when it is ahead of the demo's current version; a value
-left set after its family release reads as closed. While a window is open, the demo's
-Release PR is merged only at the coordinated `X.Y.0`. A re-run reads the base of the
-original event: after the `2.0.0` cut, a PR opened before the cut must merge `main`
-into it so that the check reads the new version.
+The `php-version-family-check / check` job reads the PR title and every non-merge
+commit. A PR that waits on it stays open and is kept current by merging `main` into
+it, never by rebase or force-push; re-run the check afterwards.
 
 ## Code of conduct
 

@@ -26,8 +26,9 @@ jobs:
       - name: Check the pull request
         uses: middag-io/actions/php-version-family-check@php-version-family-check-v1
         with:
-          # The family window is the organization variable PHP_LIBS_OPEN_RELEASE
-          # (empty = closed, X.Y = family MINOR window, X.0 = family MAJOR window).
+          # The window is the organization variable PHP_LIBS_OPEN_RELEASE (empty = closed).
+          # Only the MAJOR is shared across the family; MINOR and PATCH are per library,
+          # and the maintainers open and close each repository's 2.N window.
           window: ${{ vars.PHP_LIBS_OPEN_RELEASE }}
           family-from: 2.0.0
           title: ${{ github.event.pull_request.title }}
