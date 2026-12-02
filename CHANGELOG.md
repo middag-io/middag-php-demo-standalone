@@ -7,6 +7,28 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.1](https://github.com/middag-io/middag-php-demo-standalone/compare/v0.7.0...v2.0.0-rc.1) (2026-12-02)
+
+
+### Features
+
+* build on middag-io/framework 2.0.0-rc.4 ([c3f6a81](https://github.com/middag-io/middag-php-demo-standalone/commit/c3f6a8104897eefdbc4bff4d29a0e7469a698a1b))
+* build on middag-io/framework and middag-io/ui 2.0.0-rc.2 ([4a69a63](https://github.com/middag-io/middag-php-demo-standalone/commit/4a69a63815cf3367e1aafd69c9472158d0d864ad))
+* build on middag-io/ui 2.0.0-rc.3 ([070097a](https://github.com/middag-io/middag-php-demo-standalone/commit/070097afc0619a3ca8ef591c4bafaef4ffd9210c))
+* build the UI on @middag-io/react 0.52.0 ([b2f95e3](https://github.com/middag-io/middag-php-demo-standalone/commit/b2f95e3fee4d992d98753eef1a85c15f8da8fe7e))
+
+
+### Documentation
+
+* add the NOTICE file and the maintenance section ([215a652](https://github.com/middag-io/middag-php-demo-standalone/commit/215a652d92c9921f7d21bd35e0ae4cf1b2a535f7))
+* list the 2.0 requirements in the README ([4408caa](https://github.com/middag-io/middag-php-demo-standalone/commit/4408caa1ce8150004e979c309c88285d5e510c98))
+* say where upgrade notes start ([0e8a594](https://github.com/middag-io/middag-php-demo-standalone/commit/0e8a5947dd2cae850fa5513ce1a8350feb852341))
+
+
+### Miscellaneous
+
+* cut the first 2.0 release candidate ([72b7b78](https://github.com/middag-io/middag-php-demo-standalone/commit/72b7b785a300319ab7a2e62c268d4f02e0440a3b))
+
 ## [0.7.0](https://github.com/middag-io/middag-php-demo-standalone/compare/v0.6.0...v0.7.0) (2026-11-24)
 
 
