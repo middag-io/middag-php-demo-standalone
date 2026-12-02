@@ -131,6 +131,10 @@ supported. See
 [Versioning and compatibility](https://docs.middag.dev/libraries/reference/versioning-and-compatibility).
 The release version is also the Docker image tag.
 
+## Maintenance
+
+These libraries are maintained by MIDDAG for its own products. External issues and pull requests are handled on a best-effort basis. Security reports follow [`SECURITY.md`](SECURITY.md) (contact security@middag.io). For anything else, write to opensource@middag.io. The family versioning policy is at https://docs.middag.dev/libraries/reference/versioning-and-compatibility/
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md). Pull requests target `main`; commits follow
