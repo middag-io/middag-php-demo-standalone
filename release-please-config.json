@@ -2,18 +2,39 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "initial-version": "0.1.0",
-      "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": true,
+      "versioning": "prerelease",
+      "prerelease-type": "rc",
+      "prerelease": true,
       "changelog-sections": [
-        {"type": "feat", "section": "Features"},
-        {"type": "fix", "section": "Bug Fixes"},
-        {"type": "perf", "section": "Performance"},
-        {"type": "refactor", "section": "Refactoring"},
-        {"type": "docs", "section": "Documentation"},
-        {"type": "chore", "section": "Miscellaneous", "hidden": true}
+        {
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "refactor",
+          "section": "Refactoring"
+        },
+        {
+          "type": "docs",
+          "section": "Documentation"
+        },
+        {
+          "type": "chore",
+          "section": "Miscellaneous",
+          "hidden": true
+        }
       ],
-      "exclude-paths": ["docs"]
+      "exclude-paths": [
+        "docs"
+      ]
     }
   }
 }

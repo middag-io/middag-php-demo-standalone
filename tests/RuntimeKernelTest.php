@@ -22,7 +22,7 @@ use Middag\Framework\Bus\Transport\InMemoryTransport;
 use Middag\Framework\Bus\Transport\MiddagDoctrineTransport;
 use Middag\Framework\Bus\Transport\TransportLocator;
 use Middag\Framework\Runtime\ServiceMap;
-use Middag\Framework\Runtime\StandaloneKernel;
+use Middag\Framework\Runtime\StandaloneRuntime;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,7 +32,7 @@ use Symfony\Component\Messenger\Handler\HandlerDescriptor;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * The host-free runtime of the framework (Runtime\StandaloneKernel): a bus and a
+ * The host-free runtime of the framework (Runtime\StandaloneRuntime): a bus and a
  * worker over one PDO, with the handler map in a ServiceMap. With the Doctrine
  * transport, a command queued by one kernel is drained by another kernel on the
  * same database, as two processes would. Also the attribute handler locator and
@@ -58,11 +58,11 @@ final class RuntimeKernelTest extends TestCase
         $handler = new WorkerPingCommandHandler();
         $services = (new ServiceMap())->with(WorkerPingCommandHandler::class, $handler);
 
-        $sync = new StandaloneKernel(new PDO('sqlite::memory:'), $services);
+        $sync = new StandaloneRuntime(new PDO('sqlite::memory:'), $services);
         $envelope = $sync->bus()->dispatch(new WorkerPingCommand('a'));
         self::assertSame('pong:a', $envelope->last(HandledStamp::class)?->getResult());
 
-        $async = new StandaloneKernel(new PDO('sqlite::memory:'), $services, ['async' => new InMemoryTransport()], [WorkerPingCommand::class => ['async']]);
+        $async = new StandaloneRuntime(new PDO('sqlite::memory:'), $services, ['async' => new InMemoryTransport()], [WorkerPingCommand::class => ['async']]);
         self::assertInstanceOf(TransportLocator::class, $async->transports());
         $async->bus()->dispatch(new WorkerPingCommand('b'), [new UserContextStamp(7)]);
         self::assertSame(['a'], $handler->seen(), 'queued, not handled inline');
@@ -106,7 +106,7 @@ final class RuntimeKernelTest extends TestCase
         self::assertSame('pong:x', ($handlers[0]->getHandler())(new WorkerPingCommand('x')));
     }
 
-    private function kernelOnFile(WorkerPingCommandHandler $handler): StandaloneKernel
+    private function kernelOnFile(WorkerPingCommandHandler $handler): StandaloneRuntime
     {
         $dbal = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]);
         $transport = (new DoctrineTransportFactory())->create('doctrine', ['connection' => $dbal, 'queue_name' => 'demo']);
@@ -115,7 +115,7 @@ final class RuntimeKernelTest extends TestCase
         $pdo = $dbal->getNativeConnection();
         self::assertInstanceOf(PDO::class, $pdo);
 
-        return new StandaloneKernel(
+        return new StandaloneRuntime(
             $pdo,
             (new ServiceMap())->with(WorkerPingCommandHandler::class, $handler),
             ['durable' => $transport],
