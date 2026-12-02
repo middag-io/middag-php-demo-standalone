@@ -110,6 +110,57 @@ jobs:
           rector-script: ""
           audit-blocking-severities: critical, high
 
+  # Same as the highest job, with every Symfony package the demo requires held
+  # on 8.1 (composer update --with), so the oldest 8.x minor of the declared
+  # range '^7.4 || ^8.1' stays tested while it is supported upstream (Symfony
+  # 8.1 reaches its end of maintenance in January 2027).
+  php-library-check-highest-81:
+    name: php-library-check (PHP 8.4, highest, Symfony 8.1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the library (highest dependency versions, Symfony 8.1)
+        uses: middag-io/actions/php-library-check@php-library-check-v1
+        with:
+          php-version: "8.4"
+          php-extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3
+          static-checks: false
+          dependency-versions: highest
+          unset-platform-php: true
+          test-script: test:highest
+          tool-cache-paths: .cache
+          update-with: |
+            symfony/dotenv:~8.1.0
+            symfony/console:~8.1.0
+            symfony/doctrine-messenger:~8.1.0
+            symfony/event-dispatcher:~8.1.0
+            symfony/filesystem:~8.1.0
+            symfony/finder:~8.1.0
+            symfony/lock:~8.1.0
+            symfony/var-dumper:~8.1.0
+          expect-majors: |
+            symfony/dotenv:8.1
+            symfony/console:8.1
+            symfony/doctrine-messenger:8.1
+            symfony/event-dispatcher:8.1
+            symfony/filesystem:8.1
+            symfony/finder:8.1
+            symfony/lock:8.1
+            symfony/var-dumper:8.1
+          composer-validate: false
+          strict-psr: false
+          phpstan-script: ""
+          cs-fixer-script: ""
+          rector-script: ""
+          audit-blocking-severities: critical, high
+
   # Third run of the same component: removes the platform pin and resolves the
   # lowest stable versions the constraints allow (composer update
   # --prefer-lowest --prefer-stable) on PHP 8.3, the floor. The Symfony floor of
