@@ -7,6 +7,18 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.2](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.1...v2.0.0-rc.2) (2026-12-03)
+
+
+### Features
+
+* run on middag-io/ui 2.0.0-rc.5 and middag-io/framework 2.0.0-rc.7 ([54b5944](https://github.com/middag-io/middag-php-demo-standalone/commit/54b5944d6f3c0093010f5b410bd615dba3383710))
+
+
+### Documentation
+
+* add UPGRADING.md with the clean cut at 2.0.0 ([8f9f4d4](https://github.com/middag-io/middag-php-demo-standalone/commit/8f9f4d4e87d4e4b74f53c7efb3dfb2027d4e0156))
+
 ## [2.0.0-rc.1](https://github.com/middag-io/middag-php-demo-standalone/compare/v0.7.0...v2.0.0-rc.1) (2026-12-02)
 
 
