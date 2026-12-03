@@ -17,6 +17,8 @@ use InvalidArgumentException;
 use Middag\Ui\Navigation\Contract\NavigationRegistryInterface;
 use Middag\Ui\Navigation\NavigationNode;
 use Middag\Ui\Navigation\NavigationTree;
+use Middag\Ui\Shared\Enum\Emphasis;
+use Middag\Ui\Shared\Enum\Tone;
 use Middag\Ui\Shared\ValueObject\Translatable;
 
 /**
@@ -33,7 +35,7 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
     /** Lowercase http(s) prefix, a non-empty host, and no whitespace or control characters anywhere. */
     private const string EXTERNAL_HREF = '#^https?://[^/\s\x00-\x1F\x7F]+[^\s\x00-\x1F\x7F]*$#D';
 
-    /** @var array<string, array{key: string, label: string|Translatable, icon: ?string, route: ?string, params: array<string, mixed>, href: ?string, weight: int, parent: ?string, entityType: ?string, badgeVariant: ?string, statusColor: ?string, target: ?string}> */
+    /** @var array<string, array{key: string, label: string|Translatable, icon: ?string, route: ?string, params: array<string, mixed>, href: ?string, weight: int, parent: ?string, entityType: ?string, badgeEmphasis: ?Emphasis, tone: ?Tone, target: ?string}> */
     private array $nodes = [];
 
     /** @var array<string, string> */
@@ -63,10 +65,10 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
         ?string $icon = null,
         int $weight = 50,
         ?string $entityType = null,
-        ?string $badgeVariant = null,
-        ?string $statusColor = null,
+        ?Emphasis $badgeEmphasis = null,
+        ?Tone $tone = null,
     ): static {
-        return $this->node($key, $label, $icon, $weight, entityType: $entityType, badgeVariant: $badgeVariant, statusColor: $statusColor);
+        return $this->node($key, $label, $icon, $weight, entityType: $entityType, badgeEmphasis: $badgeEmphasis, tone: $tone);
     }
 
     public function section(
@@ -75,10 +77,10 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
         ?string $icon = null,
         int $weight = 50,
         ?string $entityType = null,
-        ?string $badgeVariant = null,
-        ?string $statusColor = null,
+        ?Emphasis $badgeEmphasis = null,
+        ?Tone $tone = null,
     ): static {
-        return $this->node($key, $label, $icon, $weight, entityType: $entityType, badgeVariant: $badgeVariant, statusColor: $statusColor);
+        return $this->node($key, $label, $icon, $weight, entityType: $entityType, badgeEmphasis: $badgeEmphasis, tone: $tone);
     }
 
     /**
@@ -96,14 +98,14 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
         ?string $icon = null,
         int $weight = 50,
         ?string $entityType = null,
-        ?string $badgeVariant = null,
-        ?string $statusColor = null,
+        ?Emphasis $badgeEmphasis = null,
+        ?Tone $tone = null,
         ?string $target = null,
         ?string $href = null,
     ): static {
         $this->assertDestination($key, $route, $routeParams, $href);
 
-        return $this->node($key, $label, $icon, $weight, $route, $routeParams, $href, $entityType, $badgeVariant, $statusColor, $target);
+        return $this->node($key, $label, $icon, $weight, $route, $routeParams, $href, $entityType, $badgeEmphasis, $tone, $target);
     }
 
     public function capability(string $nodeKey, string $capability): static
@@ -180,8 +182,8 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
         array $routeParams = [],
         ?string $href = null,
         ?string $entityType = null,
-        ?string $badgeVariant = null,
-        ?string $statusColor = null,
+        ?Emphasis $badgeEmphasis = null,
+        ?Tone $tone = null,
         ?string $target = null,
     ): static {
         $dot = strrpos($key, '.');
@@ -195,8 +197,8 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
             'weight' => $weight,
             'parent' => $dot === false ? null : substr($key, 0, $dot),
             'entityType' => $entityType,
-            'badgeVariant' => $badgeVariant,
-            'statusColor' => $statusColor,
+            'badgeEmphasis' => $badgeEmphasis,
+            'tone' => $tone,
             'target' => $target,
         ];
 
@@ -228,8 +230,8 @@ final class DemoNavigationRegistry implements NavigationRegistryInterface
                 weight: $node['weight'],
                 capability: $this->capabilities[$key] ?? null,
                 entityType: $node['entityType'],
-                badgeVariant: $node['badgeVariant'],
-                statusColor: $node['statusColor'],
+                badgeEmphasis: $node['badgeEmphasis'],
+                tone: $node['tone'],
                 target: $node['target'],
             );
         }

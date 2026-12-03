@@ -37,7 +37,7 @@ final class HelpPage extends AbstractPage
 
                 // empty_state via generic block() → object-shaped cta {label, href}.
                 $region->block('empty_state', 'getting_started', [
-                    'variant' => 'first-use',
+                    'variant' => 'first_use',
                     'icon' => 'sparkles',
                     'description' => 'New here? Open your first ticket to watch the form pipeline, dual-ORM writes and async SLA escalation in action.',
                     'cta' => ['label' => 'Open a ticket', 'href' => '/tickets/new'],
