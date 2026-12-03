@@ -76,17 +76,17 @@ final class DashboardController extends AbstractController
         $avgCsat = $csat !== [] ? (string) round(array_sum($csat) / count($csat), 1) : '—';
 
         // status_strip "SLA health": open counts per priority tier, plus the
-        // auto-derived score ring (% of tickets already resolved). statusStrip()
-        // has no score param, so emit via the generic block() escape hatch.
+        // auto-derived score ring (% of tickets already resolved), each item
+        // coloured by its `tone`.
         $openByPriority = [];
         foreach ($open as $t) {
             $openByPriority[(string) $t->priority] = ($openByPriority[(string) $t->priority] ?? 0) + 1;
         }
         $strip = [
-            ['key' => 'urgent', 'label' => 'Urgent open', 'value' => (string) ($openByPriority['urgent'] ?? 0), 'appearance' => 'danger'],
-            ['key' => 'high', 'label' => 'High open', 'value' => (string) ($openByPriority['high'] ?? 0), 'appearance' => 'warning'],
-            ['key' => 'normal', 'label' => 'Normal open', 'value' => (string) ($openByPriority['normal'] ?? 0), 'appearance' => 'info'],
-            ['key' => 'low', 'label' => 'Low open', 'value' => (string) ($openByPriority['low'] ?? 0), 'appearance' => 'neutral'],
+            ['key' => 'urgent', 'label' => 'Urgent open', 'value' => (string) ($openByPriority['urgent'] ?? 0), 'tone' => 'danger'],
+            ['key' => 'high', 'label' => 'High open', 'value' => (string) ($openByPriority['high'] ?? 0), 'tone' => 'warning'],
+            ['key' => 'normal', 'label' => 'Normal open', 'value' => (string) ($openByPriority['normal'] ?? 0), 'tone' => 'info'],
+            ['key' => 'low', 'label' => 'Low open', 'value' => (string) ($openByPriority['low'] ?? 0), 'tone' => 'neutral'],
         ];
         $score = $total > 0 ? (int) round($resolved / $total * 100) : 0;
 
@@ -125,8 +125,8 @@ final class DashboardController extends AbstractController
                 $region->metricCard('csat', $avgCsat, 'Avg CSAT', icon: 'star');
             })
             ->region('content', function (RegionBuilder $region) use ($strip, $score, $rows, $trend): void {
-                // status_strip with the score ring → generic block() (no typed score arg).
-                $region->block('status_strip', 'sla_health', ['items' => $strip, 'score' => $score]);
+                // status_strip with the score ring.
+                $region->statusStrip('sla_health', $strip, score: $score);
 
                 // chart block — the trend, rendered by the free ChartBlock.
                 $region->chart('trend', ChartType::Bar, [new ChartSeries('created', 'Created')], 'date', $trend);

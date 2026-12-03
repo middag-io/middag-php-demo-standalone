@@ -50,6 +50,7 @@ use Middag\Ui\Shared\Enum\ActionIntent;
 use Middag\Ui\Shared\Enum\HttpMethod;
 use Middag\Ui\Shared\Enum\NotificationLevel;
 use Middag\Ui\Shared\Enum\RenderTarget;
+use Middag\Ui\Shared\Enum\Size;
 use Middag\Ui\Shared\ValueObject\Notification;
 use Middag\Ui\Table\FilterDefinition;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -114,7 +115,7 @@ final class TicketController extends AbstractController
 
         // The queue table is the cell-renderer showcase: each column's `variant`
         // selects the React cell, so the row VALUES are shaped per cell — a plain
-        // string for `status`, the {label,appearance,icon} object for `rich_status`,
+        // string for `status`, the {label,tone,icon} object for `rich_status`,
         // an {text,sublabel} object for `annotated`, a [{label,href}] list for
         // the custom `tag_chips` cell, and a unix int for `timestamp`.
         $rows = array_map(
@@ -127,7 +128,7 @@ final class TicketController extends AbstractController
                     'status' => (string) $t->status,
                     'priority' => [
                         'label' => ucfirst((string) $t->priority),
-                        'appearance' => self::priorityAppearance((string) $t->priority),
+                        'tone' => self::priorityTone((string) $t->priority),
                         'icon' => self::priorityIcon((string) $t->priority),
                     ],
                     'channel' => (string) $t->channel,
@@ -265,7 +266,7 @@ final class TicketController extends AbstractController
                 'actor' => (string) $c->author,
                 'action' => ($c->is_internal ? '🔒 ' : '') . $c->body,
                 'icon' => $c->is_internal ? 'lock' : 'message-circle',
-                'color' => $c->is_internal ? 'warning' : 'info',
+                'tone' => $c->is_internal ? 'warning' : 'info',
                 'timestamp' => (int) $c->created_at,
             ],
             $comments,
@@ -285,6 +286,7 @@ final class TicketController extends AbstractController
             ->actions(array_values(array_filter([
                 PageBuilder::action('edit', 'Edit', ActionTarget::link('/tickets/' . $id . '/edit'), ActionIntent::Primary, 'pencil'),
                 $ticket->status !== 'closed' ? $this->closeAction($id) : null,
+                $this->statusGuideAction(),
                 PageBuilder::action('attachments', 'Attachments', ActionTarget::link('/tickets/' . $id . '/attachments'), ActionIntent::Secondary, 'paperclip'),
                 PageBuilder::action('back', 'All tickets', ActionTarget::link('/tickets'), ActionIntent::Secondary, 'arrow-left'),
             ])))
@@ -543,7 +545,28 @@ final class TicketController extends AbstractController
             target: ActionTarget::request('/tickets/' . $id . '/close', HttpMethod::Post),
             intent: ActionIntent::Danger,
             icon: 'circle-check',
-            confirmation: new Confirmation('Close this ticket?', 'The ticket moves to closed. You can reopen it from the edit form.', 'Close ticket'),
+            confirmation: new Confirmation('Close this ticket?', 'The ticket moves to closed. You can reopen it from the edit form.', 'Close ticket', intent: ActionIntent::Danger),
+        );
+    }
+
+    /**
+     * The status guide opens in a small modal: content the reader glances at
+     * without leaving the ticket, so it carries its blocks instead of a URL.
+     */
+    private function statusGuideAction(): Action
+    {
+        $lines = array_map(static fn (string $status): string => '- **' . ucfirst($status) . '**', Ticket::STATUSES);
+
+        return PageBuilder::action(
+            'status-guide',
+            'Status guide',
+            ActionTarget::modal(
+                [BlockBuilder::markdownPanel('status_guide', "A ticket moves through these states, in order:\n\n" . implode("\n", $lines))],
+                'Ticket statuses',
+                Size::Small,
+            ),
+            ActionIntent::Secondary,
+            'circle-help',
         );
     }
 
@@ -551,7 +574,7 @@ final class TicketController extends AbstractController
      * One status_strip item per lifecycle state: states before the current one are
      * done, the current one is highlighted, later ones are pending.
      *
-     * @return list<array{key: string, label: string, value: string, appearance: string}>
+     * @return list<array{key: string, label: string, value: string, tone: string}>
      */
     private function lifecycleItems(string $current): array
     {
@@ -561,12 +584,12 @@ final class TicketController extends AbstractController
         $items = [];
 
         foreach (Ticket::STATUSES as $index => $status) {
-            [$value, $appearance] = match (true) {
+            [$value, $tone] = match (true) {
                 $index < $position => ['Done', 'success'],
                 $index === $position => ['Current', 'info'],
                 default => ['Pending', 'neutral'],
             };
-            $items[] = ['key' => $status, 'label' => ucfirst($status), 'value' => $value, 'appearance' => $appearance];
+            $items[] = ['key' => $status, 'label' => ucfirst($status), 'value' => $value, 'tone' => $tone];
         }
 
         return $items;
@@ -675,8 +698,8 @@ final class TicketController extends AbstractController
         );
     }
 
-    /** rich_status appearance for a ticket priority (one of success/warning/danger/info/neutral). */
-    private static function priorityAppearance(string $priority): string
+    /** rich_status tone for a ticket priority (one of success/warning/danger/info/neutral). */
+    private static function priorityTone(string $priority): string
     {
         return match ($priority) {
             'urgent' => 'danger',

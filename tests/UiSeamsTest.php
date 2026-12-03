@@ -21,6 +21,8 @@ use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Ui\Navigation\Contract\NavigationRegistryInterface;
 use Middag\Ui\Page\PageContract;
+use Middag\Ui\Shared\Enum\Emphasis;
+use Middag\Ui\Shared\Enum\Tone;
 use Middag\Ui\Shared\ValueObject\Translatable;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,6 +61,20 @@ final class UiSeamsTest extends DemoTestCase
         self::assertSame('post', $close['target']['method'] ?? null);
         self::assertSame('/tickets/1/close', $close['target']['endpoint'] ?? null);
         self::assertSame('Close this ticket?', $close['confirmation']['title'] ?? null);
+        self::assertSame('danger', $close['confirmation']['intent'] ?? null);
+    }
+
+    #[Test]
+    public function detailOffersAStatusGuideInASmallModal(): void
+    {
+        $page = $this->contract('/tickets/1')['page'];
+
+        $guide = array_values(array_filter($page['actions'] ?? [], static fn (array $action): bool => $action['id'] === 'status-guide'))[0] ?? null;
+        self::assertIsArray($guide);
+        self::assertSame('modal', $guide['target']['kind'] ?? null);
+        self::assertSame('sm', $guide['target']['size'] ?? null);
+        self::assertSame('Ticket statuses', $guide['target']['title'] ?? null);
+        self::assertSame('markdown_panel', $guide['target']['blocks'][0]['type'] ?? null);
     }
 
     #[Test]
@@ -140,20 +156,20 @@ final class UiSeamsTest extends DemoTestCase
 
             return '/' . $route;
         }))
-            ->group('desk', new Translatable('nav.desk', 'helpdesk'), 'inbox', 10, entityType: 'queue', badgeVariant: 'info', statusColor: 'blue')
-            ->section('desk.work', 'Work', statusColor: 'green')
-            ->item('desk.work.queue', 'Queue', 'queue', entityType: 'ticket', badgeVariant: 'warning', statusColor: 'amber')
+            ->group('desk', new Translatable('nav.desk', 'helpdesk'), 'inbox', 10, entityType: 'queue', badgeEmphasis: Emphasis::Strong, tone: Tone::Info)
+            ->section('desk.work', 'Work', tone: Tone::Success)
+            ->item('desk.work.queue', 'Queue', 'queue', entityType: 'ticket', badgeEmphasis: Emphasis::Subtle, tone: Tone::Warning)
             ->item('desk.work.docs', new Translatable('nav.docs', 'helpdesk', ['product' => 'demo']), null, target: '_blank', href: 'https://docs.middag.dev');
 
         $built = $registry->build('queue')->jsonSerialize();
         $desk = json_decode((string) json_encode($built['tree'][0]), true);
 
         self::assertSame(['key' => 'nav.desk', 'domain' => 'helpdesk'], $desk['label'], 'a Translatable label is emitted unresolved');
-        self::assertSame(['queue', 'info', 'blue'], [$desk['entityType'], $desk['badgeVariant'], $desk['statusColor']]);
+        self::assertSame(['queue', 'strong', 'info'], [$desk['entityType'], $desk['badgeEmphasis'], $desk['tone']]);
         $work = $desk['children'][0];
-        self::assertSame('green', $work['statusColor']);
+        self::assertSame('success', $work['tone']);
         [$queue, $docs] = $work['children'];
-        self::assertSame(['/queue', 'ticket', 'warning', 'amber'], [$queue['href'], $queue['entityType'], $queue['badgeVariant'], $queue['statusColor']]);
+        self::assertSame(['/queue', 'ticket', 'subtle', 'warning'], [$queue['href'], $queue['entityType'], $queue['badgeEmphasis'], $queue['tone']]);
         self::assertSame('https://docs.middag.dev', $docs['href'], 'an external href is used as given');
         self::assertSame('_blank', $docs['target']);
         self::assertSame(['key' => 'nav.docs', 'domain' => 'helpdesk', 'params' => ['product' => 'demo']], $docs['label']);

@@ -61,6 +61,6 @@ final class TicketDto
     #[Field(type: FieldType::Tags)]
     public ?string $tags = null;
 
-    #[Field(type: FieldType::Datetime)]
+    #[Field(type: FieldType::DateTime)]
     public ?string $dueAt = null;
 }

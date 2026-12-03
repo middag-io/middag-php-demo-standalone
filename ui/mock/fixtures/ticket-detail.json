@@ -2,7 +2,7 @@
     "component": "Page",
     "props": {
         "auth": {
-            "id": 1,
+            "id": "1",
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
@@ -59,16 +59,16 @@
             "activeKey": "tickets",
             "footer": []
         },
-        "version": "demo-0.5",
         "locale": "en",
         "theme": {
-            "appearance": "light"
+            "appearance": "light",
+            "strings": []
         },
         "flash": [],
         "errors": [],
         "csrf_token": "dev-csrf-token",
         "contract": {
-            "version": "1",
+            "version": "2",
             "shell": "basic",
             "page": {
                 "key": "demo.tickets.show",
@@ -107,9 +107,39 @@
                         "confirmation": {
                             "title": "Close this ticket?",
                             "message": "The ticket moves to closed. You can reopen it from the edit form.",
-                            "variant": "default",
+                            "intent": "danger",
                             "confirmLabel": "Close ticket"
                         }
+                    },
+                    {
+                        "id": "status-guide",
+                        "label": "Status guide",
+                        "target": {
+                            "kind": "modal",
+                            "blocks": [
+                                {
+                                    "type": "markdown_panel",
+                                    "key": "status_guide",
+                                    "data": {
+                                        "content": "A ticket moves through these states, in order:\n\n- **New**\n- **Open**\n- **Pending**\n- **Resolved**\n- **Closed**"
+                                    }
+                                }
+                            ],
+                            "title": "Ticket statuses",
+                            "size": "sm"
+                        },
+                        "intent": "secondary",
+                        "icon": "circle-help"
+                    },
+                    {
+                        "id": "attachments",
+                        "label": "Attachments",
+                        "target": {
+                            "kind": "link",
+                            "href": "/tickets/1/attachments"
+                        },
+                        "intent": "secondary",
+                        "icon": "paperclip"
                     },
                     {
                         "id": "back",
@@ -136,31 +166,31 @@
                                         "key": "new",
                                         "label": "New",
                                         "value": "Current",
-                                        "appearance": "info"
+                                        "tone": "info"
                                     },
                                     {
                                         "key": "open",
                                         "label": "Open",
                                         "value": "Pending",
-                                        "appearance": "neutral"
+                                        "tone": "neutral"
                                     },
                                     {
                                         "key": "pending",
                                         "label": "Pending",
                                         "value": "Pending",
-                                        "appearance": "neutral"
+                                        "tone": "neutral"
                                     },
                                     {
                                         "key": "resolved",
                                         "label": "Resolved",
                                         "value": "Pending",
-                                        "appearance": "neutral"
+                                        "tone": "neutral"
                                     },
                                     {
                                         "key": "closed",
                                         "label": "Closed",
                                         "value": "Pending",
-                                        "appearance": "neutral"
+                                        "tone": "neutral"
                                     }
                                 ]
                             }
@@ -186,7 +216,7 @@
                                                                 {
                                                                     "key": "ref",
                                                                     "label": "Reference",
-                                                                    "value": "69a5bbceda07"
+                                                                    "value": "f4c2559109d4"
                                                                 },
                                                                 {
                                                                     "key": "subject",
@@ -231,7 +261,7 @@
                                                                 {
                                                                     "key": "created",
                                                                     "label": "Created",
-                                                                    "value": "2026-11-16 14:53"
+                                                                    "value": "2026-12-03 04:07"
                                                                 },
                                                                 {
                                                                     "key": "resolved",
@@ -267,176 +297,176 @@
                                                                     "actor": "Sofia Nunes",
                                                                     "action": "Opening this ticket. Refund processed for duplicate charge.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1793937262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795367289
                                                                 },
                                                                 {
                                                                     "id": "22",
                                                                     "actor": "Diego Melo",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1793940802
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795370829
                                                                 },
                                                                 {
                                                                     "id": "19",
                                                                     "actor": "Rafael Alves",
                                                                     "action": "Opening this ticket. Update billing address.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794027262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795457289
                                                                 },
                                                                 {
                                                                     "id": "20",
                                                                     "actor": "Carla Dias",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794030802
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795460829
                                                                 },
                                                                 {
                                                                     "id": "17",
                                                                     "actor": "Pedro Santos",
                                                                     "action": "Opening this ticket. How to invite a teammate.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794117262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795547289
                                                                 },
                                                                 {
                                                                     "id": "18",
                                                                     "actor": "Bruno Lima",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794120802
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795550829
                                                                 },
                                                                 {
                                                                     "id": "15",
                                                                     "actor": "Maria Silva",
                                                                     "action": "Opening this ticket. CSV upload encoding fixed.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794293662
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795723689
                                                                 },
                                                                 {
                                                                     "id": "16",
                                                                     "actor": "Ana Souza",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794297202
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795727229
                                                                 },
                                                                 {
                                                                     "id": "13",
                                                                     "actor": "Lucia Costa",
                                                                     "action": "Opening this ticket. Typo on settings page.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794383662
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795813689
                                                                 },
                                                                 {
                                                                     "id": "14",
                                                                     "actor": "Diego Melo",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794387202
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795817229
                                                                 },
                                                                 {
                                                                     "id": "11",
                                                                     "actor": "Joao Pereira",
                                                                     "action": "Opening this ticket. Clarify pricing tiers.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794473662
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795903689
                                                                 },
                                                                 {
                                                                     "id": "12",
                                                                     "actor": "Carla Dias",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794477202
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795907229
                                                                 },
                                                                 {
                                                                     "id": "9",
                                                                     "actor": "Sofia Nunes",
                                                                     "action": "Opening this ticket. Awaiting customer logs for sync issue.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794563662
+                                                                    "tone": "info",
+                                                                    "timestamp": 1795993689
                                                                 },
                                                                 {
                                                                     "id": "10",
                                                                     "actor": "Bruno Lima",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794567202
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1795997229
                                                                 },
                                                                 {
                                                                     "id": "5",
                                                                     "actor": "Pedro Santos",
                                                                     "action": "Opening this ticket. Feature request: dark mode.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794657262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1796087289
                                                                 },
                                                                 {
                                                                     "id": "6",
                                                                     "actor": "Diego Melo",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794660802
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1796090829
                                                                 },
                                                                 {
                                                                     "id": "7",
                                                                     "actor": "Rafael Alves",
                                                                     "action": "Opening this ticket. Production dashboard not loading.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794740062
+                                                                    "tone": "info",
+                                                                    "timestamp": 1796170089
                                                                 },
                                                                 {
                                                                     "id": "8",
                                                                     "actor": "Ana Souza",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794743602
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1796173629
                                                                 },
                                                                 {
                                                                     "id": "3",
                                                                     "actor": "Maria Silva",
                                                                     "action": "Opening this ticket. API returns 500 on bulk import.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794747262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1796177289
                                                                 },
                                                                 {
                                                                     "id": "4",
                                                                     "actor": "Carla Dias",
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
-                                                                    "color": "warning",
-                                                                    "timestamp": 1794750802
+                                                                    "tone": "warning",
+                                                                    "timestamp": 1796180829
                                                                 },
                                                                 {
                                                                     "id": "2",
                                                                     "actor": "Lucia Costa",
                                                                     "action": "Opening this ticket. Invoice PDF export is blank.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794837262
+                                                                    "tone": "info",
+                                                                    "timestamp": 1796267289
                                                                 },
                                                                 {
                                                                     "id": "1",
                                                                     "actor": "Joao Pereira",
                                                                     "action": "Opening this ticket. Cannot log in after password reset.",
                                                                     "icon": "message-circle",
-                                                                    "color": "info",
-                                                                    "timestamp": 1794840862
+                                                                    "tone": "info",
+                                                                    "timestamp": 1796270889
                                                                 }
                                                             ]
                                                         }
@@ -454,7 +484,7 @@
                                                 "type": "markdown_panel",
                                                 "key": "sla",
                                                 "data": {
-                                                    "content": "### Urgent SLA\n\n- **Priority tier:** urgent\n- **Response target:** 15 min\n- **Resolution target:** 240 min\n- **Due:** 2026-11-17 14:53\n- **Resolved:** not yet"
+                                                    "content": "### Urgent SLA\n\n- **Priority tier:** urgent\n- **Response target:** 15 min\n- **Resolution target:** 240 min\n- **Due:** 2026-12-04 04:07\n- **Resolved:** not yet"
                                                 }
                                             }
                                         ]

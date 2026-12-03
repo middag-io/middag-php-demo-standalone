@@ -2,7 +2,7 @@
     "component": "Page",
     "props": {
         "auth": {
-            "id": 1,
+            "id": "1",
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
@@ -59,16 +59,16 @@
             "activeKey": "tickets",
             "footer": []
         },
-        "version": "demo-0.5",
         "locale": "en",
         "theme": {
-            "appearance": "light"
+            "appearance": "light",
+            "strings": []
         },
         "flash": [],
         "errors": [],
         "csrf_token": "dev-csrf-token",
         "contract": {
-            "version": "1",
+            "version": "2",
             "shell": "basic",
             "page": {
                 "key": "demo.tickets",
@@ -148,8 +148,7 @@
                                     },
                                     {
                                         "key": "customer",
-                                        "label": "Customer",
-                                        "sortable": true
+                                        "label": "Customer"
                                     },
                                     {
                                         "key": "assignee",
@@ -176,7 +175,7 @@
                                         "status": "new",
                                         "priority": {
                                             "label": "Urgent",
-                                            "appearance": "danger",
+                                            "tone": "danger",
                                             "icon": "flame"
                                         },
                                         "channel": "phone",
@@ -195,7 +194,7 @@
                                                 "href": "/tickets?search=login"
                                             }
                                         ],
-                                        "created": 1794840802
+                                        "created": 1796270829
                                     },
                                     {
                                         "id": 2,
@@ -203,7 +202,7 @@
                                         "status": "new",
                                         "priority": {
                                             "label": "High",
-                                            "appearance": "warning",
+                                            "tone": "warning",
                                             "icon": "flame"
                                         },
                                         "channel": "web",
@@ -222,7 +221,7 @@
                                                 "href": "/tickets?search=export"
                                             }
                                         ],
-                                        "created": 1794837202
+                                        "created": 1796267229
                                     },
                                     {
                                         "id": 3,
@@ -230,7 +229,7 @@
                                         "status": "open",
                                         "priority": {
                                             "label": "High",
-                                            "appearance": "warning",
+                                            "tone": "warning",
                                             "icon": "flame"
                                         },
                                         "channel": "email",
@@ -249,7 +248,7 @@
                                                 "href": "/tickets?search=import"
                                             }
                                         ],
-                                        "created": 1794747202
+                                        "created": 1796177229
                                     },
                                     {
                                         "id": 5,
@@ -257,7 +256,7 @@
                                         "status": "open",
                                         "priority": {
                                             "label": "Urgent",
-                                            "appearance": "danger",
+                                            "tone": "danger",
                                             "icon": "flame"
                                         },
                                         "channel": "phone",
@@ -276,7 +275,7 @@
                                                 "href": "/tickets?search=dashboard"
                                             }
                                         ],
-                                        "created": 1794740002
+                                        "created": 1796170029
                                     },
                                     {
                                         "id": 4,
@@ -284,7 +283,7 @@
                                         "status": "open",
                                         "priority": {
                                             "label": "Normal",
-                                            "appearance": "info",
+                                            "tone": "info",
                                             "icon": "circle"
                                         },
                                         "channel": "web",
@@ -303,7 +302,7 @@
                                                 "href": "/tickets?search=enhancement"
                                             }
                                         ],
-                                        "created": 1794657202
+                                        "created": 1796087229
                                     },
                                     {
                                         "id": 6,
@@ -311,7 +310,7 @@
                                         "status": "pending",
                                         "priority": {
                                             "label": "Normal",
-                                            "appearance": "info",
+                                            "tone": "info",
                                             "icon": "circle"
                                         },
                                         "channel": "email",
@@ -330,7 +329,7 @@
                                                 "href": "/tickets?search=waiting"
                                             }
                                         ],
-                                        "created": 1794563602
+                                        "created": 1795993629
                                     },
                                     {
                                         "id": 7,
@@ -338,7 +337,7 @@
                                         "status": "pending",
                                         "priority": {
                                             "label": "Low",
-                                            "appearance": "neutral",
+                                            "tone": "neutral",
                                             "icon": "arrow-down"
                                         },
                                         "channel": "web",
@@ -357,7 +356,7 @@
                                                 "href": "/tickets?search=pricing"
                                             }
                                         ],
-                                        "created": 1794473602
+                                        "created": 1795903629
                                     },
                                     {
                                         "id": 8,
@@ -365,7 +364,7 @@
                                         "status": "resolved",
                                         "priority": {
                                             "label": "Normal",
-                                            "appearance": "info",
+                                            "tone": "info",
                                             "icon": "circle"
                                         },
                                         "channel": "web",
@@ -384,7 +383,7 @@
                                                 "href": "/tickets?search=copy"
                                             }
                                         ],
-                                        "created": 1794383602
+                                        "created": 1795813629
                                     },
                                     {
                                         "id": 9,
@@ -392,7 +391,7 @@
                                         "status": "resolved",
                                         "priority": {
                                             "label": "High",
-                                            "appearance": "warning",
+                                            "tone": "warning",
                                             "icon": "flame"
                                         },
                                         "channel": "email",
@@ -411,7 +410,7 @@
                                                 "href": "/tickets?search=csv"
                                             }
                                         ],
-                                        "created": 1794293602
+                                        "created": 1795723629
                                     },
                                     {
                                         "id": 10,
@@ -419,7 +418,7 @@
                                         "status": "closed",
                                         "priority": {
                                             "label": "Normal",
-                                            "appearance": "info",
+                                            "tone": "info",
                                             "icon": "circle"
                                         },
                                         "channel": "web",
@@ -434,63 +433,79 @@
                                                 "href": "/tickets?search=onboarding"
                                             }
                                         ],
-                                        "created": 1794117202
-                                    },
-                                    {
-                                        "id": 11,
-                                        "subject": "Update billing address",
-                                        "status": "closed",
-                                        "priority": {
-                                            "label": "Low",
-                                            "appearance": "neutral",
-                                            "icon": "arrow-down"
-                                        },
-                                        "channel": "email",
-                                        "customer": "Rafael Alves",
-                                        "assignee": {
-                                            "text": "Carla Dias",
-                                            "sublabel": "assigned"
-                                        },
-                                        "tags": [
-                                            {
-                                                "label": "billing",
-                                                "href": "/tickets?search=billing"
-                                            }
-                                        ],
-                                        "created": 1794027202
-                                    },
-                                    {
-                                        "id": 12,
-                                        "subject": "Refund processed for duplicate charge",
-                                        "status": "closed",
-                                        "priority": {
-                                            "label": "High",
-                                            "appearance": "warning",
-                                            "icon": "flame"
-                                        },
-                                        "channel": "phone",
-                                        "customer": "Sofia Nunes",
-                                        "assignee": {
-                                            "text": "Diego Melo",
-                                            "sublabel": "assigned"
-                                        },
-                                        "tags": [
-                                            {
-                                                "label": "billing",
-                                                "href": "/tickets?search=billing"
-                                            },
-                                            {
-                                                "label": "refund",
-                                                "href": "/tickets?search=refund"
-                                            }
-                                        ],
-                                        "created": 1793937202
+                                        "created": 1795547229
                                     }
                                 ],
-                                "rowHref": "/tickets/{id}"
+                                "rowHref": "/tickets/{id}",
+                                "pagination": {
+                                    "page": 1,
+                                    "perPage": 10,
+                                    "total": 12,
+                                    "lastPage": 2
+                                },
+                                "sort": {
+                                    "column": "created",
+                                    "direction": "desc"
+                                },
+                                "filters": {
+                                    "available": [
+                                        {
+                                            "key": "status",
+                                            "label": "Status",
+                                            "type": "select",
+                                            "options": [
+                                                {
+                                                    "value": "new",
+                                                    "label": "New"
+                                                },
+                                                {
+                                                    "value": "open",
+                                                    "label": "Open"
+                                                },
+                                                {
+                                                    "value": "pending",
+                                                    "label": "Pending"
+                                                },
+                                                {
+                                                    "value": "resolved",
+                                                    "label": "Resolved"
+                                                },
+                                                {
+                                                    "value": "closed",
+                                                    "label": "Closed"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "key": "priority",
+                                            "label": "Priority",
+                                            "type": "select",
+                                            "options": [
+                                                {
+                                                    "value": "low",
+                                                    "label": "Low"
+                                                },
+                                                {
+                                                    "value": "normal",
+                                                    "label": "Normal"
+                                                },
+                                                {
+                                                    "value": "high",
+                                                    "label": "High"
+                                                },
+                                                {
+                                                    "value": "urgent",
+                                                    "label": "Urgent"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "applied": []
+                                },
+                                "searchPlaceholder": "Search subject or tag"
                             },
                             "meta": {
-                                "clientSide": true
+                                "partialReloadKey": "contract"
                             }
                         }
                     ]

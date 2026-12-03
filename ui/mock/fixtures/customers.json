@@ -2,7 +2,7 @@
     "component": "Page",
     "props": {
         "auth": {
-            "id": 1,
+            "id": "1",
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
@@ -59,16 +59,16 @@
             "activeKey": "customers",
             "footer": []
         },
-        "version": "demo-0.5",
         "locale": "en",
         "theme": {
-            "appearance": "light"
+            "appearance": "light",
+            "strings": []
         },
         "flash": [],
         "errors": [],
         "csrf_token": "dev-csrf-token",
         "contract": {
-            "version": "1",
+            "version": "2",
             "shell": "basic",
             "page": {
                 "key": "demo.customers",
