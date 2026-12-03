@@ -129,16 +129,16 @@
         },
         {
             "name": "middag-io/ui",
-            "version": "v2.0.0-rc.3",
+            "version": "v2.0.0-rc.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-ui.git",
-                "reference": "9d982b1fe9392a173488cd3f6a14a0ee6caa4541"
+                "reference": "ff27b6a14f5cda6cb18d6a10d9273b813d9f0e87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-ui/zipball/9d982b1fe9392a173488cd3f6a14a0ee6caa4541",
-                "reference": "9d982b1fe9392a173488cd3f6a14a0ee6caa4541",
+                "url": "https://api.github.com/repos/middag-io/middag-php-ui/zipball/ff27b6a14f5cda6cb18d6a10d9273b813d9f0e87",
+                "reference": "ff27b6a14f5cda6cb18d6a10d9273b813d9f0e87",
                 "shasum": ""
             },
             "require": {
@@ -164,10 +164,8 @@
             ],
             "authors": [
                 {
-                    "name": "Michael Meneses",
-                    "email": "michael@middag.io",
-                    "homepage": "https://middag.io",
-                    "role": "Lead Developer"
+                    "name": "MIDDAG",
+                    "email": "opensource@middag.io"
                 }
             ],
             "description": "MIDDAG UI contract builders — transport-agnostic PageContract system for contract-driven rendering",
@@ -185,8 +183,8 @@
                 "security": "https://github.com/middag-io/middag-php-ui/security/policy",
                 "source": "https://github.com/middag-io/middag-php-ui"
             },
-            "time": "2026-12-02T19:03:02+00:00",
-            "published-time": "2026-12-02T19:04:06+00:00"
+            "time": "2026-12-03T00:53:39+00:00",
+            "published-time": "2026-12-03T00:54:36+00:00"
         },
         {
             "name": "monolog/monolog",
