@@ -80,9 +80,16 @@ npx playwright test -g "validation"
 
 ## CI
 
-`.github/workflows/e2e.yml` runs the suite on push/PR: installs PHP + Composer,
-builds the React bundle, installs Chromium, then runs `npm test` (CI starts a
-freshly seeded server, no reuse). The HTML report is uploaded as an artifact.
+The `e2e` job of `.github/workflows/ci.yml` runs the suite on push and on every
+pull request, on PHP 8.3 to 8.6: it installs PHP + Composer, builds the React
+bundle, installs Chromium, then runs `npm test` (CI starts a freshly seeded
+server, no reuse). The HTML report is uploaded as an artifact. The job is part
+of the `CI required` check, so a red E2E blocks the merge.
+
+The `e2e-highest` job of the same workflow runs on `main` and on demand, never
+on a pull request: it reruns the desktop projects against the highest PHP
+dependencies and the latest `@middag-io/react`, and opens or updates an issue on
+failure instead of failing the run.
 
 ## Selector conventions
 
