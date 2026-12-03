@@ -269,3 +269,28 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/build/app.js)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/build/style.css)" = "200"
           docker rm -f demo
+
+  # One stable check name for the branch rules: it fails if any job above
+  # failed or was cancelled, so the rules do not list each PHP version of the
+  # matrix. A skipped job does not fail it.
+  ci-required:
+    name: CI required
+    if: always()
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if a CI job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "::error::a required CI job ended as ${result}"
+                exit 1
+                ;;
+            esac
+          done
