@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "db67ee9dee6861d036069cf48d819a3b",
+    "content-hash": "45b4e4abb170b4f40d840eeeb68c4a8d",
     "packages": [
         {
             "name": "middag-io/framework",
