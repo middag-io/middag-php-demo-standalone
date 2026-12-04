@@ -109,10 +109,10 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 ### Table names
 
 - The logical name of a table is `helpdesk_<entity>` (`helpdesk_tickets`, `helpdesk_sla_policies`). It is the only table name `domain/` writes: in `#[Table]` and in the `table()` of a repository.
-- The physical name is the logical name with the target's prefix, which the adapter's dialect applies (FW-017); the shell configures the product part of it on the dialect and never writes a prefix in a query:
-  - standalone: no prefix (`helpdesk_tickets`);
-  - Moodle: the product part `local_middag` inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
-  - WordPress: `$wpdb->prefix` followed by the product part `middag_`, so the table is `wp_middag_helpdesk_tickets` on a default site.
+- The physical name is the entity part of the logical name (`tickets`, `sla_policies`) with the target's product part in place of `helpdesk_`, applied by the adapter's dialect (FW-017). The shell configures the product part on the dialect and never writes a prefix in a query:
+  - standalone: the product part is `helpdesk_`, so the physical name equals the logical one (`helpdesk_tickets`);
+  - Moodle: the product part `local_middaghelpdesk_`, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
+  - WordPress: `$wpdb->prefix` followed by the product part `middag_helpdesk_`, so the table is `wp_middag_helpdesk_tickets` on a default site.
 - The Moodle shell supports Moodle 4.5 or later, where a table name may have 53 characters. The longest name is `local_middaghelpdesk_sla_policies` (33 characters), and no column name has more than 30 characters, a bound the demo sets for itself (Moodle 4.5 allows 63).
 - The queue table of the standalone Doctrine transport and the `standalone_users` table belong to the standalone shell (DEMO-002).
 
