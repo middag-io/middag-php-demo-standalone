@@ -6,10 +6,10 @@ last-updated: 2026-12-04
 lang: en
 domains: [demo, architecture, portability]
 deciders: [leadership]
-decision: 'The help-desk is one host-free domain/ folder (namespace Middag\Demo\Helpdesk\) that depends only on middag-io/framework and middag-io/ui, run by three shells (standalone, Moodle plugin local_middaghelpdesk, WordPress plugin middag-helpdesk) that load that same folder from one source through a built artifact, with one ui/ build and one E2E suite; an architecture test fails domain/ on any Moodle, WordPress or host-lib reference.'
-related: [DEMO-002, FW-002, FW-003, FW-007, FW-008, FW-009, FW-013, FW-014, FW-015, FW-016, FW-017, FW-018, FW-019, FW-020, FW-021, FW-022, FW-023, FW-024, FW-025]
+decision: 'The help-desk is one host-free domain/ folder (namespace Middag\Demo\Helpdesk\) that depends only on middag-io/framework and middag-io/ui and reaches storage only through repositories in domain/Persistence/; three shells (standalone, Moodle plugin local_middaghelpdesk, WordPress plugin middag-helpdesk) run that same folder from one source through an artifact built from committed lock files, with one relative-base ui build mounted through the Inertia configuration of each shell and one E2E suite; architecture tests with fixtures fail domain/ on any host, process-level, standalone-only or facade reference and on any storage access outside domain/Persistence/.'
+related: [DEMO-002, FW-001, FW-002, FW-003, FW-006, FW-007, FW-008, FW-009, FW-011, FW-012, FW-013, FW-014, FW-015, FW-016, FW-017, FW-018, FW-019, FW-020, FW-021, FW-022, FW-023, FW-024, FW-025]
 enforced_by:
-  tests: [tests/Architecture/DomainIsHostFreeTest, tests/Architecture/ShellClassesDeclaredTest, tests/Architecture/NoDomainCopyTest, tests/Architecture/ComposerNoLocalRepositoryTest, tests/Architecture/DomainAccessDeclarationsTest, tests/Build/BuildTargetArtifactTest, tests/Domain/DomainDiscoveryTest, tests/Domain/SchemaParityTest]
+  tests: [tests/Architecture/DomainIsHostFreeTest, tests/Architecture/DomainReachesStorageThroughRepositoriesTest, tests/Architecture/ShellClassesDeclaredTest, tests/Architecture/NoDomainCopyTest, tests/Architecture/ComposerNoLocalRepositoryTest, tests/Architecture/DomainAccessDeclarationsTest, tests/Build/BuildTargetArtifactTest, tests/Domain/DomainAutoloadTest, tests/Domain/DomainDiscoveryTest, tests/Domain/HelpdeskModelSlotTest, tests/Domain/SchemaParityTest, tests/Domain/TranslationCatalogueTest, tests/Domain/RecurringCommandExpressionTest, tests/Domain/RoutePrefixTest]
   docs: [docs/decisions/DEMO-001-same-app-three-targets.md, e2e/README.md]
 ---
 
@@ -21,13 +21,13 @@ The demo proves the framework without a host. A product built on the framework, 
 
 The repository holds one app in a single `src/` tree under the namespace `Middag\Demo\Standalone\`. The tree mixes three kinds of code:
 
-- application code that needs nothing but the framework and ui packages (models, commands, handlers, forms, pages, controllers);
-- code that is only valid when the app owns the process (the manual composition, the login with a password, the SQLite and Doctrine DBAL Data Mapper, the console entry, the capture mailer);
+- application code that needs nothing but the framework and ui packages (models, repositories and mappers over the connection port, commands, handlers, forms, pages, controllers);
+- code that is only valid when the app owns the process (the manual composition, the login with a password, SQLite, the console entry, the capture mailer, the log directory);
 - code that a host would replace (login, capability check, schema install, queue receiver).
 
-Nothing in the tree marks which is which, so a new host would copy the folder and edit it, and the copies would drift.
+Nothing in the tree marks which is which, so a new host would copy the folder and edit it, and the copies would drift. The tree also lets controllers read Active Record models directly, which FW-013 keeps out of domain code: the domain reaches storage through repositories, and the `Model` is the infrastructure underneath them.
 
-This record fixes where each kind lives, how the three targets load the same code without a copy, how the one ui build and the one E2E suite serve all three, and the test that holds the boundary. The class-by-class table of each shell and the standalone-only list are in DEMO-002. The license of each folder, the E2E target contract and the CI jobs are other records of the same set and are not decided here.
+This record fixes where each kind of code lives, how the domain reaches storage, how the three targets load the same code without a copy, how the one ui build and the one E2E suite serve all three, and the tests that hold the boundary. DEMO-002 closes the class list of each shell and the security rules every shell follows.
 
 ## Decision
 
@@ -36,28 +36,35 @@ This record fixes where each kind lives, how the three targets load the same cod
 ```
 domain/                 the app: host-free, the only place the business logic lives
 shells/
-  standalone/           StandaloneApp composition, public/, bin/console, login, SQLite, seeds of users
-  moodle/               plugin root files (version.php, db/, lang/, classes/), GPL folder
-  wordpress/            plugin root files (middag-helpdesk.php, includes/), GPL folder
+  standalone/           app.php (the one StandaloneApp::create() call), public/, bin/, src/, config/, hooks/, coverage/
+  moodle/               plugin root files (version.php, db/, lang/, classes/ for frankenstyle classes, src/)
+  wordpress/            plugin root files (middag-helpdesk.php, src/)
 ui/                     one React build for the three targets
-e2e/                    one Playwright suite, a target contract per shell
+e2e/                    one Playwright suite: core/ for the three targets, standalone/ for the standalone-only specs
 bin/build-target        builds the installable artifact of one target
-tests/                  Architecture/, Domain/, Build/ plus per-shell folders
+tests/                  Architecture/, Domain/, Build/ plus Shells/<Target>/
 docs/decisions/         these records
 ```
 
-There is no `src/` at the repository root. A shell never holds a file that is also in `domain/`, and `domain/` never holds a file that names a shell.
+There is no `src/` at the repository root. A shell never holds a file that is also in `domain/`, and `domain/` never holds a file or directory that names a shell.
 
-### Namespaces
+### Namespaces and autoload
 
 | Folder | Namespace | Rule |
 |---|---|---|
-| `domain/` | `Middag\Demo\Helpdesk\` | PSR-4 root is `domain/`. The name carries no target. |
+| `domain/` | `Middag\Demo\Helpdesk\` | The name carries no target. `domain/` has no `Shell/` directory. |
 | `shells/standalone/src/` | `Middag\Demo\Helpdesk\Shell\Standalone\` | The standalone shell. |
-| `shells/moodle/classes/` | `local_middaghelpdesk\` | Frankenstyle, because Moodle autoloads `classes/` by component name and requires it for scheduled and adhoc tasks, privacy providers and the plugin callbacks. A Moodle class that Moodle does not require to be frankenstyle uses `Middag\Demo\Helpdesk\Shell\Moodle\`. |
-| `shells/wordpress/includes/` | `Middag\Demo\Helpdesk\Shell\WordPress\` | The plugin slug, text domain, option keys, hook names and table prefix use the prefix `middag-helpdesk` (`middag_helpdesk_` where the host forbids a hyphen). |
+| `shells/moodle/src/` | `Middag\Demo\Helpdesk\Shell\Moodle\` | PSR-4 through the artifact's Composer autoloader; the directory discovery scans. |
+| `shells/moodle/classes/` | `local_middaghelpdesk\` | Only the classes Moodle requires to be frankenstyle (scheduled and adhoc tasks, the privacy provider), autoloaded by Moodle by component name and never scanned by discovery. |
+| `shells/wordpress/src/` | `Middag\Demo\Helpdesk\Shell\WordPress\` | The plugin slug and text domain are `middag-helpdesk`; option keys, hook names and capability names use `middag_helpdesk_`. |
+| `tests/` | `Middag\Demo\Helpdesk\Tests\` | `autoload-dev` of the root file only. |
 
-The domain namespace has no `Standalone`, `Moodle` or `WordPress` segment and no host prefix. A class under `Middag\Demo\Helpdesk\Shell\` or `local_middaghelpdesk\` is a shell class by name, which is what `ShellClassesDeclaredTest` and `DomainIsHostFreeTest` read.
+The PSR-4 maps are these:
+
+- the root `composer.json` maps `Middag\Demo\Helpdesk\` to `domain/` and each `Middag\Demo\Helpdesk\Shell\<Target>\` to `shells/<target>/src/`. It serves the working tree, the tests and the standalone run from the repository;
+- each `shells/<target>/composer.json` maps its own shell namespace to `src/` and `Middag\Demo\Helpdesk\` to `domain/`, the paths the artifact has. `ServiceDiscovery` reads the prefix of `<projectDir>/src` from that file (FW-022, FW-025).
+
+A class under `Middag\Demo\Helpdesk\Shell\` or `local_middaghelpdesk\` is a shell class by name, which is what `ShellClassesDeclaredTest` and `DomainIsHostFreeTest` read.
 
 ### What lives in `domain/`
 
@@ -65,172 +72,236 @@ The list is closed. A new kind of file that is not in the list is a change of th
 
 | Folder | Content | Framework contract |
 |---|---|---|
-| `domain/Model/` | Entities as `Middag\Framework\Persistence\Model` through one abstract `HelpdeskModel` that uses `OwnsModelSlot`, so the connection, casts, scopes and listeners of the help-desk never share a slot with another plugin in the same PHP process (`$fillable`, `$hidden`, casts, scopes); every model carries Symfony's `#[Exclude]` so discovery does not register it as a service | FW-013, FW-016 |
-| `domain/Schema/` | One class per table with `#[Table]`, `#[Column]`, `#[Key]`, `#[Index]`; the logical table names are `helpdesk_<entity>` | FW-017 |
-| `domain/Command/` | Plain classes implementing `CommandInterface`, each with a handler carrying `#[AsMessageHandler]`; `#[AsMessage(transport:)]` routing | FW-008 |
-| `domain/Schedule/` | Recurring commands declared with `#[RecurringCommand]` (cron expressions limited to `*`, `*/n`, lists and ranges, plus fixed frequencies) | FW-008 |
-| `domain/Event/` | Typed event objects and the listeners that react, declared with `#[AsEventListener]` | FW-007 |
-| `domain/Hook/` | String hooks registered through the `HookManager` (services tagged `middag.hook_register`) | FW-007, FW-022 |
-| `domain/Http/` | Controllers on `AbstractController`, FormRequests, `#[MapRequestPayload]`, `#[MapQueryString]` and `#[MapUploadedFile]` DTOs, resources, queries, route middleware (`RouteMiddlewareInterface`, `#[Middleware]`), the `UiAssetsInterface` port (DEMO-002) | FW-001, FW-002, FW-019, FW-020, FW-021 |
-| `domain/Form/` | Form classes and entity sources | FW-003 |
-| `domain/Page/` | ui contract pages, navigation registry, shortcodes | ui, FW-009 |
-| `domain/Security/` | Capability definitions: the app's own capability names as `CapabilityDefinitionInterface` implementations, never a host capability string. A route names its capability by key or by the definition object, because a requirement that carries only a definition class cannot be evaluated by every host and is denied by the standalone checker | FW-018, FW-020 |
-| `domain/Notification/` | Mail and webhook notifiers over the framework ports (`MailerInterface`, `HttpClientInterface`) | FW-023 |
-| `domain/Seed/` | Seeders for tickets, comments, customers, agents and SLA policies, written over the models | FW-013 |
-| `domain/translations/` | `helpdesk.<locale>.php`: one catalogue per locale, read by each shell's translator through the framework translator port | FW-015 |
-| `domain/HelpdeskModule.php` | The one `AbstractModule` of the domain (see "Discovery") | FW-022, FW-025 |
+| `domain/Entity/` | Plain entities (`EntityInterface`) for every aggregate: Ticket, Comment, Attachment, Tag, Agent, Customer, SlaPolicy. No entity extends `Model`. | FW-013 |
+| `domain/Persistence/Repository/` | One repository per aggregate on the framework's `AbstractRepository`, over `ConnectionAdapterInterface`. The only persistence API that controllers, handlers, listeners, forms, pages and seeders use. A repository returns entities, lists of entities or scalars, never a `Model`, a `ModelQuery` or a builder. | FW-013, FW-017 |
+| `domain/Persistence/Mapper/` | One mapper per entity on the framework's `AbstractMapper`: row (or model attributes) to entity and back. | FW-013 |
+| `domain/Persistence/Model/` | The Active Record classes of the aggregates that use `Model` semantics (Ticket, Comment, Attachment, Tag, TicketTag), on one abstract `HelpdeskModel extends Middag\Framework\Persistence\Model` that uses `OwnsModelSlot`, plus their casts and global scopes. Only `domain/Persistence/` imports them. Every class here carries Symfony's `#[Exclude]`. | FW-013, FW-016 |
+| `domain/Schema/` | One class per table with `#[Table]`, `#[Column]`, `#[Key]`, `#[Index]`; the logical table name is `helpdesk_<entity>` (see "Table names"). | FW-017 |
+| `domain/Command/` | Plain command classes implementing `CommandInterface`, each with a handler carrying `#[AsMessageHandler]`; `#[AsMessage(transport:)]` routing. | FW-008 |
+| `domain/Schedule/` | Command classes that carry `#[RecurringCommand]`, with their handlers: `SweepSlaCommand` (cron expression, every five minutes), whose handler dispatches `EscalateSlaCommand` for each breached ticket, and `RemindStaleTicketsCommand` (fixed daily frequency). Expressions are limited to `*`, `*/n`, lists and ranges. | FW-008 |
+| `domain/Event/` | Typed event objects and the listeners that react, declared with `#[AsEventListener]`. A domain listener subscribes to domain events, to the Model events of FW-013 and to `kernel.response`, never to `kernel.request`, `kernel.controller`, `kernel.controller_arguments`, `kernel.view` or `kernel.exception`. | FW-007, FW-013 |
+| `domain/Hook/` | String hooks registered through the `HookManager` (services tagged `middag.hook_register`), received by injection of `HookManagerInterface`. | FW-007, FW-022 |
+| `domain/Http/` | Controllers on `AbstractController`, FormRequests, `#[MapRequestPayload]`, `#[MapQueryString]` and `#[MapUploadedFile]` DTOs, resources, queries, route middleware (`RouteMiddlewareInterface`, `#[Middleware]`), controller traits over framework and ui APIs. | FW-001, FW-002, FW-019, FW-020, FW-021 |
+| `domain/Form/` | Form classes and entity sources over the repositories. | FW-003 |
+| `domain/Page/` | ui contract pages, the navigation registry, shortcode handlers. | FW-009 |
+| `domain/Security/` | The app's own capabilities as `CapabilityDefinitionInterface` implementations (FW-018): `helpdesk:access` and `helpdesk:supervise`. The definition is the framework interface of FW-018, not a host capability registry (class D of FW-024). | FW-018, FW-020 |
+| `domain/Notification/` | Mail and webhook notifiers over `Symfony\Component\Mailer\MailerInterface` and `Symfony\Contracts\HttpClient\HttpClientInterface`. Secrets (webhook URL and HMAC secret) reach a notifier through `ConfigResolverInterface`, never as a literal or a container parameter. | FW-023, FW-015 |
+| `domain/Seed/` | Seeders of sample tickets, comments, customers, agents and SLA policies, written over the repositories. They create no login and hold no password. | FW-013 |
+| `domain/translations/` | `helpdesk.<locale>.php`, one catalogue per locale (see "Translations"). | FW-023 |
+| `domain/HelpdeskModule.php` | The one `AbstractModule` of the domain (see "Discovery"). | FW-022, FW-025 |
 
-A controller stays in `domain/` whenever the framework base class is enough: it extends `AbstractController`, reaches the user only through the authenticator port (FW-020), checks access only with `#[Auth]` and a domain capability definition, reaches data only through models and the database port (FW-017), and renders only through ui builders. Routes carry a path relative to a shell-owned prefix (`/tickets`, never `/local/middaghelpdesk/tickets`). Access declarations in `domain/` are closed by `DomainAccessDeclarationsTest` (DEMO-002): a route without `#[Auth]` is a failure, `#[Auth(login: false)]` appears only on the controllers of a fixed public list (the help page), and `#[Csrf(disabled: true)]` appears nowhere. Because every one of these is a framework contract, the same controller class answers in the three hosts, and the host-specific part (who is logged in, which host capability grants the domain capability, where the app is mounted) is bound by the shell.
+Every PHP file under `domain/` declares symbols only (a class, interface, trait or enum), except `domain/translations/*.php`, which return an array. No file under `domain/` declares a static property or a function-static variable.
 
-### What lives in each shell
+### Persistence
 
-| Concern | `shells/standalone` | `shells/moodle` | `shells/wordpress` |
-|---|---|---|---|
-| HTTP entry and composition | `public/index.php` calling `StandaloneApp::create()` with the options of FW-025 | the plugin's entry script that boots the Moodle adapter and hands the request to the kernel | the plugin bootstrap that routes the mounted prefix to the kernel |
-| Authentication and login | the login controller, the login form and the password-bearing `User`, over the framework `SessionAuthenticator` | Moodle login (`/login/index.php`); the adapter's authenticator over the Moodle user | `wp-login.php`; the adapter's authenticator over the WordPress user |
-| Capability mapping | the framework `SessionCapabilityChecker` over the capability keys that login stores in the session | a map from each domain capability to a `db/access.php` capability | a map from each domain capability to a WordPress capability |
-| Host schema | `DemoMigrationRunner` over SQLite from the `#[Table]` descriptors | `db/install.xml` and `db/upgrade.php` | table creation on activation from the descriptors, with a version tracker |
-| Queue receiver | the composition's durable transport, drained by `messenger:consume` | an adhoc task class over the adapter's host transport and receiver (FW-008) | an Action Scheduler action over the adapter's host transport and receiver (FW-008) |
-| Scheduler projection | the composition's scheduler transport | a hand-written `db/tasks.php` row and a scheduled task class per recurring command | an Action Scheduler recurring action per recurring command |
-| Plugin identity | `composer.json` | `version.php`, `lang/en/local_middaghelpdesk.php` (plugin name), privacy provider | the plugin header, `uninstall.php` |
-| Activation | `bin/console install:db` | Moodle install and upgrade | activation hook |
-| ui asset and `appId` | asset URL under `public/build`, `appId` for the standalone page | asset URL under the plugin directory, its own `appId` | asset URL from `plugins_url()`, its own `appId` |
+The domain follows FW-013 as written. `domain/Persistence/` is the infrastructure layer of the domain; everything else in `domain/` reaches storage only through `domain/Persistence/Repository/`.
 
-DEMO-002 lists every shell class with its host reason. A shell class does not hold business logic: it binds a port, mounts a prefix, maps a capability or projects a schedule.
+- **Two repository shapes, one API.** Agent, Customer and SlaPolicy have no model: their repositories run `QueryBuilder` queries through `AbstractRepository::query()` and hydrate entities through their mapper. Ticket, Comment, Attachment and Tag have a model in `domain/Persistence/Model/`: their repositories read and write through it and return entities built by their mapper from the model attributes. Callers see the same repository API for both shapes.
+- **Model semantics run inside the repositories.** The models carry `$fillable` and `$hidden`; Ticket carries a global scope declared with `#[ScopedBy]`; a `#[AsEventListener]` on the FW-013 `Saving` event, in `domain/Persistence/`, cancels an invalid save of any `HelpdeskModel` (`$event->model instanceof HelpdeskModel`); a `CastsAttributes` cast reads and writes several columns, and `TrimmedStringCast` follows the same interface; `TicketRepository` branches one base query with `clone()`, returns relations it loaded as entity data, and the ticket page carries a loaded relation in an Inertia prop.
+- **The `HelpdeskModel` slot.** `HelpdeskModel` declares no static member of its own: its slot is the seven members of the framework trait `OwnsModelSlot`, which FW-016 lists. The slot is a boot slot (kind A of FW-016), so the composition of each target writes it: the shell module's `boot()` resolves the shell's `HelpdeskModelSlotBinder` (DEMO-002), which calls `HelpdeskModel::setConnection()` with the target's `ConnectionAdapterInterface`, `HelpdeskModel::setCastResolver()` with the compiled container and `HelpdeskModel::setEventDispatcher()` with the framework event dispatcher (FW-012, "After the compile", step 3; FW-013, "Transport"). The default `Model` slot is never written by the demo. Only tests call `HelpdeskModel::resetSlot()`.
+- **No second definition.** Each aggregate has one entity, one mapper and one repository, all in `domain/`. No shell holds a persistence class of a domain aggregate, and no shell imports `domain/Persistence/Model/`.
+- **Seeders and forms.** Seeders, forms and entity sources write and read through repositories. A seeder that needs a model event or scope gets it through the repository that runs the model.
+
+`DomainReachesStorageThroughRepositoriesTest` holds these rules (see "Tests that prove it").
+
+### Table names
+
+- The logical name of a table is `helpdesk_<entity>` (`helpdesk_tickets`, `helpdesk_sla_policies`). It is the only table name `domain/` writes: in `#[Table]` and in the `table()` of a repository.
+- The physical name is the logical name with the target's prefix, which the adapter's dialect applies (FW-017); the shell configures the product part of it on the dialect and never writes a prefix in a query:
+  - standalone: no prefix (`helpdesk_tickets`);
+  - Moodle: the product part `local_middag` inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
+  - WordPress: `$wpdb->prefix` followed by the product part `middag_`, so the table is `wp_middag_helpdesk_tickets` on a default site.
+- The Moodle shell supports Moodle 4.5 or later, where a table name may have 53 characters. The longest name is `local_middaghelpdesk_sla_policies` (33 characters), and no column name has more than 30.
+- The queue table of the standalone Doctrine transport and the `standalone_users` table belong to the standalone shell (DEMO-002).
+
+### Translations
+
+- `domain/translations/helpdesk.<locale>.php` is the one catalogue source. Its ids match `^[a-z][a-z0-9_]*$`, so Moodle accepts them as string ids. Domain code translates through `Symfony\Contracts\Translation\TranslatorInterface` and passes the translation domain `helpdesk`.
+- Standalone: the shell module's `build()` adds each catalogue file as a resource of Symfony's `Translator` in domain `helpdesk` (FW-023, "Standalone default").
+- Moodle and WordPress: `bin/build-target` writes `lang/<locale>/local_middaghelpdesk.php` (Moodle) and `languages/middag-helpdesk-<locale>.po` and `.mo` (WordPress) from the catalogue. They are build outputs, never committed and never hand-written. The host translator reads them through the host component; the shell maps the domain `helpdesk` to that component (`local_middaghelpdesk`, the `middag-helpdesk` text domain).
+
+### Controllers and access
+
+A controller stays in `domain/` whenever the framework base class is enough: it extends `AbstractController`, reaches the user only through the authenticator port (FW-020), declares access only with `#[Auth]`, reaches data only through repositories, and renders only through ui builders. Routes carry a path relative to a shell-owned prefix (`/tickets`, never `/local/middaghelpdesk/tickets`).
+
+Every route of `domain/` that is not on the public list names at least one domain capability: `helpdesk:access` for the ticket, customer, attachment, dashboard and API routes, and `helpdesk:supervise` for the agent panel and the parity page. A capability is named by its key. The public list of the domain is one route and method: `help.index` (GET). `#[Csrf(disabled: true)]` and `#[Cors]` appear nowhere in `domain/`, and no `#[Auth]` in `domain/` sets a scope (`context`, `instanceId`). DEMO-002 states the checks (`DomainAccessDeclarationsTest`, built on `RouteAccessReport`). Because every one of these is a framework contract, the same controller class answers in the three hosts, and the host-specific part (who is logged in, which host capability grants the domain capability, where the app is mounted) is bound by the shell.
+
+### What each shell owns
+
+Each concern below is a shell's. DEMO-002 names the classes and files that carry it.
+
+| Concern | `shells/standalone` | `shells/moodle` and `shells/wordpress` |
+|---|---|---|
+| HTTP entry and composition | `app.php` holds the one `StandaloneApp::create()` call with the options of FW-025; `public/index.php`, `bin/console` and `bin/debug.php` require it. | The shell owns the composition root (FW-015): the plugin entry files hand each request, task and callback to it, and the adapter supplies the ports. |
+| Authentication and login | The login controller, the login form, the user entity and repository with a password hash, over the framework's `SessionAuthenticator`. | The host's login screen and user; the adapter's authenticator. |
+| Capability mapping | The identity: the session holds domain capability keys. | A map from each domain capability to the plugin's own host capability (DEMO-002). |
+| Host schema | `DemoMigrationRunner` over SQLite from the `#[Table]` descriptors. | Moodle: `db/install.xml` and `db/upgrade.php` from the descriptors. WordPress: table creation on activation and, at boot, an upgrade when the stored schema version is lower than the plugin's, from the descriptors. |
+| Queue receiver | The composition's durable Doctrine transport, drained by `messenger:consume`. | The adapter's host transport and receiver (FW-008): an adhoc task in Moodle, an Action Scheduler action in WordPress. |
+| Scheduler projection | The composition's `scheduler_default` transport. | Moodle: a task row in `db/tasks.php` and a scheduled task class per recurring command. WordPress: an Action Scheduler recurring action per recurring command. |
+| Plugin identity | `composer.json`. | Moodle: `version.php`, the plugin name string, the privacy provider. WordPress: the plugin header, `uninstall.php`. |
+| ui configuration | The `InertiaConfigurationListener` of the shell (see "One ui build"). | The same listener, one per shell. |
+| Translations | Catalogue resources added by the shell module. | Language files generated by the build; the domain `helpdesk` mapped to the host component. |
+
+A shell class does not hold business logic: it binds a port, mounts a prefix, maps a capability, projects a schedule, writes a boot slot or configures the ui mount.
 
 ### Loading the domain without a copy
 
 The repository has one source of the domain, at `domain/`.
 
-- The root `composer.json` declares the PSR-4 root `Middag\Demo\Helpdesk\` at `domain/`. It requires published versions of `middag-io/framework`, `middag-io/ui` and, per shell, `middag-io/moodle` or `middag-io/wordpress`. No `composer.json` in the repository declares a `path` or `vcs` repository, and `minimum-stability` is `stable`.
+- The root `composer.json` requires `middag-io/framework`, `middag-io/ui` and the standalone runtime packages in `require`, and `middag-io/moodle` and `middag-io/wordpress` in `require-dev`. Each `shells/<target>/composer.json` requires only what its artifact runs: the framework, the ui package and, for a host, its own adapter. The standalone file requires `doctrine/dbal`, `symfony/console`, `symfony/doctrine-messenger`, `symfony/dotenv` and `symfony/password-hasher` in `require`. Every `composer.json` and every `composer.lock` is committed.
+- No `composer.json` has a `repositories` key, and every one has `minimum-stability: stable`. A pre-release of a package is allowed only by a root constraint that names that package with a pre-release version, so transitive dependencies resolve stable. No constraint starts with `dev-` or carries a stability flag (`@dev`, `@alpha`, `@beta`, `@RC`).
 - `bin/build-target <standalone|moodle|wordpress>` builds the installable artifact into a clean staging directory:
-  1. copy the shell folder to the artifact root (for Moodle and WordPress this is the plugin root, so `version.php` or the plugin header sits where the host expects it);
-  2. copy `domain/` to `<artifact>/domain/` byte for byte, together with the ui build output;
-  3. write the artifact `composer.json` from the shell's own file plus the domain PSR-4 entry `domain/`;
-  4. run `composer install --no-dev --classmap-authoritative` in the staging directory, so `vendor/` holds production packages only;
-  5. zip the staging directory (the Moodle zip has the top folder `middaghelpdesk`, the WordPress zip `middag-helpdesk`).
-- The copy in step 2 exists only inside the staging directory and the zip. It is a build output and is never committed. `NoDomainCopyTest` fails when a PHP file under `shells/` that declares a class has the same content hash as a PHP file under `domain/`, or when `shells/` holds a directory named `domain` or a symlink into `domain/`.
-- The E2E suite of a host runs against the built zip installed in that host (a real Moodle, a real WordPress). It never runs against the working tree. The standalone E2E runs against the standalone artifact built by the same script, or against the working tree through the root autoload, and both use the same `StandaloneApp::create()` call.
+  1. copy the tracked files (`git ls-files`) of the shell folder to the artifact root, minus the deny-list: `.env*`, `var/`, `auth.json`, `*.sqlite`, `tests/`, every file that DEMO-002 marks "Shipped: no" (test-user seeders, seed commands, the fault controller, `bin/debug.php`), and any symlink (for Moodle and WordPress the artifact root is the plugin root, so `version.php` or the plugin header sits where the host expects it);
+  2. copy the tracked files of `domain/` to `<artifact>/domain/` byte for byte, except `domain/Seed/`, which is not shipped; copy `ui/dist/`; for Moodle and WordPress, write the language files of "Translations";
+  3. keep the shell's `composer.json` and `composer.lock` unchanged;
+  4. run `composer install --no-dev --no-scripts --no-plugins --prefer-dist --classmap-authoritative` with an empty `COMPOSER_HOME`, so no global configuration adds a repository; a missing lock, or a lock that does not match its `composer.json`, fails the build; then run `composer audit --locked`;
+  5. remove `vendor/bin`, and zip the staging directory (the Moodle zip has the top folder `middaghelpdesk`, the WordPress zip `middag-helpdesk`).
+- The copy in step 2 exists only inside the staging directory and the zip. It is a build output and is never committed. `NoDomainCopyTest` holds the repository side and `BuildTargetArtifactTest` the artifact side.
+- The vendor directory of an artifact is not prefixed (FW-011 makes prefixing a product decision; see "Deliberate exceptions").
+- The E2E suite of a host runs against the built zip installed in that host (a real Moodle, a real WordPress). It never runs against the working tree. The `e2e/core/` specs of the standalone target run against the standalone artifact; the `e2e/standalone/` specs run against the working tree through the root autoload, which also holds the harness proofs the artifact does not ship. Both run the same `app.php`. Test users and sample data come from the seed commands of the working tree, which the artifacts do not carry.
 
 ### One ui build
 
-`ui/` builds once with Vite into `ui/dist/` with a manifest. `bin/build-target` copies that output into each artifact. The build holds no URL, no host path and no element id. At render time the shell supplies the asset URL and an `appId` (the id that identifies the mounted app on the page, so two plugins or a host element never collide), and the page data carries both. The ui keys are the camelCase wire keys of the ui package. The bundle is identical in the three artifacts, which `BuildTargetArtifactTest` checks by hash.
+- `ui/` builds once with Vite into `ui/dist/` with `base: './'` and a manifest (`.vite/manifest.json`), so every chunk and asset is imported relative to the file that imports it. The bundle holds no absolute URL, no host path and no element id.
+- The entry mounts on the first element that carries the attribute `data-middag-helpdesk-app` and passes that element's id to the Inertia client. The id itself comes from the server.
+- Each shell has one `InertiaConfigurationListener` on `kernel.request` (FW-016: the Inertia configuration is process-wide, and the product that serves the request writes it in its own `kernel.request` listener). It calls `InertiaFactory::setAppId()` with the shell's mount id (a plain HTML id, FW-006), `InertiaFactory::setHtmlBootstrap()` with a closure that renders the mount element with that id and the `data-middag-helpdesk-app` attribute and the entry script and stylesheet URLs read from the manifest under the shell's asset base URL, and `InertiaVersionManager::setBundlePath()` with the manifest path, so the asset version follows the build. The asset base URL is the shell's (`/build/` under the standalone public directory, the plugin directory URL in a host).
+- Page data carries no asset URL and no mount id. The ui keys are the camelCase wire keys of the ui package.
+- `bin/build-target` copies the same `ui/dist/` into each artifact, and `BuildTargetArtifactTest` checks that the three bundles have the same hash and that no file of the bundle holds a path starting with `/build/`, `/local/` or `/wp-content/`.
 
 ### Discovery
 
-`HelpdeskModule` extends the framework `AbstractModule` and lives at `domain/HelpdeskModule.php`, so the directory of the module class is `domain/`. Every shell registers it in the closed module list of its composition, and `ServiceDiscovery` (FW-022) scans that directory once, the single discovery point of FW-025:
+`HelpdeskModule` extends the framework `AbstractModule` and lives at `domain/HelpdeskModule.php`, so the directory of the module class is `domain/`. Each shell lists it in the closed module list of its composition, followed by the shell's own module (DEMO-002).
 
-- standalone: `StandaloneApp::create(projectDir: <repo>/shells/standalone, modules: [HelpdeskModule::class, ...])`. `projectDir/src` is the shell's own directory, scanned first; the domain directory comes from the module class;
-- Moodle and WordPress: the adapter composition (FW-015, FW-022) receives the same module class in its module list and a shell module for the shell's own directory. The scan, the tags (`controller.service_arguments`, `routing.controller`, `messenger.message_handler`, `kernel.event_listener`, `middag.recurring_command`, `middag.hook_register`) and the compile are the framework's, unchanged by the host.
+- **Standalone.** `StandaloneApp::create(projectDir: <shell root>, modules: [HelpdeskModule::class, HelpdeskStandaloneModule::class], ...)` in `app.php`, where the shell root is `shells/standalone` in the repository and the artifact root in the zip. `ServiceDiscovery` scans `projectDir/src` first and then the directory of each module class, once: the single discovery point of FW-025.
+- **Moodle and WordPress.** The shell's composition root lists the same two kinds of module and runs the framework's `ServiceDiscovery` over the directory of `HelpdeskModule` and of the shell module (FW-022). The scan, the tags (`controller.service_arguments`, `routing.controller`, `messenger.message_handler`, `kernel.event_listener`, `middag.recurring_command`, `middag.hook_register`) and the compile are the framework's.
+- **What is not a service.** The default exclude of FW-022 skips `Entity/` and `Dto/` at any depth. The models, casts and scopes of `domain/Persistence/Model/`, the commands, events, DTOs and resources outside a `Dto/` folder, the `#[Table]` descriptors, the seeders and `HelpdeskModule` carry `#[Exclude]`, because the standalone composition uses the default exclude only (FW-025). A host composition root passes an exclude that adds `Persistence/Model`, `Schema` and `Seed` to the default. `DomainDiscoveryTest` compiles the container of each composition and fails on any definition whose class sits in `domain/Persistence/Model/`, `domain/Entity/`, `domain/Schema/` or `domain/Seed/`.
+- `HelpdeskModule` registers no listener, no route and no slot by hand, and writes no static state. It declares the module's dependency list and nothing else that a shell does.
 
-`HelpdeskModule` registers no listener and no route by hand. It may declare the module's dependency list and nothing else that a shell would also do.
+### The architecture tests
 
-### The architecture test
+`tests/Architecture/DomainIsHostFreeTest` reads every PHP file under `domain/` with `nikic/php-parser`. Its token list is closed and stated here; each entry has a fixture under `tests/Architecture/Fixtures/Domain/` that must make the test fail.
 
-`tests/Architecture/DomainIsHostFreeTest` reads every PHP file under `domain/` with `nikic/php-parser` and fails on:
+- **Allowed names.** A `use`, a fully qualified name or a class reference must be in `Middag\Framework\`, `Middag\Ui\`, `Symfony\Component\`, `Symfony\Contracts\`, `Psr\`, `Middag\Demo\Helpdesk\` (never `Middag\Demo\Helpdesk\Shell\`) or a class internal to PHP.
+- **Refused inside the allowed names.**
+  - framework: `Middag\Framework\Runtime\`, `Middag\Framework\Kernel\Facade\`, any class that implements `FacadeInterface`, `Middag\Framework\Http\Security\AccessGate`, and the classes whose short name is `SessionAuthenticator`, `SessionCapabilityChecker`, `SymfonyCsrfTokenVerifier`, `PdoConnectionAdapter` or `RouteAccessListener`;
+  - Symfony: `Symfony\Component\PasswordHasher\`, `Symfony\Component\Console\`, `Symfony\Component\Dotenv\`, `Symfony\Component\HttpClient\` (the port is `Symfony\Contracts\HttpClient\`), `Symfony\Component\Security\`, `Symfony\Component\HttpFoundation\Session\Storage\`, `Symfony\Component\Process\`, `Symfony\Component\Messenger\Bridge\`, `Symfony\Component\Mailer\Transport\`, and the classes directly under `Symfony\Component\DependencyInjection\` whose short name starts with `Container`.
+- **Refused calls.** `getService()`; `isRequestValid()`, `isGranted()`, `login()` and `logout()` on a security port; any function that is neither internal to PHP nor declared by a package of the allowed names or in `domain/` (this catches `get_string`, `require_login`, `has_capability`, `add_action`, `wp_*`); and these internal functions: `getenv`, `putenv`, `header`, `header_remove`, `setcookie`, `setrawcookie`, `session_*`, `curl_*`, `fsockopen`, `pfsockopen`, `stream_socket_client`, `mail`, `exec`, `shell_exec`, `system`, `passthru`, `proc_open`, `popen`, `unserialize`, `password_*`, `crypt`, `call_user_func`, `call_user_func_array`, `constant`, `defined`, `function_exists`, `class_exists`.
+- **Refused constructs.** `eval`, `exit`, `die`, `global`, `$GLOBALS`, every superglobal (`$_SESSION`, `$_GET`, `$_POST`, `$_COOKIE`, `$_SERVER`, `$_FILES`, `$_ENV`, `$_REQUEST`), a variable function call, a variable static or method name, `new` on a variable, a static property or function-static variable, and `require` or `include` of any path.
+- **Refused constants.** Any global constant that PHP itself does not define (those that `get_defined_constants(true)` lists in the `user` group, or that are unknown to the test process), which catches `ABSPATH`, `WPINC`, `WP_DEBUG`, `WP_CONTENT_DIR`, `MOODLE_INTERNAL` and `CLI_SCRIPT`.
+- **Refused strings.** A string literal equal to a refused function, class or constant name of this list, or starting with `wp_`, `WP_`, `core\`, `moodle` or `local_`.
+- **File shape.** A file under `domain/` that declares no symbol fails, except `domain/translations/*.php`, which must return an array literal.
 
-- a `use` or fully qualified name outside the allow-list: `Middag\Framework\`, `Middag\Ui\`, `Symfony\` (except `Symfony\Component\PasswordHasher\`, which DEMO-002 keeps in the standalone shell), `Psr\`, `Middag\Demo\Helpdesk\` (the domain namespace only, never `...\Shell\`) and PHP's internal classes;
-- any reference to `Middag\Moodle\`, `Middag\WordPress\`, `local_middaghelpdesk\`, Moodle's `core\` classes and global classes (`moodle_url`, `context_*`, the global `$DB`) or WordPress's global classes (`WP_*`, `wpdb`);
-- a call to a function that is not internal to PHP, not declared by the framework or ui packages and not declared in `domain/` (this catches `get_string`, `require_login`, `has_capability`, `add_action`, `wp_*`, `__`);
-- `global`, `$GLOBALS` and `$_SESSION`;
-- host constants (`ABSPATH`, `WPINC`, `MOODLE_INTERNAL`, `CFG`);
-- `require` or `include` of a path outside `domain/`.
+`tests/Architecture/DomainReachesStorageThroughRepositoriesTest` fails when:
 
-The test is proven by its own fixtures: `tests/Architecture/Fixtures/` holds one file per forbidden category and each fixture must make the test fail. `ShellClassesDeclaredTest` (DEMO-002) is its mirror for `shells/*`.
+- a file outside `domain/Persistence/` references `Middag\Framework\Persistence\Model`, `ModelQuery`, a class under `Middag\Framework\Persistence\Query\` or `Middag\Framework\Database\`, or a class under `Middag\Demo\Helpdesk\Persistence\Model\`; the schema attributes used in `domain/Schema/` are the one exception;
+- a class under `domain/Entity/` extends `Model`, or a class anywhere in `domain/` outside `domain/Persistence/Model/` extends `Model`;
+- a class under `domain/Persistence/Model/` lacks `#[Exclude]`;
+- a file under `shells/` references a class under `Middag\Demo\Helpdesk\Persistence\Model\`;
+- a public method of a repository declares a return type that is a `Model`, a `ModelQuery` or a builder;
+- a class outside `domain/Seed/` references a class of `domain/Seed/`.
 
-### Current tree to target layout
-
-The standalone-only items are the ones DEMO-002 closes (password `User`, Doctrine DBAL Data Mapper, SQLite, console). The Doctrine variants of Agent, Customer and SlaPolicy stay in the standalone shell as the Data Mapper showcase over the same tables; the domain holds the Model version of those three entities.
-
-| Current folder or file | Target | Reason |
-|---|---|---|
-| `src/Bus/` (`CommandAttempt`, `SqliteAttemptStore`, `FileWorkerHeartbeat`) | none | The FW-008 worker, failure transport and retry replace them in every target. |
-| `src/Schema/CommandAttemptTable.php` | none | Table of the attempt store above. |
-| `src/Command/*Command.php` and `*CommandHandler.php` (ticket, comment, escalation) | `domain/Command/` | Plain commands and `#[AsMessageHandler]` handlers. |
-| `src/Command/EscalateSla*` | `domain/Command/` plus `domain/Schedule/` | The SLA sweep is a `#[RecurringCommand]`. |
-| `src/Command/WorkerPing*` | `shells/standalone/src/` | Proves the standalone worker only. |
-| `src/Console/WorkerConsumeCommand.php`, `ScheduleRunCommand.php` | none | `messenger:consume` and the scheduler transport of FW-025 replace them. |
-| `src/Console/InstallCommand.php`, `DebugRequestCommand.php`, `LogsCleanCommand.php`, `MigrateDiscoverCommand.php` | `shells/standalone/src/Console/` | Console entry of the standalone shell. |
-| `src/Logging/CleanLogsHandler.php` | `domain/Command/` (with a `#[RecurringCommand]` in `domain/Schedule/`) | The log cleanup runs in every target. |
-| `src/Logging/LevelFilteringLogger.php` | `shells/standalone/src/` | Logger binding of the composition. |
-| `src/Domain/{Attachment,Comment,Tag,Ticket,TicketTag,TrimmedStringCast}.php` | `domain/Model/` | Models and their cast. |
-| `src/Domain/ModuleHealthService.php` | `domain/Http/` (read by the health page) | Uses a framework port only. |
-| `src/Domain/User.php` | `shells/standalone/src/Model/` | A password-bearing user belongs to the app that owns login (DEMO-002). |
-| `src/Domain/Doctrine/*` (Agent, Customer, SlaPolicy, mappers, repositories) | `shells/standalone/src/Doctrine/` | Doctrine DBAL Data Mapper is standalone-only. The domain holds Model versions of the three entities in `domain/Model/`. |
-| `db/schema/*.php` | `domain/Schema/` as `#[Table]` classes (the `demo_users` table goes to `shells/standalone/src/Schema/`) | One schema source for the three hosts; `helpdesk_<entity>` names. |
-| `src/Schema/DemoMigrationRunner.php` | `shells/standalone/src/Schema/` | SQLite migration runner. |
-| `src/Schema/HelpdeskSeeder.php` | `domain/Seed/` (the login users it creates go to `shells/standalone/src/Seed/`) | Domain data is host-free; users and passwords are the host's. |
-| `src/Form/` (`AgentPanelForm`, `AttachmentForm`, `TicketForm`, entity sources) | `domain/Form/` | Framework form contracts. |
-| `src/Form/LoginForm.php` | `shells/standalone/src/Form/` | Login belongs to the host. |
-| `src/Hook/` | `domain/Hook/` | `HookManager`. |
-| `hooks/subject-length.php` and `src/Kernel/Module/DemoHookfileLoader.php` | `shells/standalone/` | Hookfiles are a host mechanism (`HookfileLoaderInterface`). |
-| `src/Http/*Controller.php` (Agent, Attachment, Coverage, Customer, Dashboard, Help, Parity, Ticket, TicketApi, Ui) | `domain/Http/` | The framework base is enough (see the exception below). |
-| `src/Http/AuthController.php` | `shells/standalone/src/Http/` | Login is the host's. |
-| `src/Http/FaultController.php` | `shells/standalone/src/Http/` | Fault routes of the standalone proof. |
-| `src/Kernel/Module/FaultyModule.php`, `InMemoryFailedModuleRegistry.php` | none | `StandaloneApp` boots modules under the rethrow policy (FW-025), so a module that fails to boot stops the app and these two classes prove nothing. |
-| `src/Http/ErrorPageRenderer.php`, `Middleware/MaintenanceMiddleware.php` | `shells/standalone/src/Http/` (the middleware becomes a `kernel.request` listener) | The `renderer` option of the composition and the maintenance gate port. |
-| `src/Http/Middleware/ApiRequestIdMiddleware.php` | `domain/Http/Middleware/` | Route middleware of FW-001 (`RouteMiddlewareInterface`), over HttpFoundation only. |
-| `src/Http/Dto/`, `Http/Request/`, `AgentRosterQuery`, `TicketQueueQuery` | `domain/Http/` | `#[Map*]` DTOs, FormRequest, queries. |
-| `src/Kernel/Bootstrap/` (`DemoBootstrap`, `DemoKernel`, `DemoServiceProvider`, `DemoBootFailurePolicy`) | none | The `StandaloneApp::create()` call in `shells/standalone/public/index.php` replaces them. |
-| `src/Kernel/Bootstrap/{DemoEnv,DemoComponentContext,FlagFileMaintenanceGate}.php` | `shells/standalone/src/` | Environment, component context and maintenance bindings of the standalone composition. |
-| `src/Kernel/Bootstrap/SystemClock.php` | none | The Symfony clock of the composition serves the scheduler. |
-| `src/Kernel/Module/DemoModule.php` | `domain/HelpdeskModule.php` | The domain's one module. |
-| `src/Mail/TicketCreatedNotifier.php`, `src/Webhook/TicketWebhookNotifier.php` | `domain/Notification/` | Framework mail and HTTP ports. |
-| `src/Mail/CaptureMailer.php` | `shells/standalone/src/Mail/` | Capture transport for the standalone outbox, bound as the mail transport of the composition. |
-| `src/Navigation/`, `src/Page/`, `src/Shortcode/` | `domain/Page/` | ui contracts and shortcodes. |
-| `src/Observability/DebugCollector.php` | `shells/standalone/src/` | Dev bar of the standalone shell. The domain reaches profiling only through the framework profile-collector port. |
-| `src/Security/SuperviseCapability.php` | `domain/Security/` | Domain capability definition. |
-| `src/Shared/Concerns/{MapsEntityLabels,RendersPages}.php` | `domain/Http/Concerns/` | Controller traits over framework and ui APIs. |
-| `src/Shared/Concerns/DeclaresPublicRoute.php` | none | A route opts out of login with `#[Auth(login: false)]` (FW-020); no interface or trait marks a public controller. |
-| `public/index.php`, `bin/console`, `bin/debug.php` | `shells/standalone/public/`, `shells/standalone/bin/` | Standalone entry. |
-| `bin/check-vendor-ghosts.php`, `bin/coverage-md.php` | `bin/` (repository tooling) | Not part of any artifact. |
-| `ui/`, `e2e/` | `ui/`, `e2e/` | Shared by the three targets. |
-| `tests/` | `tests/Domain/`, `tests/Architecture/`, `tests/Build/`, `tests/Shells/<target>/` | Tests follow the code they cover. |
-
-The move changes the code of the classes that mapped files depend on. The controllers of agents, customers, tickets and the dashboard, the forms and entity sources, and the seeder read the three Doctrine entities in `src/`; in `domain/` they read the `Model` versions of Agent, Customer and SlaPolicy (`domain/Model/`) and never a repository of the Data Mapper. `RendersPages` stops reading `DebugCollector` and reaches profiling through the framework profile-collector port. Both are part of the move and are covered by `DomainIsHostFreeTest`, which fails on any `use` of `...\Shell\` from `domain/`.
+`ShellClassesDeclaredTest`, `NoDomainCopyTest` and the security tests of DEMO-002 cover `shells/*`.
 
 ## Symfony/Laravel reference
 
-**Symfony.** A reusable unit of application behaviour is a bundle: `Symfony\Component\HttpKernel\Bundle\Bundle` (`http-kernel/Bundle/Bundle.php`; 7.4: `getContainerExtension()` at `:63`, `getPath()` at `:99`, `build()` at `:54`; 8.1: `getContainerExtension()` at `:33`, `getPath()` at `:65`, no `build()` in this class) and `AbstractBundle` (`http-kernel/Bundle/AbstractBundle.php`; 7.4: `:42` and `:51`; 8.1: `:24` and `:29`). The application's own code lives in `src/` and is registered by `FileLoader::registerClasses()` (`dependency-injection/Loader/FileLoader.php`, 7.4 `:120`, 8.1 `:128`) over a prototype definition with an exclude list, as `config/services.yaml` does with `resource: '../src/'`. A bundle registers its services through an extension (for example `framework-bundle/DependencyInjection/FrameworkExtension.php`) and brings its own directory. The domain folder plays the part of a bundle: it holds the behaviour, is registered through a module class (`HelpdeskModule`, the module name of FW-022 for a bundle) and is scanned through the same `registerClasses()`. The shell plays the part of the application and its front controller: it owns the kernel, the environment and the entry point.
+**Symfony.** A reusable unit of application behaviour is a bundle: `Symfony\Component\HttpKernel\Bundle\Bundle` (`http-kernel/Bundle/Bundle.php`; 7.4: `getContainerExtension()` at `:63`, `getPath()` at `:99`, `build()` at `:54`; 8.1: `getContainerExtension()` at `:33`, `getPath()` at `:65`, no `build()` in this class) and `AbstractBundle` (`http-kernel/Bundle/AbstractBundle.php`; 7.4: `:42` and `:51`; 8.1: `:24` and `:29`). The application's own code lives in `src/` and is registered by `FileLoader::registerClasses()` (`dependency-injection/Loader/FileLoader.php`, 7.4 `:120`, 8.1 `:128`) over a prototype definition with an exclude list, as `config/services.yaml` does with `resource: '../src/'` and `exclude: '../src/{DependencyInjection,Entity,Kernel.php}'`. A bundle registers its services through an extension and brings its own directory. The domain folder plays the part of a bundle: it holds the behaviour, is registered through a module class (`HelpdeskModule`, the module name of FW-022 for a bundle) and is scanned through the same `registerClasses()`. The shell plays the part of the application and its front controller: it owns the kernel, the environment and the entry point.
 
-**Laravel.** A package ships behaviour and a service provider that tells the host app where its parts are: `Illuminate\Support\ServiceProvider` (`Support/ServiceProvider.php`) offers `loadRoutesFrom()` (`:198`), `loadViewsFrom()` (`:212`), `loadTranslationsFrom()` (`:251`), `loadMigrationsFrom()` (`:277`) and `publishes()` (`:342`), and `Foundation/PackageManifest.php` with `Foundation/Console/PackageDiscoverCommand.php` discovers providers from installed packages. The package carries its routes, translations and migrations in its own folder and the app only points at them. The `domain/` folder carries its routes (`#[Route]`), translations (`domain/translations/`) and schema (`domain/Schema/`) in the same way, and each shell points at them through the module registration instead of a provider.
+**Laravel.** A package ships behaviour and a service provider that tells the host app where its parts are: `Illuminate\Support\ServiceProvider` (`Support/ServiceProvider.php`) offers `loadRoutesFrom()` (`:198`), `loadViewsFrom()` (`:212`), `loadTranslationsFrom()` (`:251`), `loadMigrationsFrom()` (`:277`) and `publishes()` (`:342`), and `Foundation/PackageManifest.php` with `Foundation/Console/PackageDiscoverCommand.php` discovers providers from installed packages. The package carries its routes, translations and migrations in its own folder and the app only points at them. The `domain/` folder carries its routes (`#[Route]`), translations (`domain/translations/`) and schema (`domain/Schema/`) in the same way, and each shell points at them through the module registration instead of a provider. Vite's `base` option (`./` for a relative base) and its manifest are the mechanism Laravel's `Vite` helper (`Illuminate/Foundation/Vite.php`) reads to emit the entry tags under a configurable build path, which is the role of the HTML bootstrap closure here.
 
-Neither framework asks the reusable unit to copy its files into the app. Both ship the unit as a package that the app's autoloader reaches. The artifact built by `bin/build-target` has the same effect for a host that has no application autoloader of its own: the plugin zip carries `domain/` and a production `vendor/`, and the plugin's autoloader reaches both.
+Neither framework asks the reusable unit to copy its files into the app. Both ship the unit as a package that the app's autoloader reaches. The artifact built by `bin/build-target` has the same effect for a host that has no application autoloader of its own: the plugin zip carries `domain/` and a production `vendor/` installed from a lock, and the plugin's autoloader reaches both.
 
 ## Deliberate exceptions
 
-- **Controllers in `domain/`.** FW-002 and FW-014 let a controller choose its base class. The domain keeps its controllers because the framework base is enough for them (see "What lives in `domain/`"). This differs from a layout where each host writes its own controller and only a service layer is shared. A controller moves to a shell, and is listed in DEMO-002, only when it needs something the base class does not give: the login controller (the host owns login), the fault controller (a standalone proof) and the maintenance and error rendering classes (composition options).
-- **Standalone-only code in `shells/standalone`.** The password `User`, the Doctrine DBAL Data Mapper, SQLite and the console are valid only where the app owns the process. They stay out of `domain/` even though the framework supports them, because the Moodle and WordPress hosts have their own user, database and cron.
-- **Shell folders under their own license terms.** `shells/moodle` and `shells/wordpress` sit under licenses that the host directories require. The license split is the subject of DEMO-003. This record only fixes that the license follows the folder, so a folder boundary is also a license boundary.
-- **Models in the domain.** FW-013 keeps `Model` as an infrastructure Active Record and sends domain code through repositories. The demo's domain extends `HelpdeskModel` (a `Model`) on purpose: it is the worked example of Model semantics (events, global scopes, casts, collections) that FW-013 names the demo as a consumer of, and `Model` runs on the connection port of all three hosts. The slot trait of FW-016 keeps the help-desk's Model state apart from other plugins in the same process.
-- **Two domain shapes for the same table.** The domain holds a Model for Agent, Customer and SlaPolicy, and the standalone shell holds a Data Mapper over the same tables. The two are kept to show both persistence styles; the domain never imports the Data Mapper.
-- **Frankenstyle names in the Moodle shell.** `local_middaghelpdesk\` is not the domain naming scheme. Moodle requires it for classes it loads by component name, so it stays inside `shells/moodle/classes/`.
-- **Build-time copy.** The artifact holds a copy of `domain/`. It is not a copy in the repository: it is a build output, hash-compared by `NoDomainCopyTest` against the one source, and it is the object the host E2E runs against.
+- **Controllers in `domain/`.** FW-002 and FW-014 let a controller choose its base class. The domain keeps its controllers because the framework base is enough for them (see "Controllers and access"). This differs from a layout where each host writes its own controller and only a service layer is shared. A controller sits in a shell, and is listed in DEMO-002, only when it needs something the base class does not give: the login controller (the host owns login), the fault and coverage controllers (proofs of the standalone harness).
+- **Standalone-only code in `shells/standalone`.** The password-bearing user, SQLite, the console, the log directory and the capture mail transport are valid only where the app owns the process. They stay out of `domain/` even though the framework supports them, because the Moodle and WordPress hosts have their own user, database, cron, log destination and mailer.
+- **Shell folders under their own license terms.** The repository root is Apache-2.0; `shells/moodle` and `shells/wordpress` are under the GPL terms that the Moodle and WordPress plugin directories require. The license follows the folder, so a folder boundary is also a license boundary. The license texts are outside this record.
+- **Frankenstyle names in the Moodle shell.** `local_middaghelpdesk\` is not the domain naming scheme. Moodle requires it for classes it loads by component name, so it stays inside `shells/moodle/classes/`, which discovery never scans.
+- **Build-time copy.** The artifact holds a copy of `domain/` without `domain/Seed/`. It is not a copy in the repository: it is a build output, compared file by file with the one source by `BuildTargetArtifactTest::domainIsByteIdentical`, and it is the object the host E2E runs against.
+- **Unprefixed vendor.** The artifact ships `vendor/` without namespace prefixing. FW-011 makes prefixing a product decision, and the demo keeps the framework and Symfony packages as they are published so the artifact shows the plain dependency tree. A process where another product serves `Middag\Framework\*` or Symfony classes from its own vendor directory is not supported: the shell's entry checks, with `ReflectionClass::getFileName()` on a framework class (FW-011), that the class file sits under the artifact's own `vendor/`, and refuses to boot with a notice when it does not.
+- **Sample data is not shipped.** `domain/Seed/` is part of the domain source and is excluded from every artifact, so an installed plugin or standalone app never creates demo records or logins. The E2E jobs seed from the working tree.
 
 ## Tests that prove it
 
+Tests under `tests/Architecture/`, `tests/Domain/` and `tests/Build/` run on plain PHPUnit. The per-composition parts of `DomainDiscoveryTest` and `HelpdeskModelSlotTest` run in the runtime of their target: plain PHPUnit for the standalone composition, the Moodle PHPUnit of the E2E image against the installed artifact, and the WordPress test bootstrap against the installed artifact.
+
 | Clause | Test | State |
 |---|---|---|
-| `domain/` imports only the allow-listed namespaces and no host class, function, global or constant | `tests/Architecture/DomainIsHostFreeTest` (`domainImportsOnlyAllowedNamespaces`, `domainCallsNoHostFunction`, `domainUsesNoHostGlobalOrConstant`, `domainIncludesOnlyDomainFiles`) | planned |
-| Each forbidden category has a fixture that makes the test fail | `tests/Architecture/DomainIsHostFreeTest` (`everyForbiddenCategoryFixtureFails`) | planned |
-| Every class under `shells/*` is declared in the DEMO-002 table | `tests/Architecture/ShellClassesDeclaredTest` | planned |
-| No class file under `shells/*` has the content of a file under `domain/`, no `shells/*/domain` directory and no symlink into `domain/` exist | `tests/Architecture/NoDomainCopyTest` | planned |
-| No `composer.json` declares a `path` or `vcs` repository or `minimum-stability` below `stable` | `tests/Architecture/ComposerNoLocalRepositoryTest` | planned |
-| The domain namespace is `Middag\Demo\Helpdesk\` and PSR-4 resolves every class under `domain/` | `tests/Domain/DomainAutoloadTest` | planned |
-| `bin/build-target` builds each artifact with `domain/`, the ui build and a no-dev `vendor/`, and the three ui bundles have the same hash | `tests/Build/BuildTargetArtifactTest` (`standalone`, `moodle`, `wordpress`, `uiBundleIsIdentical`) | planned |
+| `domain/` uses only the allowed names and none of the refused names, calls, constructs, constants or strings | `tests/Architecture/DomainIsHostFreeTest` (`domainImportsOnlyAllowedNamespaces`, `domainUsesNoRefusedFrameworkOrSymfonyClass`, `domainUsesNoFacade`, `domainCallsNoRefusedFunction`, `domainUsesNoRefusedConstruct`, `domainUsesNoHostConstant`, `domainHoldsNoRefusedString`, `domainFilesDeclareSymbolsOnly`) | planned |
+| Each refused entry has a fixture that makes the test fail | `tests/Architecture/DomainIsHostFreeTest` (`everyRefusedEntryFixtureFails`) | planned |
+| Storage is reached only through `domain/Persistence/Repository/`; no entity extends `Model`; models carry `#[Exclude]`; no shell imports a model; repositories return no model or builder; only seeds reference seeds | `tests/Architecture/DomainReachesStorageThroughRepositoriesTest` | planned |
+| Every class under `shells/*` is declared in the DEMO-002 tables | `tests/Architecture/ShellClassesDeclaredTest` | planned |
+| No class under `shells/*` has the short name of a class under `domain/`; no `shells/` PHP file has the token stream of a `domain/` file once namespace, `use` lines, comments and whitespace are removed; no `shells/*/domain` directory and no symlink into `domain/` exist | `tests/Architecture/NoDomainCopyTest` | planned |
+| No `composer.json` has a `repositories` key, a `minimum-stability` below `stable`, a `dev-` constraint or a stability flag; no `composer.lock` entry has `dist.type` `path`, a local or `file://` source URL or a `dev-` version; every lock is in sync with its `composer.json` | `tests/Architecture/ComposerNoLocalRepositoryTest` | planned |
+| The domain namespace is `Middag\Demo\Helpdesk\`, the PSR-4 maps of the root and shell files are the stated ones, and PSR-4 resolves every class under `domain/` | `tests/Domain/DomainAutoloadTest` | planned |
+| Each artifact holds `domain/` byte for byte minus `domain/Seed/`, the ui build and a no-dev `vendor/`: `vendor/composer/installed.json` has `dev: false` and an empty `dev-package-names`; `phpunit/phpunit`, `filp/whoops` and `symfony/var-dumper` are absent; no `.env*`, `var/`, `auth.json`, `*.sqlite`, `vendor/bin`, symlink or non-shipped seeder | `tests/Build/BuildTargetArtifactTest` (`standalone`, `moodle`, `wordpress`, `domainIsByteIdentical`, `noDevPackages`, `noLocalFiles`, `seedersAreNotShipped`) | planned |
+| The Moodle and WordPress artifacts hold no `doctrine/dbal`, no `symfony/password-hasher` caller and no `standalone_users` table | `tests/Build/BuildTargetArtifactTest` (`hostArtifactsHoldNoStandaloneOnlyPackage`) | planned |
+| Two builds of one commit give the same `vendor/composer/installed.json`; a missing or stale lock fails the build | `tests/Build/BuildTargetArtifactTest` (`buildIsReproducible`, `staleLockFailsTheBuild`) | planned |
+| The three ui bundles have the same hash and hold no absolute `/build/`, `/local/` or `/wp-content/` path | `tests/Build/BuildTargetArtifactTest` (`uiBundleIsIdentical`, `uiBundleHasNoAbsolutePath`) | planned |
 | The Moodle zip has `version.php` at the plugin root and the WordPress zip has the plugin header, both beside `domain/` | `tests/Build/BuildTargetArtifactTest` (`hostMetadataAtPluginRoot`) | planned |
-| `HelpdeskModule` is the only entry that registers the domain, and `ServiceDiscovery` registers its controllers, handlers, listeners, recurring commands and hooks | `tests/Domain/DomainDiscoveryTest` | planned |
-| Every model carries `#[Exclude]` and no model is registered as a service | `tests/Domain/DomainDiscoveryTest` (`modelsAreNotServices`) | planned |
-| The `#[Table]` classes of `domain/Schema/` produce the same tables as the Moodle `install.xml` and the WordPress activation | `tests/Domain/SchemaParityTest` | planned |
-| Each domain recurring command has an expression that Moodle and Action Scheduler can both represent | `tests/Domain/RecurringCommandExpressionTest` | planned |
+| `HelpdeskModule` is the only entry that registers the domain; discovery registers its controllers, handlers, listeners, recurring commands and hooks; the container of each composition compiles; no definition has a class in `domain/Persistence/Model/`, `domain/Entity/`, `domain/Schema/` or `domain/Seed/` | `tests/Domain/DomainDiscoveryTest` (`theDomainCompilesInEveryComposition`, `nonServicesAreExcluded`) | planned |
+| After boot, `HelpdeskModel` resolves the target's connection, cast resolver and dispatcher, and the default `Model` slot is untouched | `tests/Domain/HelpdeskModelSlotTest`, run per target | planned |
+| The `#[Table]` classes give the same tables as the Moodle `install.xml` and the WordPress activation; Moodle names start with `local_middaghelpdesk_` and have at most 53 characters, columns at most 30; WordPress names carry `middag_helpdesk_` after the site prefix | `tests/Domain/SchemaParityTest` (`moodleNamesAreFrankenstyleAndFit`, `wordPressNamesCarryTheProductPrefix`) | planned |
+| Catalogue ids match `^[a-z][a-z0-9_]*$`; the built Moodle and WordPress artifacts hold every id | `tests/Domain/TranslationCatalogueTest` | planned |
+| Each domain recurring command has an expression or frequency that Moodle and Action Scheduler can both represent | `tests/Domain/RecurringCommandExpressionTest` | planned |
+| Every domain route that is not `help.index` (GET) names a domain capability by key; no domain route is CSRF-exempt or carries `#[Cors]` or a scope | `tests/Architecture/DomainAccessDeclarationsTest` (DEMO-002) | planned |
 | A route path in `domain/` carries no host prefix | `tests/Domain/RoutePrefixTest` | planned |
-| The same E2E core suite runs against the standalone, Moodle and WordPress targets, each against the built artifact | `e2e/core/` run with `E2E_TARGET` set to each target | planned |
+| The same E2E core suite runs against the standalone, Moodle and WordPress artifacts; a host account with no help-desk capability gets 403 on `/tickets` on the three targets | `e2e/core/` run with `E2E_TARGET` set to each target, including `e2e/core/plain-account-denied.spec.ts` | planned |
 
 ## Consumer impact
 
-- **Someone who reads the demo** finds the application in `domain/` and every host detail in one `shells/<target>/` folder. The demo reads as one app with three entry points, not as a standalone app with notes about hosts.
-- **Someone who writes a product on the framework** copies the pattern: a host-free domain folder, a module class, a shell per host, and an architecture test with fixtures. The framework contracts a product relies on are the same ones the demo exercises in all three hosts.
-- **Someone who installs a plugin** gets a zip built by `bin/build-target`; the zip is self-contained (domain, production vendor, ui build) and needs no Composer on the host.
-- **A maintainer** changes business logic once, in `domain/`, and the E2E suite shows the effect in the three targets. A host difference shows up as a shell class or as an entry in the E2E differences catalogue (DEMO-004), never as a second copy of a controller.
-- **A contributor** gets a red `DomainIsHostFreeTest` when a host call, global or constant enters `domain/`, with the file and the category in the message.
-- **Existing code** moves as the mapping table lists. The namespace change from `Middag\Demo\Standalone\` to `Middag\Demo\Helpdesk\` and `Middag\Demo\Helpdesk\Shell\Standalone\` is mechanical, and a consumer who extended the standalone classes updates the `use` lines.
+- **Someone who reads the demo** finds the application in `domain/`, its storage behind `domain/Persistence/`, and every host detail in one `shells/<target>/` folder. The demo reads as one app with three entry points.
+- **Someone who writes a product on the framework** copies the pattern: a host-free domain folder whose code reaches storage through repositories, a module class, a shell per host that writes the boot slots and the ui mount, and architecture tests with fixtures. The framework contracts a product relies on are the same ones the demo exercises in all three hosts.
+- **Someone who installs a plugin** gets a zip built by `bin/build-target` from committed lock files; the zip is self-contained (domain, production vendor, ui build, language files), needs no Composer on the host, and creates no demo data and no login.
+- **A maintainer** changes business logic once, in `domain/`, and the E2E suite shows the effect in the three targets. A host difference shows up as a shell class or as an entry of the E2E differences catalogue (`e2e/targets/differences.ts`: id, targets, scenario and reason for each difference; no test is skipped outside it), never as a second copy of a controller.
+- **A contributor** gets a red `DomainIsHostFreeTest` or `DomainReachesStorageThroughRepositoriesTest` when a host call, process function, facade or direct model use enters `domain/`, with the file and the category in the message.
+- **Existing code.** The namespace `Middag\Demo\Standalone\` gives way to `Middag\Demo\Helpdesk\` and `Middag\Demo\Helpdesk\Shell\Standalone\`; a consumer who extended the standalone classes updates the `use` lines. The current tree maps to this layout as follows.
+
+| Path in the current tree | Path in this layout | Reason |
+|---|---|---|
+| `src/Bus/` (`CommandAttempt`, `SqliteAttemptStore`, `FileWorkerHeartbeat`) | none | The FW-008 worker, failure transport and retry cover them in every target. |
+| `src/Schema/CommandAttemptTable.php` | none | Table of the attempt store above. |
+| `src/Command/AddCommentCommand.php`, `AddCommentCommandHandler.php`, `CreateTicketCommand.php`, `CreateTicketCommandHandler.php`, `TransitionTicketCommand.php`, `TransitionTicketCommandHandler.php`, `UpdateTicketCommand.php`, `UpdateTicketCommandHandler.php`, `EscalateSlaCommand.php`, `EscalateSlaCommandHandler.php` | `domain/Command/` | Plain commands implementing `CommandInterface` and `#[AsMessageHandler]` handlers. |
+| none | `domain/Schedule/SweepSlaCommand.php`, `RemindStaleTicketsCommand.php` and their handlers | The two `#[RecurringCommand]` classes of the domain. |
+| `src/Command/WorkerPingCommand.php`, `WorkerPingCommandHandler.php` | `shells/standalone/src/Command/` | Proves the standalone worker only. |
+| `src/Console/WorkerConsumeCommand.php`, `ScheduleRunCommand.php` | none | `messenger:consume` and the scheduler transport of FW-025. |
+| `src/Console/LogsCleanCommand.php` | none | The framework's log cleanup command of FW-025. |
+| `src/Console/InstallCommand.php`, `DebugRequestCommand.php`, `MigrateDiscoverCommand.php` | `shells/standalone/src/Console/` | Console entry of the standalone shell. |
+| `src/Logging/CleanLogsHandler.php`, `LevelFilteringLogger.php` | `shells/standalone/src/Logging/` | The standalone log directory and the logger option of the composition. |
+| `src/Domain/{Attachment,Comment,Tag,Ticket,TicketTag,TrimmedStringCast}.php` | `domain/Persistence/Model/`, with entities in `domain/Entity/`, mappers in `domain/Persistence/Mapper/` and repositories in `domain/Persistence/Repository/` | FW-013: models behind repositories. |
+| `src/Domain/Doctrine/*` (Agent, Customer, SlaPolicy, their mappers and repositories) | `domain/Entity/`, `domain/Persistence/Mapper/`, `domain/Persistence/Repository/` | Framework `AbstractRepository` and `AbstractMapper` over the connection port; host-free. |
+| `src/Domain/ModuleHealthService.php` | none | Its registry has nothing to report under the rethrow policy of FW-025. |
+| `src/Domain/User.php` | `shells/standalone/src/Entity/User.php`, `Persistence/UserRepository.php`, `Persistence/UserMapper.php` | The password-bearing user belongs to the app that owns login (DEMO-002). |
+| `db/schema/*.php` | `domain/Schema/` as `#[Table]` classes named `helpdesk_<entity>`; `demo_users` as `shells/standalone/src/Schema/UserTable.php` (`standalone_users`) | One schema source for the three hosts. |
+| `src/Schema/DemoMigrationRunner.php` | `shells/standalone/src/Schema/` | SQLite migration runner. |
+| `src/Schema/HelpdeskSeeder.php` | `domain/Seed/` (sample data) and `shells/standalone/src/Seed/UserSeeder.php` (logins) | Domain data is host-free; users and passwords are the host's. |
+| `src/Form/AgentPanelForm.php`, `AttachmentForm.php`, `TicketForm.php`, `AgentEntitySource.php`, `CustomerEntitySource.php` | `domain/Form/` | Framework form contracts over repositories. |
+| `src/Form/LoginForm.php` | `shells/standalone/src/Form/` | Login belongs to the host. |
+| `src/Hook/` | `domain/Hook/` | `HookManager` by injection. |
+| `hooks/subject-length.php`, `src/Kernel/Module/DemoHookfileLoader.php` | `shells/standalone/hooks/`, `shells/standalone/src/Hook/` | Hookfiles are a host mechanism (`HookfileLoaderInterface`). |
+| `src/Http/{Agent,Attachment,Customer,Dashboard,Help,Parity,Ticket,TicketApi,Ui}Controller.php` | `domain/Http/` | The framework base is enough. |
+| `src/Http/CoverageController.php`, `coverage/`, `COVERAGE.md` | `shells/standalone/src/Http/`, `shells/standalone/coverage/` | Proof page of the standalone harness. |
+| `src/Http/AuthController.php` | `shells/standalone/src/Http/LoginController.php` | Login is the host's. |
+| `src/Http/FaultController.php` | `shells/standalone/src/Http/` | Fault routes of the standalone proof. |
+| `src/Kernel/Module/FaultyModule.php`, `InMemoryFailedModuleRegistry.php` | none | `StandaloneApp` boots modules under the rethrow policy (FW-025). |
+| `src/Http/ErrorPageRenderer.php`, `Middleware/MaintenanceMiddleware.php` | `shells/standalone/src/Http/` (the middleware as `MaintenanceListener` on `kernel.request`) | The `renderer` option and the maintenance gate. |
+| `src/Http/Middleware/ApiRequestIdMiddleware.php` | `domain/Http/Middleware/` | Route middleware of FW-001 over HttpFoundation only. |
+| `src/Http/Dto/`, `Http/Request/`, `AgentRosterQuery.php`, `TicketQueueQuery.php` | `domain/Http/` | `#[Map*]` DTOs, FormRequest, queries. |
+| `src/Kernel/Bootstrap/{DemoBootstrap,DemoKernel,DemoServiceProvider,DemoBootFailurePolicy,SystemClock}.php` | none | `shells/standalone/app.php` and the composition of FW-025. |
+| `src/Kernel/Bootstrap/{DemoEnv,DemoComponentContext,FlagFileMaintenanceGate}.php` | `shells/standalone/src/` | Environment, component context and maintenance bindings of the standalone composition. |
+| `src/Kernel/Module/DemoModule.php` | `domain/HelpdeskModule.php` | The domain's one module. |
+| `src/Mail/TicketCreatedNotifier.php`, `src/Webhook/TicketWebhookNotifier.php` | `domain/Notification/` | Symfony mail and HTTP contracts. |
+| `src/Mail/CaptureMailer.php` | `shells/standalone/src/Mail/CaptureMailTransport.php` | Capture transport of the standalone outbox. |
+| `src/Navigation/`, `src/Page/`, `src/Shortcode/` | `domain/Page/` | ui contracts and shortcodes. |
+| `src/Observability/DebugCollector.php` | `shells/standalone/src/Observability/` | Dev bar of the standalone shell. |
+| `src/Security/SuperviseCapability.php` | `domain/Security/`, beside a new `AccessCapability` | Domain capability definitions. |
+| `src/Shared/Concerns/{MapsEntityLabels,RendersPages}.php` | `domain/Http/Concerns/` | Controller traits over framework and ui APIs. |
+| `src/Shared/Concerns/DeclaresPublicRoute.php` | none | A route opts out of login with `#[Auth(login: false)]` (FW-020). |
+| `public/index.php`, `bin/console`, `bin/debug.php` | `shells/standalone/public/`, `shells/standalone/bin/`, all requiring `shells/standalone/app.php` | Standalone entry. |
+| `bin/check-vendor-ghosts.php`, `bin/coverage-md.php`, `Makefile`, `docker/`, `Dockerfile`, `docker-compose.yml`, `.env.example` | repository root, outside every artifact | Repository tooling and the standalone container image. |
+| `var/` | `shells/standalone/var/`, untracked | Runtime state of the standalone app. |
+| `ui/` | `ui/` | Built once with a relative base. |
+| `e2e/navigation`, `e2e/business`, `e2e/api`, `e2e/errors` | `e2e/core/` | Run on the three targets. |
+| `e2e/auth`, `e2e/fault` | `e2e/standalone/` | The login screen, the fault routes and the outbox exist only in the standalone shell. |
+| `tests/*.php`, `tests/Fixtures`, `tests/Support`, `tests/Coverage` | `tests/Domain/`, `tests/Architecture/`, `tests/Build/`, `tests/Shells/<Target>/` with their fixtures and support | Tests follow the code they cover. |
+
+The code of several mapped classes changes with the layout: controllers, handlers, forms, entity sources, pages and seeders read and write through repositories instead of models; `ParityController` compares the model path and the builder path through one repository method; `AgentController` names `helpdesk:supervise` by key; every other domain route names `helpdesk:access`; the `demo_*` table names give way to `helpdesk_<entity>`; handlers, `UiController` and `ModuleHooks` receive `HookManagerInterface` by injection instead of calling `HookFacade`, and `TicketController` reads the session through the request instead of `getService()`; `RendersPages` reaches profiling through the framework profile-collector port; commands implement `CommandInterface` instead of extending `AbstractCommand`.
