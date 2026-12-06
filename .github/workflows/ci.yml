@@ -279,6 +279,8 @@ jobs:
   # runner would run the code of a pull request from a fork. Part of CI required.
   e2e:
     name: Playwright E2E (full-stack, PHP ${{ matrix.php }})
+    # DEMO-003: the license check runs before the E2E jobs.
+    needs: [license-per-folder]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -442,13 +444,88 @@ jobs:
             gh issue create --title "$title" --body "$body"
           fi
 
+  # Licensing per folder (DEMO-003): every covered source file carries the
+  # SPDX identifier of its folder, the manifests carry the license of their
+  # folder, NOTICE names each folder license. Plain PHPUnit, no host, no
+  # network; it reads git ls-files.
+  license-per-folder:
+    name: License per folder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Install PHP dependencies (from lockfile)
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: License per folder
+        run: vendor/bin/phpunit --filter LicensePerFolderTest
+
+  # Open-source purity: the runtime requires of composer.json and composer.lock
+  # and the imports of the runtime PHP sources stay inside the allowlist below,
+  # for the root package and for each shell. The allowlist is the single list
+  # of vendors and packages the demo may ship; a package outside it fails. The
+  # check reads no LICENSE, LICENSES/ or NOTICE file. The composite action of
+  # middag-io/actions is called by its major tag, like php-library-check.
+  php-oss-purity-check:
+    name: purity check (${{ matrix.path }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - path: .
+            source-directories: domain, shells/standalone/src, shells/standalone/config, shells/standalone/bin, shells/standalone/public, shells/standalone/hooks
+          - path: shells/standalone
+            source-directories: src, config, bin, public, hooks
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the open-source purity
+        uses: middag-io/actions/php-oss-purity-check@php-oss-purity-check-v1
+        with:
+          path: ${{ matrix.path }}
+          allowed-packages: |
+            doctrine/dbal
+            doctrine/deprecations
+            doctrine/lexer
+            dragonmantank/cron-expression
+            egulias/email-validator
+            middag-io/framework
+            middag-io/ui
+            monolog/monolog
+            nyholm/psr7
+            phpdocumentor/*
+            phpstan/phpdoc-parser
+            psr/*
+            symfony/*
+            webmozart/assert
+          source-directories: ${{ matrix.source-directories }}
+
   # One stable check name for the branch rules: it fails if any job above
   # failed or was cancelled, so the rules do not list each PHP version of the
   # matrix. A skipped job does not fail it.
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, e2e]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

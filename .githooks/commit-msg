@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 MIDDAG
+#
 # commit-msg — enforce Conventional Commits on the subject line.
 #
 # Why this exists: it keeps the history consistent with the rest of the MIDDAG OSS

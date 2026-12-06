@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 import { test as setup, expect } from '@playwright/test';
 import { login, DEMO } from './helpers/auth';
 

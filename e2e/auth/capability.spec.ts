@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 import { test, expect, type Page } from '@playwright/test';
 import { login, AGENT, DEMO, expectAuthenticated } from '../helpers/auth';
 import { csrfToken } from '../helpers/csrf';

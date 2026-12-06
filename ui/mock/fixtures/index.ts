@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Dev-server page fixtures — REAL contracts captured from the live PHP backend.
  *

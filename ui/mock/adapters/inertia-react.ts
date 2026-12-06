@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Mock @inertiajs/react for standalone dev server (FREE).
  * Context-based usePage + react-router Link.

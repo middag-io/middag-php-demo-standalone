@@ -1,6 +1,9 @@
 #!/usr/bin/env php
 <?php
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 declare(strict_types=1);
 
 /**
@@ -20,6 +23,10 @@ declare(strict_types=1);
  *    symlinks);
  * 2. copy the tracked files of domain/ to <artifact>/domain/ byte for byte,
  *    except domain/Seed/; copy the ui build to <artifact>/public/build/;
+ *    add the license set (DEMO-003): the LICENSE of the target, the root
+ *    NOTICE unchanged, and LICENSES/<id>.txt for each SPDX identifier in the
+ *    headers of the staged files (an identifier with no text fails); headers
+ *    are never edited;
  * 3. keep the shell's composer.json and composer.lock unchanged;
  * 4. composer install --no-dev from the lock with an empty COMPOSER_HOME (a
  *    missing or stale lock fails), then composer audit --locked;
@@ -38,6 +45,9 @@ const NOT_SHIPPED = [
         'bin/debug.php',
     ],
 ];
+
+/** The LICENSE at the artifact root of each target, relative to the repository root. */
+const LICENSE_FILE = ['standalone' => 'LICENSE'];
 
 /** Where the ui build lands in the artifact of each target. */
 const UI_TARGET = ['standalone' => 'public/build'];
@@ -177,6 +187,28 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($uiDist, F
     if ($entry instanceof SplFileInfo && $entry->isFile() && !$entry->isLink()) {
         copyFile($entry->getPathname(), $out . '/' . UI_TARGET[$target] . '/' . substr($entry->getPathname(), strlen(rtrim($uiDist, '/')) + 1));
     }
+}
+
+// 2b. The license set: the target's LICENSE, the root NOTICE and one text per
+// SPDX identifier found in the staged headers (vendor/ does not exist yet).
+copyFile($root . '/' . LICENSE_FILE[$target], $out . '/LICENSE');
+copyFile($root . '/NOTICE', $out . '/NOTICE');
+
+$ids = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($out, FilesystemIterator::SKIP_DOTS)) as $entry) {
+    if ($entry instanceof SplFileInfo && $entry->isFile() && preg_match_all('/^(?:\/\/|#) SPDX-License-Identifier\x3A (\S+)$/m', (string) file_get_contents($entry->getPathname()), $found) > 0) {
+        foreach ($found[1] as $id) {
+            $ids[$id] = true;
+        }
+    }
+}
+
+foreach (array_keys($ids) as $id) {
+    if (!is_file($root . '/LICENSES/' . $id . '.txt')) {
+        fail('no text in LICENSES/ for the identifier ' . $id);
+    }
+
+    copyFile($root . '/LICENSES/' . $id . '.txt', $out . '/LICENSES/' . $id . '.txt');
 }
 
 // 3 and 4. The shell's own manifest and lock, installed with no global configuration.

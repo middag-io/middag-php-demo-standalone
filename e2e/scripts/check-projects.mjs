@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Fails when a project of playwright.config.ts is missing from the CI E2E job:
  * every project name must appear as --project=<name> in .github/workflows/ci.yml

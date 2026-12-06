@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 import { type Page, expect } from '@playwright/test';
 
 /** The password of the seeded logins: DEMO_USER_PASSWORD, set by playwright.config.ts. */

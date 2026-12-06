@@ -1,5 +1,8 @@
 <?php
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 declare(strict_types=1);
 
 /**
@@ -212,7 +215,7 @@ final class BuildTargetArtifactTest extends TestCase
     public function staleLockFailsTheBuild(): void
     {
         $copy = self::$work . '/repo';
-        foreach (['bin/build-target', ...$this->trackedDomainFiles(), ...$this->tracked('shells/standalone')] as $file) {
+        foreach (['bin/build-target', 'LICENSE', 'NOTICE', ...$this->tracked('LICENSES'), ...$this->trackedDomainFiles(), ...$this->tracked('shells/standalone')] as $file) {
             if (!is_dir(\dirname($copy . '/' . $file))) {
                 mkdir(\dirname($copy . '/' . $file), 0o755, true);
             }

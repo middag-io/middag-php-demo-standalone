@@ -1,6 +1,7 @@
 {
   "name": "middag-php-demo-standalone-e2e",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "End-to-end Playwright tests for the MIDDAG help-desk demo (full-stack: PHP + Inertia + React).",
   "scripts": {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 import type { EditablePanelConfig, PageContract } from "@middag-io/react";
 import { ContractPage, EditablePanelProvider, InlineEditablePanel } from "@middag-io/react";
 import { usePage } from "@inertiajs/react";
