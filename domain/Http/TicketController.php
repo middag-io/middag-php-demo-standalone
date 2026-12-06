@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
+use Closure;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\TransitionTicketCommand;
 use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
@@ -709,16 +710,16 @@ final class TicketController extends AbstractController
      * Apply $map to every field node of a rendered schema, recursing into the
      * section and group nodes that hold them. Returns new nodes; the input is untouched.
      *
-     * @param list<FormSchemaNodeInterface>          $schema
-     * @param callable(FormFieldNode): FormFieldNode $map
+     * @param list<FormSchemaNodeInterface>         $schema
+     * @param Closure(FormFieldNode): FormFieldNode $map
      *
      * @return list<FormSchemaNodeInterface>
      */
-    private static function mapFieldNodes(array $schema, callable $map): array
+    private static function mapFieldNodes(array $schema, Closure $map): array
     {
         return array_map(
             static fn (FormSchemaNodeInterface $node): FormSchemaNodeInterface => match (true) {
-                $node instanceof FormFieldNode => $map($node),
+                $node instanceof FormFieldNode => $map->__invoke($node),
                 $node instanceof FormSectionNode => new FormSectionNode($node->id, $node->label, self::mapFieldNodes($node->children, $map), $node->defaultCollapsed),
                 $node instanceof FormGroupNode => new FormGroupNode($node->id, self::mapFieldNodes($node->children, $map), $node->columns),
                 default => $node,
