@@ -19,7 +19,7 @@ use Middag\Framework\Form\Contract\EntitySourceInterface;
 /**
  * Entity source feeding a ticket form's customer entity-picker. Backed by the
  * data-mapper {@see CustomerRepository} (proving the picker works over either ORM
- * paradigm). Registered under `helpdesk_customers` in DemoBootstrap::wireRuntime().
+ * paradigm). The ticket form reads it as `helpdesk_customers`.
  */
 final readonly class CustomerEntitySource implements EntitySourceInterface
 {

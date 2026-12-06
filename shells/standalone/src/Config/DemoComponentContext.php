@@ -20,8 +20,8 @@ use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
  * With no Moodle/WordPress host to describe the running component, the demo's own
  * composition root supplies the neutral descriptor that framework adapters read:
  * a stable component identity, the asset version used for Inertia cache-busting,
- * and the demo's base path for bundled resources. Registered once in
- * {@see DemoBootstrap::wireRuntime()} via HostContext::set().
+ * and the demo's base path for bundled resources. The composition
+ * reads it through HostComponentContextInterface.
  */
 final readonly class DemoComponentContext implements HostComponentContextInterface
 {

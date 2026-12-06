@@ -18,8 +18,8 @@ use Middag\Framework\Form\Contract\EntitySourceInterface;
 
 /**
  * Entity source feeding a ticket form's assignee entity-picker. Backed by the
- * data-mapper {@see AgentRepository}. Registered under `helpdesk_agents` in
- * DemoBootstrap::wireRuntime().
+ * data-mapper {@see AgentRepository}. The ticket form reads it as the
+ * `helpdesk_agents` source.
  */
 final readonly class AgentEntitySource implements EntitySourceInterface
 {
