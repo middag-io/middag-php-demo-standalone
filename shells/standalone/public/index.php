@@ -22,7 +22,8 @@ if (PHP_SAPI === 'cli-server') {
     }
 }
 
-require dirname(__DIR__, 3) . '/vendor/autoload.php';
+// The artifact carries its own vendor/; the working tree uses the root one.
+require is_file(__DIR__ . '/../vendor/autoload.php') ? __DIR__ . '/../vendor/autoload.php' : dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 /** @var Closure(): StandaloneApp $app */
 $app = require __DIR__ . '/../app.php';
