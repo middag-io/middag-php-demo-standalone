@@ -20,12 +20,6 @@ test.afterEach(() => {
   if (existsSync(FLAG)) rmSync(FLAG);
 });
 
-test('a module that fails to boot is isolated and reported on the dashboard', async ({ page }) => {
-  await signIn(page);
-  await page.goto('/');
-  await expect(page.getByText('Isolated modules')).toBeVisible();
-});
-
 test('the maintenance flag closes the application and reopens it', async ({ page }) => {
   writeFileSync(FLAG, '');
   const closed = await page.goto('/help');

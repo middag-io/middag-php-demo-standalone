@@ -33,7 +33,8 @@ test.describe('ticket API', () => {
       headers: { Accept: 'application/json' },
       form: { subject: 'No token', customer_id: '1' },
     });
-    expect(response.status()).toBe(419);
+    expect(response.status()).toBe(403);
+    expect((await response.json()).error).toBe('csrf_token_mismatch');
   });
 
   test('answers CORS for the allowed origin only and stamps a request id', async ({ request }) => {
