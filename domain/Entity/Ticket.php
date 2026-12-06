@@ -1,0 +1,103 @@
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
+declare(strict_types=1);
+
+/**
+ * middag-io/demo-standalone — standalone proof harness for the MIDDAG OSS stack.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     Apache-2.0
+ */
+
+namespace Middag\Demo\Helpdesk\Entity;
+
+use Middag\Framework\Persistence\Contract\EntityInterface;
+
+/**
+ * A support ticket: the central aggregate of the help desk.
+ *
+ * Persistence-ignorant: TicketRepository reads and writes it through the
+ * active-record model of `helpdesk_tickets`, and TicketMapper translates the
+ * model attributes. The closed lists of status and priority are the ones the
+ * model's saving guard enforces.
+ */
+final class Ticket implements EntityInterface
+{
+    public const array STATUSES = ['new', 'open', 'pending', 'resolved', 'closed'];
+
+    public const array PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+
+    public function __construct(
+        private readonly ?int $id,
+        public string $subject,
+        public ?string $ref = null,
+        public ?string $body = null,
+        public string $status = 'new',
+        public string $priority = 'normal',
+        public string $channel = 'web',
+        public int $customerId = 0,
+        public ?int $agentId = null,
+        public ?int $slaPolicyId = null,
+        public ?string $tags = null,
+        public ?int $satisfaction = null,
+        public ?int $dueAt = null,
+        public ?int $resolvedAt = null,
+        public ?int $escalatedAt = null,
+        public ?int $slaBreachedAt = null,
+        public int $createdAt = 0,
+    ) {}
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    /** Whether the ticket is still open (not resolved, not closed). */
+    public function isOpen(): bool
+    {
+        return !\in_array($this->status, ['resolved', 'closed'], true);
+    }
+
+    /** The value of an escalation mark column, or null while it is unset. */
+    public function mark(string $column): ?int
+    {
+        return match ($column) {
+            'escalated_at' => $this->escalatedAt,
+            'sla_breached_at' => $this->slaBreachedAt,
+            default => null,
+        };
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'ref' => $this->ref,
+            'subject' => $this->subject,
+            'body' => $this->body,
+            'status' => $this->status,
+            'priority' => $this->priority,
+            'channel' => $this->channel,
+            'customer_id' => $this->customerId,
+            'agent_id' => $this->agentId,
+            'sla_policy_id' => $this->slaPolicyId,
+            'tags' => $this->tags,
+            'satisfaction' => $this->satisfaction,
+            'due_at' => $this->dueAt,
+            'resolved_at' => $this->resolvedAt,
+            'escalated_at' => $this->escalatedAt,
+            'sla_breached_at' => $this->slaBreachedAt,
+            'created_at' => $this->createdAt,
+        ];
+    }
+
+    public function jsonSerialize(): mixed
+    {
+        return $this->toArray();
+    }
+}
