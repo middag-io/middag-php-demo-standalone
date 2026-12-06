@@ -72,6 +72,19 @@ final readonly class EscalateSlaCommandHandler
 
     private function escalate(Ticket $ticket, EscalateSlaCommand $command): int
     {
+        // Read the mark again inside the transaction: a message handled by
+        // another worker since the read above has set it. On SQLite the
+        // second writer then waits for the first to commit; excluding a
+        // concurrent worker on every database needs the affected row count of
+        // a conditional update, which the framework provides in its next
+        // release candidate (DEMO-001, "Tests that prove it").
+        $current = Ticket::find($command->ticketId);
+        if ($current instanceof Ticket && null !== $current->getAttribute($command->markColumn())) {
+            $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId, 'reason' => $command->reason]);
+
+            return 0;
+        }
+
         $comment = new Comment([
             'ticket_id' => $command->ticketId,
             'author' => 'SLA monitor',
