@@ -74,7 +74,7 @@ docker run --rm middagtec/middag-demo-standalone:0.3.1 worker
 |----------|---------|-------|
 | `APP_ENV` | `dev` | `dev` or `prod` |
 | `APP_DEBUG` | `1` | Whoops error page when `1` |
-| `DB_DSN` | `sqlite:/app/var/demo.sqlite` | SQLite file path (absolute) |
+| `DATABASE_URL` | `pdo-sqlite:////app/shells/standalone/var/demo.sqlite` | DBAL URL (absolute SQLite path) |
 
 ## Links
 

@@ -40,6 +40,7 @@ desktop.ini
 .env
 .env.*
 !.env.example
+!/shells/standalone/.env.test
 !.env.*.example
 !.env.tpl
 !.env.*.tpl

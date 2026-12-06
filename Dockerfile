@@ -60,11 +60,11 @@ COPY --from=ui /app/shells/standalone/public/build ./shells/standalone/public/bu
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
 
-# Defaults for a bare `docker run` (compose may override). DB_DSN is an absolute
-# path — the demo reads $_ENV['DB_DSN'] directly, it does NOT expand %PROJECT_ROOT%.
+# Defaults for a bare `docker run` (compose may override). DATABASE_URL is the
+# DBAL URL of the one connection, with an absolute SQLite path.
 ENV APP_ENV=dev \
     APP_DEBUG=1 \
-    DB_DSN=sqlite:/app/var/demo.sqlite
+    DATABASE_URL=pdo-sqlite:////app/shells/standalone/var/demo.sqlite
 
 EXPOSE 8080
 ENTRYPOINT ["entrypoint"]

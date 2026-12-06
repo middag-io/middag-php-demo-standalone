@@ -97,7 +97,7 @@ Read through one reader (`$_ENV`, then `$_SERVER`, then `getenv()`):
 
 | Variable | Effect |
 |---|---|
-| `DB_DSN` | PDO DSN; default `sqlite:var/demo.sqlite` |
+| `DATABASE_URL` | DBAL URL; default `pdo-sqlite:///<shell>/var/demo.sqlite` (`.env.test` sets `pdo-sqlite:///:memory:`) |
 | `APP_DEBUG` | `1` renders a debug stack trace on a server error |
 | `LOG_LEVEL` | minimum log level; default `debug` |
 | `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer |

@@ -28,16 +28,28 @@ final class DemoEnv
     private function __construct() {}
 
     /**
-     * Load the `.env` files of the shell root once per process. Without a
-     * `.env` file only the process environment counts.
+     * Load the `.env` files of the shell root once per process, in Symfony's
+     * order: `.env` (or `.env.dist`), `.env.local` (skipped in test),
+     * `.env.<env>` and `.env.<env>.local`. A later file overrides an earlier
+     * one; the process environment wins over every file. Missing files are
+     * skipped, so `.env.test` loads in test even without a `.env`.
+     *
+     * @param null|string $environment the environment; null reads APP_ENV (default dev)
      */
-    public static function load(string $root): void
+    public static function load(string $root, ?string $environment = null): void
     {
-        if (!is_file($root . '/.env') && !is_file($root . '/.env.dist')) {
-            return;
+        $dotenv = (new Dotenv())->usePutenv(false);
+        $base = is_file($root . '/.env') ? $root . '/.env' : $root . '/.env.dist';
+        self::loadIfPresent($dotenv, $base);
+
+        $environment ??= self::get('APP_ENV', 'dev') ?? 'dev';
+
+        if ('test' !== $environment) {
+            self::loadIfPresent($dotenv, $root . '/.env.local');
         }
 
-        (new Dotenv())->usePutenv(false)->loadEnv($root . '/.env', 'APP_ENV', 'dev', ['test']);
+        self::loadIfPresent($dotenv, $root . '/.env.' . $environment);
+        self::loadIfPresent($dotenv, $root . '/.env.' . $environment . '.local');
     }
 
     public static function get(string $name, ?string $default = null): ?string
@@ -66,5 +78,12 @@ final class DemoEnv
     public static function list(string $name): array
     {
         return array_values(array_filter(array_map(trim(...), explode(',', (string) self::get($name, ''))), static fn (string $item): bool => $item !== ''));
+    }
+
+    private static function loadIfPresent(Dotenv $dotenv, string $path): void
+    {
+        if (is_file($path)) {
+            $dotenv->load($path);
+        }
     }
 }
