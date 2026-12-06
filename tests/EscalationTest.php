@@ -15,6 +15,7 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommandHandler;
+use Middag\Demo\Helpdesk\Command\TicketNotSavedException;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
@@ -112,6 +113,24 @@ final class EscalationTest extends DemoTestCase
         $this->drain();
         self::assertSame(1, $this->breachCount($ticketId), 'the second sweep skips the ticket marked for the breach');
         self::assertSame(2, $this->escalationCount($ticketId));
+    }
+
+    #[Test]
+    public function aTicketTheGuardRefusesThrowsAndLeavesNoComment(): void
+    {
+        $ticketId = $this->breachedTicket();
+        // A row an older release wrote with a priority outside the closed list.
+        $this->service(ConnectionAdapterInterface::class)
+            ->execute('UPDATE helpdesk_tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
+
+        try {
+            $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'critical', EscalateSlaCommand::REASON_BREACH));
+            self::fail('a refused save throws');
+        } catch (TicketNotSavedException) {
+        }
+
+        self::assertSame(0, $this->escalationCount($ticketId), 'the comment is rolled back');
+        self::assertNull(Ticket::find($ticketId)?->sla_breached_at);
     }
 
     #[Test]

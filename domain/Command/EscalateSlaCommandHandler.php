@@ -39,7 +39,8 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
  * `sla_breached_at` for a breached SLA) and the hook run in one transaction: a
  * failed attempt leaves nothing behind, so a retry writes one comment. A ticket
  * already marked for the reason is skipped, so a duplicate message escalates
- * nothing.
+ * nothing. A ticket the saving guard refuses throws TicketNotSavedException,
+ * which rolls the comment back.
  */
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
@@ -91,7 +92,10 @@ final readonly class EscalateSlaCommandHandler
         $comment->save();
 
         $ticket->setAttribute($command->markColumn(), time());
-        $ticket->save();
+        // A refused write throws, so the transaction rolls the comment back.
+        if (!$ticket->save()) {
+            throw TicketNotSavedException::refused('escalation', $command->ticketId);
+        }
 
         $commentId = (int) $comment->getKey();
         $this->logger->info('SLA escalation notified', [
