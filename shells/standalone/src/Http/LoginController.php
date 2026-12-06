@@ -117,10 +117,12 @@ final class LoginController extends AbstractController
 
         // Login throttling as Symfony's: email plus client IP, and client IP
         // alone, so nobody locks a known account out from another address.
+        // Each attempt is debited before the password is checked (the limiter
+        // factories hold a lock), so parallel requests cannot pass the limit.
         $limiters = [$this->emailIpLimiter->create($email . '|' . $ip), $this->ipLimiter->create($ip)];
         foreach ($limiters as $limiter) {
-            $limit = $limiter->consume(0);
-            if ($limit->getRemainingTokens() === 0) {
+            $limit = $limiter->consume(1);
+            if (!$limit->isAccepted()) {
                 return new Response('Too many login attempts.', Response::HTTP_TOO_MANY_REQUESTS, [
                     'Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()),
                 ]);
@@ -137,9 +139,6 @@ final class LoginController extends AbstractController
         $valid = \strlen($password) <= self::MAX_PASSWORD_BYTES && $this->hasher->verify($hash, $password);
 
         if (!$user instanceof User || !$valid) {
-            foreach ($limiters as $limiter) {
-                $limiter->consume(1);
-            }
             $this->flash('error', 'Invalid credentials.');
 
             return $this->redirectToRoute('login.form', [], Response::HTTP_SEE_OTHER);
