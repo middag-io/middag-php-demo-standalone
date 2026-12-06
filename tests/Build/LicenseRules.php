@@ -140,8 +140,9 @@ final class LicenseRules
 
     /**
      * Every SPDX license identifier written on a header line (`//`, `#`, a
-     * one-line `/* ... *\/`, or ` * ` inside a block comment such as the
-     * WordPress plugin header, the marker indented or not), trimmed: a byte
+     * one-line `/* ... *\/`, ` * ` inside a block comment such as the
+     * WordPress plugin header, or a bare line inside a block comment, the
+     * marker indented or not), trimmed: a byte
      * order mark, a trailing space, a closing `*\/` or a CRLF line end does
      * not hide an id, and a tag with no id gives an empty string, so a caller
      * can refuse it.
@@ -150,7 +151,7 @@ final class LicenseRules
      */
     public static function identifiers(string $contents): array
     {
-        preg_match_all('/^[ \t]*(?:\/\/|#|\/\*+|\*)[ \t]*' . preg_quote(self::ID_TAG, '/') . '[ \t]*([^\r\n]*)\r?$/m', self::withoutBom($contents), $matches);
+        preg_match_all('/^[ \t]*(?:(?:\/\/|#|\/\*+|\*)[ \t]*)?' . preg_quote(self::ID_TAG, '/') . '[ \t]*([^\r\n]*)\r?$/m', self::withoutBom($contents), $matches);
 
         return array_values(array_map(self::cleanId(...), $matches[1]));
     }

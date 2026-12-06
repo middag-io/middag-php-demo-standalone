@@ -263,6 +263,7 @@ final class LicensePerFolderTest extends TestCase
         self::assertSame(['Apache-2.0'], LicenseRules::identifiers("\t# {$tag} Apache-2.0\n"));
         self::assertSame(['GPL-2.0-or-later'], LicenseRules::identifiers("/* {$tag} GPL-2.0-or-later */\n"));
         self::assertSame(['GPL-3.0-or-later'], LicenseRules::identifiers("<?php\n/** {$tag} GPL-3.0-or-later*/\r\n"));
+        self::assertSame(['GPL-2.0-or-later'], LicenseRules::identifiers("<?php\n/*\n{$tag} GPL-2.0-or-later\n*/\n"), 'a bare line inside a block comment');
     }
 
     #[Test]
@@ -276,6 +277,8 @@ final class LicensePerFolderTest extends TestCase
         self::assertSame([], LicenseRules::headerViolations('ui/src/x.ts', "// {$tag}\tApache-2.0\n//\t{$copyright}\t2026 MIDDAG\n"), 'a tab after the tag');
         self::assertSame([], LicenseRules::headerViolations('shells/moodle/lib.php', "<?php\n\n/* {$tag} GPL-3.0-or-later */\n/* {$copyright} 2026 MIDDAG */\n"), 'one-line block comments, the closing marker cut from the id');
         self::assertSame([], LicenseRules::headerViolations('domain/X.php', "<?php\n\n/** {$tag} Apache-2.0 */\n// {$copyright} 2026 MIDDAG\n"), 'a one-line docblock before a line comment');
+
+        self::assertSame([], LicenseRules::headerViolations('shells/wordpress/x.php', "<?php\n/*\n{$tag} GPL-2.0-or-later\n{$copyright} 2026 MIDDAG\n*/\n"), 'bare lines inside a block comment, which identifiers() reads too');
 
         $compound = LicenseRules::headerViolations('domain/X.php', "<?php\n\n/* {$tag} Apache-2.0 OR MIT */\n/* {$copyright} 2026 MIDDAG */\n");
         self::assertStringContainsString('refused or compound identifier "Apache-2.0 OR MIT"', implode("\n", $compound), 'a compound expression is still refused');
