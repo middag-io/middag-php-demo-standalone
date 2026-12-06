@@ -51,7 +51,7 @@ return static function (ContainerConfigurator $container): void {
     // catalogue in the `helpdesk` domain, and the has() probe over it.
     $services->set(Translator::class)
         ->factory([StandaloneTranslator::class, 'create'])
-        ->call('addResource', ['xlf', \dirname(__DIR__, 3) . '/domain/translations/helpdesk.en.xlf', StandaloneTranslator::DEFAULT_LOCALE, HelpdeskMessages::DOMAIN]);
+        ->call('addResource', ['xlf', HelpdeskMessages::catalogue(), StandaloneTranslator::DEFAULT_LOCALE, HelpdeskMessages::DOMAIN]);
     $services->alias(TranslatorInterface::class, Translator::class);
     $services->set(TranslationProbeInterface::class, CatalogueTranslationProbe::class)
         ->args([service(Translator::class)]);

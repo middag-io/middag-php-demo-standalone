@@ -30,6 +30,15 @@ final readonly class HelpdeskMessages
     ) {}
 
     /**
+     * The English XLIFF catalogue of the `helpdesk` domain, next to the
+     * domain sources wherever the domain is installed.
+     */
+    public static function catalogue(): string
+    {
+        return __DIR__ . '/../translations/helpdesk.en.xlf';
+    }
+
+    /**
      * @param array<string, scalar> $parameters
      */
     public function text(string $id, string $default, array $parameters = []): string
