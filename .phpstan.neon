@@ -6,7 +6,10 @@ parameters:
     phpVersion: 80300
     tmpDir: .cache/phpstan
     paths:
-        - src
+        - domain
+        - shells/standalone/src
+        - shells/standalone/app.php
+        - shells/standalone/config
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
         - identifier: missingType.iterableValue

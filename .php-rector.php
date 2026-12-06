@@ -40,7 +40,8 @@ if (!is_dir($cacheDir) && (!mkdir($cacheDir, 0755, true) && !is_dir($cacheDir)))
 return RectorConfig::configure()
     ->withCache(__DIR__ . '/.cache/rector')
     ->withPaths([
-        __DIR__ . '/src',
+        __DIR__ . '/domain',
+        __DIR__ . '/shells',
         __DIR__ . '/tests',
     ])
     ->withRootFiles()
@@ -66,6 +67,11 @@ return RectorConfig::configure()
     // phpunit version automatically.
     ->withComposerBased(phpunit: true)
     ->withSkip([
+        // Each fixture must keep the refused code the architecture test fails on.
+        __DIR__ . '/tests/Architecture/Fixtures',
+        // The coverage map and manifest are data files keyed by class-name strings.
+        __DIR__ . '/shells/standalone/coverage',
+        __DIR__ . '/shells/standalone/var',
         ArrayToFirstClassCallableRector::class,
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class,
         FunctionFirstClassCallableRector::class,

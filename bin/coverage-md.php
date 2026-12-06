@@ -10,8 +10,8 @@ declare(strict_types=1);
  */
 
 use Composer\InstalledVersions;
-use Middag\Demo\Standalone\Tests\Coverage\ApiInventory;
-use Middag\Demo\Standalone\Tests\Coverage\CoverageReport;
+use Middag\Demo\Helpdesk\Tests\Coverage\ApiInventory;
+use Middag\Demo\Helpdesk\Tests\Coverage\CoverageReport;
 
 $projectRoot = dirname(__DIR__);
 require $projectRoot . '/vendor/autoload.php';
@@ -22,7 +22,7 @@ foreach (array_keys(ApiInventory::LIBRARIES) as $lib) {
 }
 
 $markdown = CoverageReport::render(
-    require $projectRoot . '/coverage/manifest.php',
+    require $projectRoot . '/shells/standalone/coverage/manifest.php',
     ApiInventory::scan($projectRoot),
     $versions,
 );

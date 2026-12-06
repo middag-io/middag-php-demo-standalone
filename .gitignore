@@ -130,6 +130,7 @@ coverage/
 /build/
 /dist/
 /public/build/
+/shells/standalone/public/build/
 /artifacts/
 /release/
 /releases/
@@ -240,6 +241,7 @@ skills-lock.json
 # Runtime/var (DB local, migrations, locks)
 # -----------------------------------------------------------------------------
 /var/
+/shells/standalone/var/
 
 # -----------------------------------------------------------------------------
 # Arquivos temporários de trabalho

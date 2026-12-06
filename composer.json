@@ -1,19 +1,31 @@
 {
   "name": "middag-io/demo-standalone",
-  "description": "Standalone harness proving the middag-io/framework OSS surface + middag-io/ui contracts — no Moodle/WordPress host, no proprietary core. Boots a real PSR-15 HTTP app (contract-driven Inertia, session auth + #[Auth] gate, middleware pipeline, CSRF, flash/PRG) + Symfony Console command worker over SQLite (Active Record + Data Mapper, converged Symfony Messenger bus, hooks, forms, schema migrations, logging).",
+  "description": "Standalone harness proving the middag-io/framework OSS surface + middag-io/ui contracts — no Moodle/WordPress host, no proprietary core. The help-desk domain (domain/) runs in the framework's StandaloneApp composition (shells/standalone/): contract-driven Inertia, session login with the #[Auth] gate, CSRF, flash/PRG, Symfony Messenger over a durable Doctrine transport, the Symfony scheduler, Active Record + Data Mapper on SQLite, hooks, forms and schema migrations.",
   "type": "project",
   "license": "Apache-2.0",
-  "authors": [{"name": "MIDDAG", "email": "opensource@middag.io"}],
+  "authors": [
+    {
+      "name": "MIDDAG",
+      "email": "opensource@middag.io"
+    }
+  ],
   "require": {
-    "php": "^8.3",
     "ext-pdo": "*",
     "ext-pdo_sqlite": "*",
-    "middag-io/framework": ">=2.0.0-rc.7 <2.0.0-rc.9",
-    "middag-io/ui": ">=2.0.0-rc.5 <2.0.0-rc.7",
-    "symfony/dotenv": "^7.4 || ^8.1"
+    "php": "^8.3",
+    "doctrine/dbal": "^4.4.5",
+    "middag-io/framework": "^2.0.0-rc.10",
+    "middag-io/ui": "^2.0.0-rc.7",
+    "symfony/console": "^7.4 || ^8.1",
+    "symfony/doctrine-messenger": "^7.4 || ^8.1",
+    "symfony/dotenv": "^7.4 || ^8.1",
+    "symfony/lock": "^7.4 || ^8.1",
+    "symfony/mailer": "^7.4 || ^8.1",
+    "symfony/password-hasher": "^7.4 || ^8.1",
+    "symfony/rate-limiter": "^7.4 || ^8.1",
+    "symfony/scheduler": "^7.4 || ^8.1"
   },
   "require-dev": {
-    "doctrine/dbal": "^4.4.5",
     "filp/whoops": "^2.18",
     "friendsofphp/php-cs-fixer": "^3.0",
     "opis/json-schema": "^2.4",
@@ -21,22 +33,21 @@
     "phpstan/phpstan-deprecation-rules": "^2.0",
     "phpunit/phpunit": "^11.0",
     "rector/rector": "^2.0",
-    "symfony/console": "^7.4 || ^8.1",
-    "symfony/doctrine-messenger": "^7.4 || ^8.1",
     "symfony/event-dispatcher": "^7.4 || ^8.1",
     "symfony/filesystem": "^7.4 || ^8.1",
     "symfony/finder": "^7.4 || ^8.1",
-    "symfony/lock": "^7.4 || ^8.1",
+    "symfony/http-client": "^7.4 || ^8.1",
     "symfony/var-dumper": "^7.4 || ^8.1"
   },
   "autoload": {
     "psr-4": {
-      "Middag\\Demo\\Standalone\\": "src/"
+      "Middag\\Demo\\Helpdesk\\": "domain/",
+      "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "shells/standalone/src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Middag\\Demo\\Standalone\\Tests\\": "tests/"
+      "Middag\\Demo\\Helpdesk\\Tests\\": "tests/"
     }
   },
   "minimum-stability": "dev",
@@ -49,12 +60,14 @@
     "allow-plugins": false
   },
   "scripts": {
-    "install:db": "@php bin/console install:db",
-    "serve": "@php -S localhost:8080 -t public public/index.php",
-    "console": "@php bin/console",
-    "worker:consume": "@php bin/console worker:consume",
-    "logs:clean": "@php bin/console logs:clean",
-    "migrate:discover": "@php bin/console migrate:discover",
+    "install:db": [
+      "@php shells/standalone/bin/console install:db",
+      "@php shells/standalone/bin/console seed:demo"
+    ],
+    "serve": "@php -S localhost:8080 -t shells/standalone/public shells/standalone/public/index.php",
+    "console": "@php shells/standalone/bin/console",
+    "worker:consume": "@php shells/standalone/bin/console messenger:consume async scheduler_default",
+    "migrate:discover": "@php shells/standalone/bin/console migrate:discover",
     "test": "phpunit",
     "test:highest": "phpunit --exclude-group api-coverage",
     "coverage:md": "@php bin/coverage-md.php",
@@ -67,7 +80,7 @@
       "@check:vendor"
     ],
     "check:vendor": "@php bin/check-vendor-ghosts.php",
-    "check:lint": "find src tests bin public db -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null && php -l bin/console > /dev/null && php -l .php-cs-fixer.dist.php > /dev/null && php -l .php-rector.php > /dev/null",
+    "check:lint": "find domain shells/standalone/src shells/standalone/config shells/standalone/public tests bin -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null && php -l shells/standalone/app.php > /dev/null && php -l shells/standalone/bin/console > /dev/null && php -l .php-cs-fixer.dist.php > /dev/null && php -l .php-rector.php > /dev/null",
     "check:coverage-md": [
       "@coverage:md",
       "git diff --exit-code -- COVERAGE.md"
