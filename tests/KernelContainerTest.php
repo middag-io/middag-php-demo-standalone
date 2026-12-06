@@ -22,6 +22,7 @@ use Middag\Framework\Http\Auth\SessionAuthenticator;
 use Middag\Framework\Http\Auth\SessionCapabilityChecker;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
+use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -61,7 +62,7 @@ final class KernelContainerTest extends DemoTestCase
     #[Test]
     public function discoveryRegistersTheDomainAndTheShellAsPrivateServices(): void
     {
-        $locator = $this->container->get('test.private_services');
+        $locator = $this->container->get(TestServiceContainerPass::ID);
         self::assertInstanceOf(ContainerInterface::class, $locator);
 
         self::assertTrue($locator->has(CreateTicketCommandHandler::class), 'domain handler discovered');

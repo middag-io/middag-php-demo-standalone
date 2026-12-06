@@ -15,6 +15,7 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Shell\Standalone\Command\WorkerPingCommand;
 use Middag\Demo\Helpdesk\Shell\Standalone\Command\WorkerPingCommandHandler;
 use Middag\Demo\Helpdesk\Tests\Support\Container\FailingProbeCommand;
+use Middag\Demo\Helpdesk\Tests\Support\Container\ProbeModule;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -64,5 +65,10 @@ final class BusSeamsTest extends DemoTestCase
         foreach (['messenger:consume', 'messenger:failed:show', 'messenger:failed:retry', 'messenger:setup-transports', 'debug:scheduler', 'install:db', 'seed:demo', 'migrate:discover'] as $command) {
             self::assertStringContainsString($command, $output);
         }
+    }
+
+    protected function extraModules(): array
+    {
+        return [ProbeModule::class];
     }
 }

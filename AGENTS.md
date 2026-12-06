@@ -54,7 +54,7 @@ silently here. And never import a host API or the proprietary core: that boundar
   the SLA sweep is a `#[RecurringCommand]`.
 - **Tests** (`tests/`) build the **real** composition (`environment: test`) against
   in-memory SQLite — no mocks. `DemoTestCase` installs the schema, seeds the logins and
-  signs the agent in by default; `test.private_services` (a test-only module) reads private services.
+  signs the agent in by default; the framework test locator (`test.service_container`) reads private services.
 
 ## Conventions
 

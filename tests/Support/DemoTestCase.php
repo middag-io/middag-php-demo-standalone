@@ -17,10 +17,10 @@ use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Schema\DemoMigrationRunner;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
-use Middag\Demo\Helpdesk\Tests\Support\Container\TestServicesModule;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\HttpKernelFactory;
+use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Runtime\StandaloneApp;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -48,7 +48,7 @@ abstract class DemoTestCase extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = self::compose();
+        $this->app = self::compose($this->extraModules());
         $this->container = $this->app->container();
         $this->cookies = [];
 
@@ -66,21 +66,30 @@ abstract class DemoTestCase extends TestCase
 
     /**
      * Build the test composition.
-     */
-    /**
-     * @param list<class-string> $extraModules appended after the test services module
+     *
+     * @param list<class-string> $extraModules appended after the shell modules
      */
     public static function compose(array $extraModules = []): StandaloneApp
     {
         /** @var Closure(?string=, list<class-string>=): StandaloneApp $factory */
         $factory = require self::projectRoot() . '/shells/standalone/app.php';
 
-        return $factory('test', [TestServicesModule::class, ...$extraModules]);
+        return $factory('test', $extraModules);
     }
 
     public static function projectRoot(): string
     {
         return \dirname(__DIR__, 2);
+    }
+
+    /**
+     * The test-only modules setUp() appends to the composition.
+     *
+     * @return list<class-string>
+     */
+    protected function extraModules(): array
+    {
+        return [];
     }
 
     /** Whether setUp() seeds the help-desk sample data. */
@@ -96,7 +105,9 @@ abstract class DemoTestCase extends TestCase
     }
 
     /**
-     * A service of the compiled container, public or private.
+     * A service of the compiled container, public or private: a private one
+     * is read through the framework's test locator, which the `test`
+     * environment adds and which lists only the services that survive removal.
      *
      * @template T of object
      *
@@ -110,7 +121,7 @@ abstract class DemoTestCase extends TestCase
             return $this->container->get($id);
         }
 
-        $locator = $this->container->get(TestServicesModule::LOCATOR);
+        $locator = $this->container->get(TestServiceContainerPass::ID);
         \assert($locator instanceof ContainerInterface);
 
         return $locator->get($id);

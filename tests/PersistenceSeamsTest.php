@@ -19,8 +19,6 @@ use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Form\Schema\FieldSchemaReader;
-use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
-use Middag\Framework\Persistence\Entity\DefaultEntityType;
 use Middag\Framework\Persistence\Query\RelationRef;
 use Middag\Ui\Form\Contract\FieldInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -105,15 +103,21 @@ final class PersistenceSeamsTest extends DemoTestCase
     #[Test]
     public function modelsDeclareTheirEntityTypes(): void
     {
-        $registry = $this->service(EntityTypeRegistryInterface::class);
+        // The parity page reads the entity-type registry the models fill.
+        $payload = $this->json($this->handle('GET', '/parity', [], ['HTTP_X_INERTIA' => 'true']));
+        $types = [];
+        foreach ($payload['props']['contract']['layout']['regions']['content'] ?? [] as $block) {
+            if ('entity_types' === ($block['key'] ?? null)) {
+                self::assertSame('dense_table', $block['type']);
+                $types = array_column($block['data']['rows'], null, 'key');
+            }
+        }
 
-        self::assertTrue($registry->has('ticket'));
-        $type = $registry->get('ticket');
-        self::assertInstanceOf(DefaultEntityType::class, $type);
-        self::assertSame(Ticket::class, $type->getEntityClass());
-        self::assertSame('Ticket', $type->getLabel());
-        self::assertTrue($registry->has('comment'));
-        self::assertTrue($registry->has('tag'));
+        self::assertArrayHasKey('ticket', $types);
+        self::assertSame(Ticket::class, $types['ticket']['class']);
+        self::assertSame('Ticket', $types['ticket']['label']);
+        self::assertArrayHasKey('comment', $types);
+        self::assertArrayHasKey('tag', $types);
     }
 
     #[Test]
