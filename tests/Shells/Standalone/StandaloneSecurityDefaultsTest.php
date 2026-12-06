@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\Standalone;
 
+use Middag\Demo\Helpdesk\Shell\Standalone\Entity\User;
 use Middag\Demo\Helpdesk\Shell\Standalone\Http\LoginController;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Demo\Helpdesk\Tests\Support\Login\LoginSpyModule;
@@ -32,6 +34,26 @@ use Symfony\Contracts\Cache\CacheInterface;
 #[CoversNothing]
 final class StandaloneSecurityDefaultsTest extends DemoTestCase
 {
+    #[Test]
+    public function passwordVerifyOrder(): void
+    {
+        $hasher = $this->spy();
+        $hash = $hasher->hash('s3cret-pass');
+        self::assertTrue($hasher->verify($hash, 's3cret-pass'));
+        self::assertFalse($hasher->verify('s3cret-pass', $hash), 'hash and password swapped never verify');
+
+        $user = $this->service(UserRepository::class)->findByEmail(UserSeeder::SUPERVISOR_EMAIL);
+        self::assertInstanceOf(User::class, $user);
+
+        $hasher->reset();
+        $response = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/', $response->headers->get('Location'));
+        self::assertSame('verify', $hasher->calls[0][0] ?? null);
+        self::assertSame([$user->passwordHash, UserSeeder::DEFAULT_PASSWORD], $hasher->calls[0][1]);
+    }
+
     #[Test]
     public function throttleIsDebitedBeforeThePasswordCheck(): void
     {
