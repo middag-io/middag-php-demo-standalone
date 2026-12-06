@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * The differences catalog (DEMO-004): every way a target, or a viewport of a
  * target, departs from the others in something a spec can see. A spec that

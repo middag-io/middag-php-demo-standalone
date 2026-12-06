@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Fails when a spec skips or parks a test without naming the differences
  * catalog entry that allows it (DEMO-004): every line of e2e/ that matches

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Reads the JSON report of the core suite and fails unless it holds the nine
  * core scenarios of DEMO-004, each passed (a retried pass counts) and none

@@ -1,6 +1,9 @@
 #!/usr/bin/env php
 <?php
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
 /**
  * Recurrence guard (DEMO-02): fail if vendor/middag-io/ holds a stale "ghost"
  * directory — a manual copy that is not a real Composer package.

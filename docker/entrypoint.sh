@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 MIDDAG
 #
 # demo-standalone image entrypoint. Prepares the runtime (var/, vendor, SQLite)
 # and dispatches the command: `serve` (HTTP) or `worker` (`messenger:consume`
