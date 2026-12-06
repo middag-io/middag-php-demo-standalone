@@ -29,18 +29,19 @@ use Middag\Framework\Persistence\Relation\HasOne;
  * @property null|string $ref
  * @property string      $subject
  * @property null|string $body
- * @property string      $status        new|open|pending|resolved|closed
- * @property string      $priority      low|normal|high|urgent
- * @property string      $channel       email|web|phone
- * @property int         $customer_id   helpdesk_customers.id (reporter)
- * @property null|int    $agent_id      helpdesk_agents.id (assignee)
- * @property null|int    $sla_policy_id helpdesk_sla_policies.id
- * @property null|string $tags          comma-separated labels
- * @property null|int    $satisfaction  1..5 CSAT, set on close
- * @property null|int    $due_at        unix timestamp (SLA due)
- * @property null|int    $resolved_at   unix timestamp
- * @property null|int    $escalated_at  unix timestamp of the SLA escalation
- * @property int         $created_at    unix timestamp
+ * @property string      $status          new|open|pending|resolved|closed
+ * @property string      $priority        low|normal|high|urgent
+ * @property string      $channel         email|web|phone
+ * @property int         $customer_id     helpdesk_customers.id (reporter)
+ * @property null|int    $agent_id        helpdesk_agents.id (assignee)
+ * @property null|int    $sla_policy_id   helpdesk_sla_policies.id
+ * @property null|string $tags            comma-separated labels
+ * @property null|int    $satisfaction    1..5 CSAT, set on close
+ * @property null|int    $due_at          unix timestamp (SLA due)
+ * @property null|int    $resolved_at     unix timestamp
+ * @property null|int    $escalated_at    unix timestamp of the escalation on creation
+ * @property null|int    $sla_breached_at unix timestamp of the escalation for a breached SLA
+ * @property int         $created_at      unix timestamp
  */
 #[EntityType(key: 'ticket', label: 'Ticket')]
 final class Ticket extends HelpdeskModel
@@ -61,11 +62,11 @@ final class Ticket extends HelpdeskModel
     /**
      * The satisfaction score is the customer's private answer: it stays out
      * of toArray() and jsonSerialize() (agents read it on the ticket page).
-     * The SLA escalation mark is internal bookkeeping of the sweep.
+     * The SLA escalation marks are internal bookkeeping of the sweep.
      *
      * @var list<string>
      */
-    protected array $hidden = ['satisfaction', 'escalated_at'];
+    protected array $hidden = ['satisfaction', 'escalated_at', 'sla_breached_at'];
 
     /** @var array<string, string> */
     protected array $casts = [
@@ -77,6 +78,7 @@ final class Ticket extends HelpdeskModel
         'due_at' => 'int',
         'resolved_at' => 'int',
         'escalated_at' => 'int',
+        'sla_breached_at' => 'int',
         'created_at' => 'int',
     ];
 

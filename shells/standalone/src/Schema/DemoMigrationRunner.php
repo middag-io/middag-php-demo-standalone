@@ -53,7 +53,7 @@ final class DemoMigrationRunner extends MigrationRunner
     ];
 
     /** Bump when a descriptor changes in a way upgrade() should apply. */
-    public const int VERSION = 2026111603;
+    public const int VERSION = 2026111604;
 
     /**
      * 2026111600: tickets carry a UUID v7 `ref`. New tables (tags, the ticket-tag
@@ -69,6 +69,11 @@ final class DemoMigrationRunner extends MigrationRunner
      * 2026111603: tickets carry the time of their SLA escalation. An existing
      * helpdesk_tickets table gains the column; older rows stay unmarked, so the
      * next sweep escalates a breached ticket once more and marks it.
+     *
+     * 2026111604: tickets carry a separate mark for the escalation of a breached
+     * SLA, so a ticket escalated on creation is still escalated once when its
+     * SLA breaches. An existing helpdesk_tickets table gains the column; older
+     * rows stay unmarked.
      */
     public static function schema(): SchemaBuilder
     {
@@ -114,6 +119,10 @@ final class DemoMigrationRunner extends MigrationRunner
 
         if ($oldVersion < 2026111603 && $this->adapter->tableExists('helpdesk_tickets') && !$this->adapter->columnExists('helpdesk_tickets', 'escalated_at')) {
             $this->adapter->addColumn('helpdesk_tickets', ['name' => 'escalated_at', 'type' => 'bigint', 'notnull' => false]);
+        }
+
+        if ($oldVersion < 2026111604 && $this->adapter->tableExists('helpdesk_tickets') && !$this->adapter->columnExists('helpdesk_tickets', 'sla_breached_at')) {
+            $this->adapter->addColumn('helpdesk_tickets', ['name' => 'sla_breached_at', 'type' => 'bigint', 'notnull' => false]);
         }
     }
 }

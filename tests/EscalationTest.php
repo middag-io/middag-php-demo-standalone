@@ -89,6 +89,32 @@ final class EscalationTest extends DemoTestCase
     }
 
     #[Test]
+    public function aTicketEscalatedOnCreationIsStillEscalatedOnceWhenItsSlaBreaches(): void
+    {
+        $envelope = $this->bus()->dispatch(new CreateTicketCommand(
+            subject: 'Checkout down',
+            priority: 'urgent',
+            customerId: 1,
+        ));
+        $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
+        $this->drain();
+        self::assertSame(1, $this->escalationCount($ticketId), 'the creation hook escalated the ticket');
+        self::assertNotNull(Ticket::find($ticketId)?->escalated_at);
+
+        $this->service(ConnectionAdapterInterface::class)
+            ->execute('UPDATE helpdesk_tickets SET status = ?, due_at = ? WHERE id = ?', ['open', time() - 60, $ticketId]);
+
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+        self::assertSame(1, $this->breachCount($ticketId), 'the sweep escalates the breach despite the creation mark');
+
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+        self::assertSame(1, $this->breachCount($ticketId), 'the second sweep skips the ticket marked for the breach');
+        self::assertSame(2, $this->escalationCount($ticketId));
+    }
+
+    #[Test]
     public function aRetriedEscalationWritesOneComment(): void
     {
         $ticketId = $this->breachedTicket();
@@ -137,6 +163,14 @@ final class EscalationTest extends DemoTestCase
     {
         $row = $this->service(ConnectionAdapterInterface::class)
             ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor'", [$ticketId]);
+
+        return (int) ($row['n'] ?? 0);
+    }
+
+    private function breachCount(int $ticketId): int
+    {
+        $row = $this->service(ConnectionAdapterInterface::class)
+            ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor' AND body LIKE 'SLA breach:%'", [$ticketId]);
 
         return (int) ($row['n'] ?? 0);
     }
