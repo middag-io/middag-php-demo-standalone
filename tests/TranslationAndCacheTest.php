@@ -36,9 +36,9 @@ final class TranslationAndCacheTest extends DemoTestCase
     {
         $probe = $this->service(TranslationProbeInterface::class);
 
-        self::assertTrue($probe->has('ticket.closed', HelpdeskMessages::DOMAIN));
-        self::assertFalse($probe->has('ticket.archived', HelpdeskMessages::DOMAIN));
-        self::assertSame('Ticket closed.', $this->service(TranslatorInterface::class)->trans('ticket.closed', [], HelpdeskMessages::DOMAIN));
+        self::assertTrue($probe->has('ticket_closed', HelpdeskMessages::DOMAIN));
+        self::assertFalse($probe->has('ticket_archived', HelpdeskMessages::DOMAIN));
+        self::assertSame('Ticket closed.', $this->service(TranslatorInterface::class)->trans('ticket_closed', [], HelpdeskMessages::DOMAIN));
         self::assertSame('This value should not be blank.', $this->service(TranslatorInterface::class)->trans('This value should not be blank.', [], 'validators'));
     }
 
@@ -47,8 +47,8 @@ final class TranslationAndCacheTest extends DemoTestCase
     {
         $messages = $this->service(HelpdeskMessages::class);
 
-        self::assertSame('Ticket updated.', $messages->text('ticket.updated', 'unused default'));
-        self::assertSame('Ticket 7 archived.', $messages->text('ticket.archived', 'Ticket %id% archived.', ['%id%' => 7]));
+        self::assertSame('Ticket updated.', $messages->text('ticket_updated', 'unused default'));
+        self::assertSame('Ticket 7 archived.', $messages->text('ticket_archived', 'Ticket %id% archived.', ['%id%' => 7]));
     }
 
     #[Test]

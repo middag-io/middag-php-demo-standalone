@@ -17,12 +17,14 @@ use Middag\Framework\Persistence\ModelQuery;
 use Middag\Framework\Persistence\Query\QueryBuilder;
 use Middag\Framework\Persistence\Scope\Scope;
 use Middag\Framework\Shared\Enum\Operator;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * The global scope of Attachment: a pending upload older than its TTL is
  * gone for every query, attached or not yet purged. Only the purge reads
  * past it, with withoutGlobalScope().
  */
+#[Exclude]
 final class UnexpiredUploadScope implements Scope
 {
     public function apply(ModelQuery $query, Model $model): void

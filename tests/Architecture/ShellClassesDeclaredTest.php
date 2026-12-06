@@ -13,16 +13,16 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
 
 /**
- * The standalone shell holds exactly the classes of the closed table of
- * DEMO-002 ("Standalone shell"), read from the decision record itself. A class
- * the table does not list, or a row without its class, fails.
+ * Every shell folder holds exactly the classes and class-less PHP files of its
+ * closed tables in DEMO-002, read from the decision record itself; each row has
+ * a valid reason, "Calls" and "Shipped"; every class sits under the namespace of
+ * its folder; no shell declares an anonymous class; each shell has one module.
+ * The fixture shells under Fixtures/Shell each make one check fail.
  *
  * @internal
  */
@@ -30,58 +30,125 @@ use SplFileInfo;
 final class ShellClassesDeclaredTest extends TestCase
 {
     #[Test]
-    public function theShellClassesAreTheRowsOfTheDecisionTable(): void
+    public function everyShellClassHasARow(): void
     {
-        $table = $this->tableClasses();
-        $declared = $this->declaredClasses();
+        foreach ($this->shells() as $target => $shell) {
+            self::assertNotSame([], ShellTable::classRows($this->record(), $target), 'the DEMO-002 ' . $target . ' table was read');
+            self::assertSame([], ShellTable::classesWithoutRow($shell, $this->record(), $target));
+        }
+    }
 
-        self::assertNotEmpty($table, 'the DEMO-002 standalone table was read');
-        self::assertSame([], array_values(array_diff($declared, $table)), 'a shell class without a row in DEMO-002');
-        self::assertSame([], array_values(array_diff($table, $declared)), 'a DEMO-002 row without its class');
+    #[Test]
+    public function everyRowHasAClass(): void
+    {
+        foreach ($this->shells() as $target => $shell) {
+            self::assertSame([], ShellTable::rowsWithoutClass($shell, $this->record(), $target));
+        }
+    }
+
+    #[Test]
+    public function everyRowHasAReason(): void
+    {
+        foreach (array_keys($this->shells()) as $target) {
+            self::assertSame([], ShellTable::invalidRows($this->record(), $target));
+        }
+    }
+
+    #[Test]
+    public function phpFilesWithoutAClassAreListed(): void
+    {
+        foreach ($this->shells() as $target => $shell) {
+            self::assertNotSame([], ShellTable::fileRows($this->record(), $target), 'the DEMO-002 ' . $target . ' file table was read');
+            self::assertSame([], ShellTable::classlessFilesNotListed($shell, $this->record(), $target));
+        }
+    }
+
+    #[Test]
+    public function namespaceMatchesTheFolder(): void
+    {
+        foreach ($this->shells() as $target => $shell) {
+            self::assertSame([], ShellTable::foreignNamespaces($shell, $target));
+        }
+    }
+
+    #[Test]
+    public function noAnonymousClass(): void
+    {
+        foreach ($this->shells() as $shell) {
+            self::assertSame([], ShellTable::anonymousClasses($shell));
+        }
+    }
+
+    #[Test]
+    public function oneModulePerShell(): void
+    {
+        foreach ($this->shells() as $target => $shell) {
+            self::assertCount(1, ShellTable::modules($shell), 'shells/' . $target . ' has exactly one module');
+        }
+    }
+
+    #[Test]
+    #[DataProvider('fixtureShells')]
+    public function fixturesFail(string $fixture, string $expected): void
+    {
+        $directory = __DIR__ . '/Fixtures/Shell/' . $fixture;
+        $record = (string) file_get_contents($directory . '/table.md');
+        $shell = $directory . '/standalone';
+        $problems = [
+            ...ShellTable::classesWithoutRow($shell, $record, 'standalone'),
+            ...ShellTable::rowsWithoutClass($shell, $record, 'standalone'),
+            ...ShellTable::invalidRows($record, 'standalone'),
+            ...ShellTable::classlessFilesNotListed($shell, $record, 'standalone'),
+            ...ShellTable::foreignNamespaces($shell, 'standalone'),
+            ...ShellTable::anonymousClasses($shell),
+        ];
+
+        if (\count(ShellTable::modules($shell)) !== 1) {
+            $problems[] = 'the shell has not exactly one module';
+        }
+
+        self::assertNotSame([], $problems, $fixture . ' must fail');
+        self::assertStringContainsString($expected, implode("\n", $problems));
     }
 
     /**
-     * @return list<string>
+     * @return iterable<string, array{string, string}>
      */
-    private function tableClasses(): array
+    public static function fixtureShells(): iterable
     {
-        $record = (string) file_get_contents(\dirname(__DIR__, 2) . '/docs/decisions/DEMO-002-shell-boundary.md');
-        $start = strpos($record, '### Standalone shell');
-        $end = strpos($record, '### Standalone host files without a class');
-        self::assertNotFalse($start);
-        self::assertNotFalse($end);
+        yield 'undeclared class' => ['UndeclaredClass', 'Shell\Standalone\Extra has no row'];
 
-        preg_match_all('/^\| `(Middag\\\Demo\\\Helpdesk\\\Shell\\\Standalone\\\[^`]+)` \|/m', substr($record, $start, $end - $start), $matches);
-        $classes = $matches[1];
-        sort($classes);
+        yield 'row without a reason' => ['RowWithoutReason', 'Shell\Standalone\Thing has no valid host reason'];
 
-        return $classes;
+        yield 'foreign namespace' => ['ForeignNamespace', 'Shell\Moodle\Thing sits in shells/standalone under the namespace of moodle'];
+
+        yield 'anonymous class' => ['AnonymousClass', 'src/Thing.php declares an anonymous class'];
+
+        yield 'class-less file without a row' => ['UnlistedClasslessFile', 'bin/tool.php declares no class and has no row'];
+
+        yield 'two modules' => ['TwoModules', 'not exactly one module'];
     }
 
     /**
-     * @return list<string>
+     * @return array<string, string> target => shell folder, for every shell folder that exists
      */
-    private function declaredClasses(): array
+    private function shells(): array
     {
-        $root = \dirname(__DIR__, 2) . '/shells/standalone/src';
-        $classes = [];
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, RecursiveDirectoryIterator::SKIP_DOTS));
+        $shells = [];
 
-        foreach ($files as $file) {
-            if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php') {
-                continue;
-            }
-
-            $source = (string) file_get_contents($file->getPathname());
-            if (preg_match('/^namespace ([^;]+);/m', $source, $namespace) === 1 && preg_match_all('/^(?:final |abstract |readonly )*(?:class|interface|trait|enum) (\w+)/m', $source, $names) > 0) {
-                foreach ($names[1] as $name) {
-                    $classes[] = $namespace[1] . '\\' . $name;
-                }
+        foreach (array_keys(ShellTable::TARGETS) as $target) {
+            if (is_dir(\dirname(__DIR__, 2) . '/shells/' . $target)) {
+                $shells[$target] = \dirname(__DIR__, 2) . '/shells/' . $target;
             }
         }
 
-        sort($classes);
+        self::assertNotSame([], $shells);
 
-        return $classes;
+        return $shells;
+    }
+
+    private function record(): string
+    {
+        return (string) file_get_contents(\dirname(__DIR__, 2) . '/docs/decisions/DEMO-002-shell-boundary.md');
     }
 }

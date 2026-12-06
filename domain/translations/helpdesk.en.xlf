@@ -2,16 +2,16 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
     <file source-language="en" target-language="en" datatype="plaintext" original="helpdesk">
         <body>
-            <trans-unit id="ticket.created">
-                <source>ticket.created</source>
+            <trans-unit id="ticket_created">
+                <source>ticket_created</source>
                 <target>Ticket created.</target>
             </trans-unit>
-            <trans-unit id="ticket.updated">
-                <source>ticket.updated</source>
+            <trans-unit id="ticket_updated">
+                <source>ticket_updated</source>
                 <target>Ticket updated.</target>
             </trans-unit>
-            <trans-unit id="ticket.closed">
-                <source>ticket.closed</source>
+            <trans-unit id="ticket_closed">
+                <source>ticket_closed</source>
                 <target>Ticket closed.</target>
             </trans-unit>
         </body>

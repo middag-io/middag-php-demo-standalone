@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
+use Closure;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\TransitionTicketCommand;
 use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
@@ -398,7 +399,7 @@ final class TicketController extends AbstractController
     public function store(CreateTicketRequest $request): RedirectResponse
     {
         $this->dispatchCreate($request->validated());
-        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
+        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -438,7 +439,7 @@ final class TicketController extends AbstractController
         ]));
 
         $session->remove(self::WIZARD_SESSION);
-        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
+        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -523,7 +524,7 @@ final class TicketController extends AbstractController
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
         ));
 
-        $this->flash('success', $this->messages->text('ticket.updated', 'Ticket updated.'));
+        $this->flash('success', $this->messages->text('ticket_updated', 'Ticket updated.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -545,12 +546,12 @@ final class TicketController extends AbstractController
         if (in_array('application/json', $this->request->getAcceptableContentTypes(), true)) {
             return new JsonResponse(new ActionResult(
                 success: true,
-                notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket.closed', 'Ticket closed.'))],
+                notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket_closed', 'Ticket closed.'))],
                 redirect: '/tickets/' . $id,
             ));
         }
 
-        $this->flash('success', $this->messages->text('ticket.closed', 'Ticket closed.'));
+        $this->flash('success', $this->messages->text('ticket_closed', 'Ticket closed.'));
 
         return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
     }
@@ -709,16 +710,16 @@ final class TicketController extends AbstractController
      * Apply $map to every field node of a rendered schema, recursing into the
      * section and group nodes that hold them. Returns new nodes; the input is untouched.
      *
-     * @param list<FormSchemaNodeInterface>          $schema
-     * @param callable(FormFieldNode): FormFieldNode $map
+     * @param list<FormSchemaNodeInterface>         $schema
+     * @param Closure(FormFieldNode): FormFieldNode $map
      *
      * @return list<FormSchemaNodeInterface>
      */
-    private static function mapFieldNodes(array $schema, callable $map): array
+    private static function mapFieldNodes(array $schema, Closure $map): array
     {
         return array_map(
             static fn (FormSchemaNodeInterface $node): FormSchemaNodeInterface => match (true) {
-                $node instanceof FormFieldNode => $map($node),
+                $node instanceof FormFieldNode => $map->__invoke($node),
                 $node instanceof FormSectionNode => new FormSectionNode($node->id, $node->label, self::mapFieldNodes($node->children, $map), $node->defaultCollapsed),
                 $node instanceof FormGroupNode => new FormGroupNode($node->id, self::mapFieldNodes($node->children, $map), $node->columns),
                 default => $node,

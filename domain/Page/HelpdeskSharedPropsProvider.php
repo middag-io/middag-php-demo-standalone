@@ -12,7 +12,11 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Page;
 
+use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Demo\Helpdesk\Security\SuperviseCapability;
+use Middag\Framework\Http\Auth\CapabilityRequirement;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
+use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\Inertia\SharedPropsProviderInterface;
 use Middag\Ui\Navigation\NavigationTree;
 use Middag\Ui\Shared\Enum\ThemeMode;
@@ -35,6 +39,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
     public function __construct(
         private AuthenticatorInterface $authenticator,
         private UrlGeneratorInterface $urls,
+        private CapabilityCheckerInterface $checker,
     ) {}
 
     public function provide(Request $request): array
@@ -53,7 +58,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
 
                 return new SharedAuth(
                     identity: new Identity(id: (string) ($record['id'] ?? ''), name: (string) ($attributes['name'] ?? ''), email: $email !== '' ? $email : null),
-                    capabilities: $this->capabilities($attributes),
+                    capabilities: $this->capabilities(),
                     logoutUrl: '/logout',
                 );
             },
@@ -66,7 +71,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
                     return new NavigationTree();
                 }
 
-                return HelpdeskNavigationRegistry::tree($this->urls, $this->capabilities($this->attributes($record)), $request->getPathInfo());
+                return HelpdeskNavigationRegistry::tree($this->urls, $this->capabilities(), $request->getPathInfo());
             },
             'locale' => 'en',
             'theme' => static fn (): SharedTheme => new SharedTheme(ThemeMode::Light),
@@ -84,12 +89,16 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
     }
 
     /**
-     * @param array<mixed> $attributes
+     * The domain capability keys the current user holds, asked of the checker
+     * port, so every target answers through its own checker.
      *
      * @return list<string>
      */
-    private function capabilities(array $attributes): array
+    private function capabilities(): array
     {
-        return array_values(array_map(strval(...), (array) ($attributes['capabilities'] ?? [])));
+        return array_values(array_filter(
+            [AccessCapability::KEY, SuperviseCapability::KEY],
+            fn (string $key): bool => $this->checker->isGranted(CapabilityRequirement::from($key)),
+        ));
     }
 }
