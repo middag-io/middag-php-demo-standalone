@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -12,6 +13,13 @@ const FAULT_PORT = Number(process.env.E2E_FAULT_PORT ?? PORT + 1);
 const BASE_URL = `http://localhost:${PORT}`;
 const FAULT_URL = `http://localhost:${FAULT_PORT}`;
 const STORAGE = 'fixtures/.auth/user.json';
+
+// The seeded logins read their password from DEMO_USER_PASSWORD and no password
+// is a constant: one is generated per run unless the caller set it. The worker
+// processes and the web servers inherit it from this process. seed:demo runs
+// only with debug on.
+process.env.DEMO_USER_PASSWORD ||= randomBytes(12).toString('hex');
+process.env.APP_DEBUG ||= '1';
 
 export default defineConfig({
   testDir: '.',

@@ -49,11 +49,6 @@ final class LoginController extends AbstractController
 {
     use RendersPages;
 
-    /** Symfony's own bound for a plain password. */
-    private const int MAX_PASSWORD_BYTES = PasswordHasherInterface::MAX_PASSWORD_LENGTH;
-
-    private const int MAX_EMAIL_LENGTH = 254;
-
     private ?string $dummyHash = null;
 
     public function __construct(
@@ -115,6 +110,14 @@ final class LoginController extends AbstractController
         $password = (string) $payload->get('password', '');
         $ip = (string) $this->request->getClientIp();
 
+        // The login form bounds the email and the password (in bytes): a long
+        // input is a 422 and never reaches the repository or the hasher.
+        $this->form->hydrate(['email' => $email, 'password' => $password]);
+        $this->form->validate();
+        if (!$this->form->isSubmittedAndValid()) {
+            return new Response('Invalid email or password format.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         // Login throttling as Symfony's: email plus client IP, and client IP
         // alone, so nobody locks a known account out from another address.
         $limiters = [$this->emailIpLimiter->create($email . '|' . $ip), $this->ipLimiter->create($ip)];
@@ -127,14 +130,12 @@ final class LoginController extends AbstractController
             }
         }
 
-        $user = mb_strlen($email) <= self::MAX_EMAIL_LENGTH && \strlen($password) <= self::MAX_PASSWORD_BYTES
-            ? $this->users->findByEmail($email)
-            : null;
+        $user = $this->users->findByEmail($email);
 
         // An unknown email still costs one hash: verify against a dummy hash
         // made by the bound hasher, so both failures look the same.
         $hash = $user instanceof User ? $user->passwordHash : $this->dummyHash();
-        $valid = \strlen($password) <= self::MAX_PASSWORD_BYTES && $this->hasher->verify($hash, $password);
+        $valid = $this->hasher->verify($hash, $password);
 
         if (!$user instanceof User || !$valid) {
             foreach ($limiters as $limiter) {

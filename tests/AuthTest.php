@@ -56,7 +56,7 @@ final class AuthTest extends DemoTestCase
     {
         $this->auth()->logout();
 
-        $response = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        $response = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => self::password()]);
 
         self::assertSame(303, $response->getStatusCode());
         self::assertSame('/', $response->headers->get('Location'));
@@ -98,7 +98,7 @@ final class AuthTest extends DemoTestCase
             self::assertSame(303, $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => 'wrong'])->getStatusCode());
         }
 
-        $blocked = $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        $blocked = $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => self::password()]);
 
         self::assertSame(429, $blocked->getStatusCode());
         self::assertNotNull($blocked->headers->get('Retry-After'));

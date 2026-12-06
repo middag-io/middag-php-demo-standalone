@@ -23,8 +23,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * `seed:demo` — runs the domain seeders and UserSeeder in the owned process.
- * It refuses to run when debug is off and outside the test environment. Not
- * shipped.
+ * It refuses to run when debug is off, and prints a generated password once.
+ * Not shipped.
  */
 #[AsCommand('seed:demo', 'Seed the help-desk sample data and the standalone logins')]
 final class SeedDemoCommand extends Command
@@ -34,22 +34,24 @@ final class SeedDemoCommand extends Command
         private readonly UserSeeder $users,
         #[Autowire('%kernel.debug%')]
         private readonly bool $debug,
-        #[Autowire('%kernel.environment%')]
-        private readonly string $environment,
     ) {
         parent::__construct();
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (!$this->debug && 'test' !== $this->environment && 'dev' !== $this->environment) {
-            $output->writeln('<error>seed:demo runs only with debug on or in the dev and test environments.</error>');
+        if (!$this->debug) {
+            $output->writeln('<error>seed:demo runs only with debug on (APP_DEBUG=1).</error>');
 
             return Command::FAILURE;
         }
 
         foreach ($this->users->seed() as $email) {
             $output->writeln(sprintf('<info>login:</info> %s', $email));
+        }
+
+        if ($this->users->generatedPassword() !== null) {
+            $output->writeln(sprintf('<info>password:</info> %s (generated; set DEMO_USER_PASSWORD to choose one)', $this->users->generatedPassword()));
         }
 
         $seeded = HelpdeskSeeder::seed($this->connection);

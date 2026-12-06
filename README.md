@@ -49,7 +49,7 @@ declare.
 ```bash
 composer install
 composer install:db         # create and seed the SQLite schema
-composer serve              # http://localhost:8080  (login: demo@middag.io / middag)
+composer serve              # http://localhost:8080  (login: demo@middag.io; password from DEMO_USER_PASSWORD, or the one seed:demo printed)
 composer test               # PHPUnit against the real stack, in-memory SQLite
 composer check              # PHP-CS-Fixer, Rector (dry run), PHPStan
 ```

@@ -1,10 +1,13 @@
 import { type Page, expect } from '@playwright/test';
 
-/** Seeded supervisor login (User::seedDemoUsers): holds helpdesk:supervise. */
-export const DEMO = { email: 'demo@middag.io', password: 'middag' } as const;
+/** The password of the seeded logins: DEMO_USER_PASSWORD, set by playwright.config.ts. */
+const PASSWORD = process.env.DEMO_USER_PASSWORD ?? '';
 
-/** Seeded agent login (User::seedDemoUsers): no helpdesk:supervise. */
-export const AGENT = { email: 'agent@middag.io', password: 'middag' } as const;
+/** Seeded supervisor login (UserSeeder): holds helpdesk:supervise. */
+export const DEMO = { email: 'demo@middag.io', password: PASSWORD } as const;
+
+/** Seeded agent login (UserSeeder): no helpdesk:supervise. */
+export const AGENT = { email: 'agent@middag.io', password: PASSWORD } as const;
 
 /** Drive the contract-driven login form. Resilient, role/label-based selectors. */
 export async function login(page: Page, email: string = DEMO.email, password: string = DEMO.password): Promise<void> {

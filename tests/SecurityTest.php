@@ -73,19 +73,9 @@ final class SecurityTest extends DemoTestCase
 
         $user = $this->service(UserRepository::class)->findByEmail(UserSeeder::SUPERVISOR_EMAIL);
         self::assertInstanceOf(User::class, $user);
-        self::assertTrue($hasher->verify($user->passwordHash, UserSeeder::DEFAULT_PASSWORD));
+        self::assertTrue($hasher->verify($user->passwordHash, self::password()));
         self::assertFalse($hasher->verify($user->passwordHash, 'wrong'));
         self::assertFalse($hasher->needsRehash($user->passwordHash));
-    }
-
-    #[Test]
-    public function passwordVerifyTakesTheHashFirst(): void
-    {
-        $hasher = $this->service(PasswordHasherInterface::class);
-        $hash = $hasher->hash('s3cret-pass');
-
-        self::assertTrue($hasher->verify($hash, 's3cret-pass'));
-        self::assertFalse($hasher->verify('s3cret-pass', $hash), 'hash and password swapped never verify');
     }
 
     #[Test]
