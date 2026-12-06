@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\Standalone;
 
+use Middag\Demo\Helpdesk\Shell\Standalone\Http\LoginController;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Demo\Helpdesk\Tests\Support\Login\LoginSpyModule;
@@ -19,6 +20,7 @@ use Middag\Demo\Helpdesk\Tests\Support\Login\SpyPasswordHasher;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The security defaults of the standalone login, read through a spy hasher:
@@ -54,6 +56,24 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
             self::assertSame(429, $refused->getStatusCode());
         }
         self::assertSame([], $hasher->names(), 'a refused attempt never reaches verify()');
+    }
+
+    #[Test]
+    public function unknownEmailRunsOneVerifyAndNoHash(): void
+    {
+        $hasher = $this->spy();
+        $dummy = $hasher->hash('dummy-password');
+        $cache = $this->service(CacheInterface::class);
+        $cache->delete(LoginController::DUMMY_HASH_CACHE_KEY);
+        $cache->get(LoginController::DUMMY_HASH_CACHE_KEY, static fn (): string => $dummy);
+
+        $hasher->reset();
+        $response = $this->handle('POST', '/login', ['email' => 'someone-else@middag.io', 'password' => 'whatever']);
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertNotContains('hash', $hasher->names());
+        self::assertSame(1, \count(array_keys($hasher->names(), 'verify', true)));
+        self::assertSame([$dummy, 'whatever'], $hasher->calls[array_search('verify', $hasher->names(), true)][1]);
     }
 
     protected function extraModules(): array
