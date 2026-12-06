@@ -72,7 +72,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `cd .. && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${PORT} -t shells/standalone/public shells/standalone/public/index.php`,
+      command: `cd .. && rm -f shells/standalone/var/demo.sqlite && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${PORT} -t shells/standalone/public shells/standalone/public/index.php`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
