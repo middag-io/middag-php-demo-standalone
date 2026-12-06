@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c52b2af520e95df4cf208bd614ebe42e",
+    "content-hash": "6d43615871d7d1362668c661dc5cbf3d",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -374,16 +374,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.13",
+            "version": "v2.0.0-rc.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "adbc310199538c0c7ed7c242b0979768e1cffb12"
+                "reference": "117c1e24d800ff1d9d2bde30ce8284c39c2866cb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/adbc310199538c0c7ed7c242b0979768e1cffb12",
-                "reference": "adbc310199538c0c7ed7c242b0979768e1cffb12",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/117c1e24d800ff1d9d2bde30ce8284c39c2866cb",
+                "reference": "117c1e24d800ff1d9d2bde30ce8284c39c2866cb",
                 "shasum": ""
             },
             "require": {
@@ -465,6 +465,7 @@
                 "league/flysystem": "FlysystemFilesystem — FilesystemInterface impl for cloud/abstract storage (^3.0)",
                 "middag-io/moodle": "Moodle host adapter (^2.0)",
                 "middag-io/wordpress": "WordPress host adapter (^2.0)",
+                "phpunit/phpunit": "Runs the conformance kits (the Conformance namespaces) in a host adapter's own test suite; never needed in production (^11.0)",
                 "sentry/sentry": "SentryErrorReporter — ready-to-bind ErrorReporterInterface impl (^4.0)",
                 "symfony/amqp-messenger": "AMQP/RabbitMQ async transport for the Messenger worker (^7.4 || ^8.1)",
                 "symfony/doctrine-messenger": "Persistent DB-backed async transport for the Messenger worker (^7.4 || ^8.1)",
@@ -508,8 +509,8 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-06T09:49:21+00:00",
-            "published-time": "2026-12-06T09:51:09+00:00"
+            "time": "2026-12-06T20:31:59+00:00",
+            "published-time": "2026-12-06T20:33:41+00:00"
         },
         {
             "name": "middag-io/ui",
