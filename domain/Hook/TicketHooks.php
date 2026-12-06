@@ -34,7 +34,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class TicketHooks implements HookRegisterInterface
 {
-    private const array ESCALATE_PRIORITIES = ['high', 'urgent'];
+    /** The priorities whose creation enqueues an SLA escalation. */
+    public const array ESCALATE_PRIORITIES = ['high', 'urgent'];
 
     public function __construct(
         private MessageBusInterface $bus,

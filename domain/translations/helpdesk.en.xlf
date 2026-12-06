@@ -14,6 +14,14 @@
                 <source>ticket_closed</source>
                 <target>Ticket closed.</target>
             </trans-unit>
+            <trans-unit id="comment_added">
+                <source>comment_added</source>
+                <target>Comment added.</target>
+            </trans-unit>
+            <trans-unit id="escalation_queued">
+                <source>escalation_queued</source>
+                <target>SLA escalation queued for a supervisor.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

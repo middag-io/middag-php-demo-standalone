@@ -13,13 +13,16 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http;
 
 use Closure;
+use Middag\Demo\Helpdesk\Command\AddCommentCommand;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\TransitionTicketCommand;
 use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
 use Middag\Demo\Helpdesk\Entity\SlaPolicy;
 use Middag\Demo\Helpdesk\Form\TicketForm;
+use Middag\Demo\Helpdesk\Hook\TicketHooks;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Http\Dto\TicketQueueParams;
+use Middag\Demo\Helpdesk\Http\Request\AddCommentRequest;
 use Middag\Demo\Helpdesk\Http\Request\CreateTicketRequest;
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Tag;
@@ -31,6 +34,7 @@ use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Demo\Helpdesk\Translation\HelpdeskMessages;
 use Middag\Framework\Form\Renderer\RendererRegistry;
 use Middag\Framework\Http\Attribute\Auth;
+use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
 use Middag\Framework\Shared\Util\Arr;
@@ -106,6 +110,7 @@ final class TicketController extends AbstractController
         private readonly AgentRepository $agents,
         private readonly SlaPolicyRepository $slas,
         private readonly HelpdeskMessages $messages,
+        private readonly AuthenticatorInterface $auth,
     ) {}
 
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
@@ -398,8 +403,9 @@ final class TicketController extends AbstractController
     #[Route('/tickets', name: 'tickets.store', methods: ['POST'])]
     public function store(CreateTicketRequest $request): RedirectResponse
     {
-        $this->dispatchCreate($request->validated());
-        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
+        $data = $request->validated();
+        $this->dispatchCreate($data);
+        $this->flashCreated($data);
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -432,14 +438,15 @@ final class TicketController extends AbstractController
         }
 
         $payload = $this->request?->getPayload()->all() ?? [];
-        $this->dispatchCreate(array_merge($core, [
+        $data = array_merge($core, [
             'sla_policy_id' => $payload['sla_policy_id'] ?? null,
             'tags' => $payload['tags'] ?? null,
             'due_at' => $payload['due_at'] ?? null,
-        ]));
+        ]);
+        $this->dispatchCreate($data);
 
         $session->remove(self::WIZARD_SESSION);
-        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
+        $this->flashCreated($data);
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -557,6 +564,26 @@ final class TicketController extends AbstractController
     }
 
     /**
+     * POST /tickets/{id}/comments — append a public comment by the signed-in
+     * user. AddCommentRequest validates the body (a JSON client gets the 422
+     * envelope, an Inertia visit the field error); a browser gets the flash and
+     * a redirect back to the detail.
+     */
+    #[Route('/tickets/{id}/comments', name: 'tickets.comments.store', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function comment(int $id, AddCommentRequest $request): RedirectResponse
+    {
+        Ticket::findOrFail($id);
+        $record = $this->auth->user();
+        $attributes = \is_array($record) && \is_array($record['attributes'] ?? null) ? $record['attributes'] : [];
+        $author = (string) ($attributes['name'] ?? '');
+
+        $this->bus->dispatch(new AddCommentCommand($id, $author !== '' ? $author : 'Agent', (string) $request->validated()['body']));
+        $this->flash('success', $this->messages->text('comment_added', 'Comment added.'));
+
+        return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
+    }
+
+    /**
      * Close is a request action (POST, no page of its own) behind a confirmation.
      */
     private function closeAction(int $id): Action
@@ -655,6 +682,22 @@ final class TicketController extends AbstractController
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
             dueAt: isset($data['due_at']) && $data['due_at'] !== '' ? (strtotime((string) $data['due_at']) ?: null) : null,
         ));
+    }
+
+    /**
+     * The flash of a create: "Ticket created." and, for a priority that
+     * TicketHooks escalates, a second success message about the queued
+     * escalation, so one visit can carry two messages of the same level.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function flashCreated(array $data): void
+    {
+        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
+
+        if (\in_array((string) ($data['priority'] ?? ''), TicketHooks::ESCALATE_PRIORITIES, true)) {
+            $this->flash('success', $this->messages->text('escalation_queued', 'SLA escalation queued for a supervisor.'));
+        }
     }
 
     /** The session of the current request, which holds the wizard partial. */
