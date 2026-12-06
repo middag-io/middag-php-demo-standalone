@@ -39,6 +39,13 @@ final class Attachment implements EntityInterface
     /** An upload token is 16 random bytes in hex. */
     public const string TOKEN_PATTERN = '/^[0-9a-f]{32}$/';
 
+    /**
+     * The fields toArray() carries for the mapper and jsonSerialize() leaves
+     * out: the upload token is a bearer secret of the uploader, and the
+     * uploader's id stays with it.
+     */
+    public const array HIDDEN = ['token', 'user_id'];
+
     public function __construct(
         private readonly ?int $id,
         public int $ticketId,
@@ -94,8 +101,9 @@ final class Attachment implements EntityInterface
         ];
     }
 
-    public function jsonSerialize(): mixed
+    /** @return array<string, mixed> every field of {@see toArray()} except the HIDDEN ones */
+    public function jsonSerialize(): array
     {
-        return $this->toArray();
+        return array_diff_key($this->toArray(), array_flip(self::HIDDEN));
     }
 }
