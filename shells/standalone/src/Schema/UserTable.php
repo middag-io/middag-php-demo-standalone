@@ -20,8 +20,8 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 /**
  * Schema descriptor for the static-login `standalone_users` table.
  *
- * FRAMEWORK-GAP H3: the framework ships no OSS auth/session/user primitive, so
- * the demo rolls its own minimal user store. Same descriptor format as
+ * The user store belongs to the standalone shell: on a host the host owns the
+ * users, so the framework ships no user table. Same descriptor format as
  * demo_tasks.php (consumed by SchemaBuilder::loadFromDirectory()).
  */
 #[Exclude]
