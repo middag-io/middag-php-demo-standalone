@@ -381,6 +381,8 @@ jobs:
   e2e-highest:
     name: Playwright E2E (highest dependencies, PHP 8.5)
     if: github.event_name != 'pull_request'
+    # DEMO-003: the license check runs before the E2E jobs.
+    needs: [license-per-folder]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
