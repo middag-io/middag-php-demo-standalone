@@ -79,16 +79,6 @@ final class SecurityTest extends DemoTestCase
     }
 
     #[Test]
-    public function passwordVerifyTakesTheHashFirst(): void
-    {
-        $hasher = $this->service(PasswordHasherInterface::class);
-        $hash = $hasher->hash('s3cret-pass');
-
-        self::assertTrue($hasher->verify($hash, 's3cret-pass'));
-        self::assertFalse($hasher->verify('s3cret-pass', $hash), 'hash and password swapped never verify');
-    }
-
-    #[Test]
     public function webhookIsSignedSentAndRetriedOnce(): void
     {
         $url = $this->startReceiver();

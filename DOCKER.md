@@ -1,21 +1,22 @@
 # DOCKER.md — run the Demo standalone in Docker
 
 A single PHP 8.4 image serves the PSR-15 app (built-in server) + the Messenger
-worker. DB = **SQLite file** (`var/demo.sqlite`), no external DB server. The image also
-builds the `ui/` layer (React + Vite, `@middag-io/react`) in a separate `ui` stage
-and copies the bundle to `public/build`, so a bare `docker run` serves the complete,
+worker. DB = **SQLite file** (`shells/standalone/var/demo.sqlite`), no external DB
+server. The image also builds the `ui/` layer (React + Vite, `@middag-io/react`) in a
+separate `ui` stage and copies the bundle to `shells/standalone/public/build`, so a bare `docker run` serves the complete,
 styled app. A profile-gated Node service runs the Vite dev server for frontend work.
 
 ## TL;DR
 
 ```bash
 docker compose up --build         # web (8080) + worker
-open http://localhost:8080        # demo login (seeded in demo_users)
+open http://localhost:8080        # demo login (seeded in standalone_users)
 ```
 
-Every boot of the web service: the entrypoint creates `var/`, installs vendor (if
-missing), and runs `shells/standalone/bin/console install:db` and `seed:demo`. It is idempotent: the first boot
-creates and seeds the SQLite DB; a later boot on an existing `var/demo.sqlite`
+Every boot of the web service: the entrypoint creates `shells/standalone/var/`,
+installs vendor (if missing), and runs `shells/standalone/bin/console install:db` and
+`seed:demo`. It is idempotent: the first boot creates and seeds the SQLite DB; a later
+boot on an existing `shells/standalone/var/demo.sqlite`
 applies the newer schema versions and re-applies the demo users' capabilities,
 and leaves the help-desk data alone.
 
@@ -29,7 +30,20 @@ docker run --rm middag-demo-standalone:dev composer test         # phpunit
 ```
 
 Without a volume the SQLite DB is ephemeral (dies with the container). To persist
-it, mount `./var`: `-v "$PWD/var:/app/var"`.
+it, mount the shell's var directory:
+`-v "$PWD/shells/standalone/var:/app/shells/standalone/var"`.
+
+## Worker and failed messages
+
+The `worker` command runs `messenger:consume async scheduler_default`: the durable
+Doctrine `async` transport and the scheduler transport (the SLA sweep every 5 minutes,
+the hourly stale reminder). A message that fails for good (or exhausts its retries)
+goes to the `failed` transport:
+
+```bash
+docker compose run --rm worker php shells/standalone/bin/console messenger:failed:show
+docker compose run --rm worker php shells/standalone/bin/console messenger:failed:retry
+```
 
 ## Handy commands
 

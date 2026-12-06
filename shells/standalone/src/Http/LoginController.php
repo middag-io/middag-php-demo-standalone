@@ -32,9 +32,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Demo login over the framework's OSS auth primitive (H3 shipped upstream):
+ * Demo login over the framework's OSS auth primitive:
  * verifies email + password_hash against `standalone_users`, then establishes the
  * session via {@see AuthenticatorInterface::login()}. The authenticated record is
  * surfaced as the `auth` Inertia SharedProp; the kernel's `#[Auth]` gate (armed
@@ -49,12 +50,13 @@ final class LoginController extends AbstractController
 {
     use RendersPages;
 
+    /** The cache key of the dummy hash an unknown email is verified against. */
+    public const string DUMMY_HASH_CACHE_KEY = 'login.dummy_hash';
+
     /** Symfony's own bound for a plain password. */
     private const int MAX_PASSWORD_BYTES = PasswordHasherInterface::MAX_PASSWORD_LENGTH;
 
     private const int MAX_EMAIL_LENGTH = 254;
-
-    private ?string $dummyHash = null;
 
     public function __construct(
         private readonly AuthenticatorInterface $auth,
@@ -66,6 +68,7 @@ final class LoginController extends AbstractController
         private readonly RateLimiterFactory $emailIpLimiter,
         #[Autowire(service: 'helpdesk.login_limiter.ip')]
         private readonly RateLimiterFactory $ipLimiter,
+        private readonly CacheInterface $cache,
     ) {}
 
     #[Route('/login', name: 'login.form', methods: ['GET'])]
@@ -117,10 +120,12 @@ final class LoginController extends AbstractController
 
         // Login throttling as Symfony's: email plus client IP, and client IP
         // alone, so nobody locks a known account out from another address.
+        // Each attempt is debited before the password is checked (the limiter
+        // factories hold a lock), so parallel requests cannot pass the limit.
         $limiters = [$this->emailIpLimiter->create($email . '|' . $ip), $this->ipLimiter->create($ip)];
         foreach ($limiters as $limiter) {
-            $limit = $limiter->consume(0);
-            if ($limit->getRemainingTokens() === 0) {
+            $limit = $limiter->consume(1);
+            if (!$limit->isAccepted()) {
                 return new Response('Too many login attempts.', Response::HTTP_TOO_MANY_REQUESTS, [
                     'Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()),
                 ]);
@@ -131,15 +136,12 @@ final class LoginController extends AbstractController
             ? $this->users->findByEmail($email)
             : null;
 
-        // An unknown email still costs one hash: verify against a dummy hash
-        // made by the bound hasher, so both failures look the same.
+        // An unknown email costs the same single verify() as a known one: it
+        // runs against a dummy hash kept in the app cache, never made per request.
         $hash = $user instanceof User ? $user->passwordHash : $this->dummyHash();
         $valid = \strlen($password) <= self::MAX_PASSWORD_BYTES && $this->hasher->verify($hash, $password);
 
         if (!$user instanceof User || !$valid) {
-            foreach ($limiters as $limiter) {
-                $limiter->consume(1);
-            }
             $this->flash('error', 'Invalid credentials.');
 
             return $this->redirectToRoute('login.form', [], Response::HTTP_SEE_OTHER);
@@ -176,6 +178,15 @@ final class LoginController extends AbstractController
 
     private function dummyHash(): string
     {
-        return $this->dummyHash ??= $this->hasher->hash(bin2hex(random_bytes(16)));
+        $make = fn (): string => $this->hasher->hash(bin2hex(random_bytes(16)));
+        $hash = $this->cache->get(self::DUMMY_HASH_CACHE_KEY, $make);
+
+        // A hasher whose cost changed rebuilds the dummy hash once.
+        if ($this->hasher->needsRehash($hash)) {
+            $this->cache->delete(self::DUMMY_HASH_CACHE_KEY);
+            $hash = $this->cache->get(self::DUMMY_HASH_CACHE_KEY, $make);
+        }
+
+        return $hash;
     }
 }

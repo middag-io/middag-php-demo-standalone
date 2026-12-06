@@ -17,11 +17,15 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Handler for the framework's @api {@see CleanLogsCommand} (which ships without
- * one — the cleanup behavior is the consumer's). Registered in the container
- * under the convention id `Middag\Framework\Logging\CleanLogsCommandHandler` so
- * the bus's ConventionHandlersLocator finds it; deletes rotated log files older
- * than $maxAgeDays under the LoggerFactory's base path.
+ * Handler for the framework's {@see CleanLogsCommand}, a recurring command
+ * (daily at 04:00) that ships without a handler: the cleanup is the consumer's.
+ * `config/services.php` registers it under its own class with the shell's
+ * `var/log` directory, and `#[AsMessageHandler]` routes the command to it.
+ *
+ * It deletes the `*.log` files two levels under that directory
+ * (`<dir>/<app>/<channel>/*.log`, the layout of the rotating logger) whose
+ * modification time is older than $maxAgeDays, and returns how many such
+ * files it found (each one is unlinked, failures silenced).
  */
 #[AsMessageHandler]
 final readonly class CleanLogsHandler

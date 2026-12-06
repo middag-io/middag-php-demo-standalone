@@ -13,10 +13,16 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommandHandler;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -67,6 +73,59 @@ final class EscalationTest extends DemoTestCase
 
         self::assertSame(0, $this->queued(), 'normal priority enqueues no escalation');
         self::assertSame(0, $this->escalationCount($ticketId));
+    }
+
+    #[Test]
+    public function twoSweepsEscalateABreachedTicketOnce(): void
+    {
+        $ticketId = $this->breachedTicket();
+
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+
+        self::assertSame(1, $this->escalationCount($ticketId), 'the second sweep skips the escalated ticket');
+    }
+
+    #[Test]
+    public function aRetriedEscalationWritesOneComment(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $failures = 1;
+        $this->service(HookManagerInterface::class)->addAction('demo.ticket.escalated', static function () use (&$failures): void {
+            if ($failures-- > 0) {
+                throw new RuntimeException('listener down');
+            }
+        });
+        $handler = $this->service(EscalateSlaCommandHandler::class);
+        $command = new EscalateSlaCommand($ticketId, 'urgent');
+
+        try {
+            $handler($command);
+            self::fail('the first attempt fails in the hook');
+        } catch (RuntimeException) {
+        }
+        self::assertSame(0, $this->escalationCount($ticketId), 'a failed attempt leaves no comment');
+
+        self::assertGreaterThan(0, $handler($command));
+        self::assertSame(1, $this->escalationCount($ticketId), 'the retry writes one comment');
+    }
+
+    private function breachedTicket(): int
+    {
+        $ticket = new Ticket([
+            'subject' => 'Breached SLA',
+            'status' => 'open',
+            'priority' => 'urgent',
+            'channel' => 'web',
+            'customer_id' => 1,
+            'due_at' => time() - 3600,
+            'created_at' => time() - 7200,
+        ]);
+        $ticket->save();
+
+        return (int) $ticket->getKey();
     }
 
     private function bus(): MessageBusInterface

@@ -56,7 +56,9 @@ final readonly class CreateTicketCommandHandler
             'due_at' => $command->dueAt,
             'created_at' => time(),
         ]);
-        $ticket->save();
+        if (!$ticket->save()) {
+            throw TicketNotSavedException::refused('create');
+        }
 
         $id = (int) $ticket->getKey();
         Tag::syncTicket($id, $ticket->tags);

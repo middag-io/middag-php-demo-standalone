@@ -14,6 +14,7 @@ namespace Middag\Demo\Helpdesk\Command;
 
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -33,6 +34,10 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
  * UnrecoverableMessageHandlingException: the message skips the retries and
  * lands in the failure transport (`messenger:failed:show` lists it). Any other
  * exception goes through Symfony's retry strategy of the transport.
+ *
+ * The comment, the `escalated_at` mark and the hook run in one transaction:
+ * a failed attempt leaves nothing behind, so a retry writes one comment. A
+ * ticket already marked is skipped, so a duplicate message escalates nothing.
  */
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
@@ -40,6 +45,7 @@ final readonly class EscalateSlaCommandHandler
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
+        private ConnectionAdapterInterface $connection,
     ) {}
 
     public function __invoke(EscalateSlaCommand $command): int
@@ -52,6 +58,17 @@ final readonly class EscalateSlaCommandHandler
             throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
         }
 
+        if (null !== $ticket->escalated_at) {
+            $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId]);
+
+            return 0;
+        }
+
+        return (int) $this->connection->transaction(fn (): int => $this->escalate($ticket, $command));
+    }
+
+    private function escalate(Ticket $ticket, EscalateSlaCommand $command): int
+    {
         $comment = new Comment([
             'ticket_id' => $command->ticketId,
             'author' => 'SLA monitor',
@@ -64,6 +81,9 @@ final readonly class EscalateSlaCommandHandler
             'created_at' => time(),
         ]);
         $comment->save();
+
+        $ticket->escalated_at = time();
+        $ticket->save();
 
         $commentId = (int) $comment->getKey();
         $this->logger->info('SLA escalation notified', [

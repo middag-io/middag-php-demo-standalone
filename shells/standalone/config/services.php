@@ -25,6 +25,8 @@ use Middag\Framework\Translation\StandaloneTranslator;
 use Middag\Framework\Translation\TranslationProbeInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\FlockStore;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
@@ -72,11 +74,14 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$logDir', $var . '/log');
 
     // The login throttling of the standalone login: email plus client IP, and
-    // client IP alone (DEMO-002, "Standalone login").
+    // client IP alone (DEMO-002, "Standalone login"). Both factories share a
+    // flock store, so a consume() is atomic across parallel PHP processes.
     $services->set('helpdesk.login_limiter.email_ip', RateLimiterFactory::class)
-        ->args([['id' => 'login_email_ip', 'policy' => 'sliding_window', 'limit' => 5, 'interval' => '1 minute'], service('helpdesk.login_limiter.storage')]);
+        ->args([['id' => 'login_email_ip', 'policy' => 'sliding_window', 'limit' => 5, 'interval' => '1 minute'], service('helpdesk.login_limiter.storage'), service('helpdesk.login_limiter.lock')]);
     $services->set('helpdesk.login_limiter.ip', RateLimiterFactory::class)
-        ->args([['id' => 'login_ip', 'policy' => 'sliding_window', 'limit' => 20, 'interval' => '1 minute'], service('helpdesk.login_limiter.storage')]);
+        ->args([['id' => 'login_ip', 'policy' => 'sliding_window', 'limit' => 20, 'interval' => '1 minute'], service('helpdesk.login_limiter.storage'), service('helpdesk.login_limiter.lock')]);
+    $services->set('helpdesk.login_limiter.lock', LockFactory::class)
+        ->args([inline_service(FlockStore::class)->args([$var . '/lock'])]);
     $services->set('helpdesk.login_limiter.storage', CacheStorage::class)
         ->args([service('cache.app')]);
 

@@ -39,6 +39,7 @@ use Middag\Framework\Persistence\Relation\HasOne;
  * @property null|int    $satisfaction  1..5 CSAT, set on close
  * @property null|int    $due_at        unix timestamp (SLA due)
  * @property null|int    $resolved_at   unix timestamp
+ * @property null|int    $escalated_at  unix timestamp of the SLA escalation
  * @property int         $created_at    unix timestamp
  */
 #[EntityType(key: 'ticket', label: 'Ticket')]
@@ -60,10 +61,11 @@ final class Ticket extends HelpdeskModel
     /**
      * The satisfaction score is the customer's private answer: it stays out
      * of toArray() and jsonSerialize() (agents read it on the ticket page).
+     * The SLA escalation mark is internal bookkeeping of the sweep.
      *
      * @var list<string>
      */
-    protected array $hidden = ['satisfaction'];
+    protected array $hidden = ['satisfaction', 'escalated_at'];
 
     /** @var array<string, string> */
     protected array $casts = [
@@ -74,6 +76,7 @@ final class Ticket extends HelpdeskModel
         'satisfaction' => 'int',
         'due_at' => 'int',
         'resolved_at' => 'int',
+        'escalated_at' => 'int',
         'created_at' => 'int',
     ];
 
