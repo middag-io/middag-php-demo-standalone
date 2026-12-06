@@ -200,6 +200,55 @@ final class DomainIsHostFreeTest extends TestCase
         yield 'catalogue without an array literal' => ['translations/helpdesk.en.php', '[shape] a catalogue file must return an array literal'];
     }
 
+    /**
+     * One generated fixture per refused internal function and refused method
+     * name, read from the ADR list itself, so dropping a name from the scanner
+     * fails its own case.
+     */
+    #[Test]
+    #[DataProvider('refusedCallNames')]
+    public function everyRefusedCallNameFixtureFails(string $call, string $expected): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'refused-call-');
+        self::assertIsString($path);
+        file_put_contents($path, "<?php\n\nnamespace Middag\\Demo\\Helpdesk\\Fixture;\n\nfinal class CallsRefusedName\n{\n    public function run(object \$receiver): mixed\n    {\n        return " . $call . ";\n    }\n}\n");
+
+        try {
+            $problems = DomainScanner::scanFile($path);
+        } finally {
+            unlink($path);
+        }
+
+        self::assertContains($expected, $problems);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function refusedCallNames(): iterable
+    {
+        $adr = (string) file_get_contents(\dirname(__DIR__, 2) . '/docs/decisions/DEMO-001-same-app-three-targets.md');
+        self::assertSame(1, preg_match('/these internal functions: (.+?); and `file_get_contents`/', $adr, $functions));
+        self::assertSame(1, preg_match('/a call to a method named (.+?) on any receiver;/', $adr, $methods));
+        preg_match_all('/`([a-z_]+\*?)`/', $functions[1], $names);
+        self::assertGreaterThan(30, \count($names[1]));
+
+        // A prefix entry is exercised through one real function of its family.
+        $prefixed = ['session_*' => 'session_start', 'curl_*' => 'curl_init', 'password_*' => 'password_hash', 'socket_*' => 'socket_create'];
+
+        foreach ($names[1] as $name) {
+            $function = $prefixed[$name] ?? $name;
+
+            yield 'function ' . $name => [$function . '()', '[call] calls the refused function ' . $function . '()'];
+        }
+
+        preg_match_all('/`([A-Za-z]+)`/', $methods[1], $methodNames);
+
+        foreach (['getService', ...$methodNames[1]] as $method) {
+            yield 'method ' . $method => ['$receiver->' . $method . '()', '[call] calls the refused method ' . $method . '()'];
+        }
+    }
+
     #[Test]
     public function everyFixtureFileIsListed(): void
     {
