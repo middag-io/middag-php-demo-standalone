@@ -15,7 +15,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 
 | Library | `@api` | covered | host | gap |
 |---|---|---|---|---|
-| `middag-io/framework` | 346 | 134 | 42 | 170 |
+| `middag-io/framework` | 347 | 135 | 42 | 170 |
 | `middag-io/ui` | 129 | 111 | 0 | 18 |
 
 ## `middag-io/framework`
@@ -144,7 +144,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Form\Renderer\RendererRegistry` | covered | `domain/Http/TicketController.php` | `HttpTest::showExistingIdSucceedsWhenAuthenticated` | — |
 | `Form\Schema\FieldSchemaReader` | covered | `tests/PersistenceSeamsTest.php` | `PersistenceSeamsTest::fieldSchemaReaderReadsTheDtoFields` | — |
 
-### Http — 115 `@api`: 29 covered, 14 host, 72 gap
+### Http — 116 `@api`: 30 covered, 14 host, 72 gap
 
 | Symbol | Status | Artifact or reason | Tests | E2E |
 |---|---|---|---|---|
@@ -213,6 +213,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Http\Inertia\InertiaVersionManager` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Http\Inertia\MergeProp` | gap | The demo declares no merge prop. | — | — |
 | `Http\Inertia\OptionalProp` | gap | The demo declares no optional prop. | — | — |
+| `Http\Inertia\SharedPropsProviderInterface` | covered | `domain/Page/HelpdeskSharedPropsProvider.php` | `FrontendContractTest::everyInertiaResponseCarriesSharedProps`<br>`UiSeamsTest::sharedAuthCarriesTheSessionIdentityAndPagesCarryNoUserResources` | — |
 | `Http\Inertia\XsrfCookieListener` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Http\Middleware\AbstractRouteMiddleware` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Http\Middleware\MiddlewareDispatcher` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |

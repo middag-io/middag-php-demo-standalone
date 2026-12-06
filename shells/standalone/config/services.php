@@ -17,7 +17,6 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Logging\CleanLogsHandler;
 use Middag\Demo\Helpdesk\Shell\Standalone\Mail\CaptureMailTransport;
 use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
 use Middag\Framework\Form\EntitySourceRegistry;
-use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
 use Psr\Log\LoggerInterface;
@@ -25,7 +24,6 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -39,12 +37,6 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 return static function (ContainerConfigurator $container): void {
     $services = $container->services();
     $var = param('kernel.project_dir') . '/var';
-
-    // The Inertia shared props of app.php read the composition's URL generator
-    // and authenticator after create(); an InertiaConfiguration closure
-    // receives the request but no service, and both are private.
-    $services->alias('helpdesk.shell.url_generator', UrlGeneratorInterface::class)->public();
-    $services->alias('helpdesk.shell.authenticator', AuthenticatorInterface::class)->public();
 
     // The standalone component, its asset version and base path.
     $services->set(HostComponentContextInterface::class, DemoComponentContext::class);
