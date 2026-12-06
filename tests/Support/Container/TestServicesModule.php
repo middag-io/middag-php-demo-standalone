@@ -13,11 +13,14 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Support\Container;
 
 use Middag\Framework\Kernel\Module\AbstractModule;
+use ReflectionClass;
+use ReflectionMethod;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -37,7 +40,7 @@ final class TestServicesModule extends AbstractModule implements CompilerPassInt
 
     public function build(ContainerBuilder $container): void
     {
-        $container->addCompilerPass(new self(), PassConfig::TYPE_BEFORE_REMOVING, -32);
+        $container->addCompilerPass(new self(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 11);
     }
 
     public function process(ContainerBuilder $container): void
@@ -45,17 +48,42 @@ final class TestServicesModule extends AbstractModule implements CompilerPassInt
         $references = [];
 
         foreach ($container->getDefinitions() as $id => $definition) {
-            if (!$definition->isPublic() && !$definition->isAbstract() && !$definition->isSynthetic() && !str_starts_with($id, '.')) {
-                $references[$id] = new Reference($id, ContainerBuilder::RUNTIME_EXCEPTION_ON_INVALID_REFERENCE);
+            if (!$definition->isPublic() && !$definition->isAbstract() && !$definition->isSynthetic() && !str_starts_with($id, '.') && $this->isBuildable($definition)) {
+                $references[$id] = new Reference($id, ContainerBuilder::IGNORE_ON_INVALID_REFERENCE);
             }
         }
 
         foreach ($container->getAliases() as $id => $alias) {
             if (!$alias->isPublic() && !str_starts_with($id, '.')) {
-                $references[$id] = new Reference((string) $alias, ContainerBuilder::RUNTIME_EXCEPTION_ON_INVALID_REFERENCE);
+                $references[$id] = new Reference((string) $alias, ContainerBuilder::IGNORE_ON_INVALID_REFERENCE);
             }
         }
 
         $container->setAlias(self::LOCATOR, (string) ServiceLocatorTagPass::register($container, $references))->setPublic(true);
+    }
+
+    /**
+     * A module pass runs before optimization (FW-022), when discovery still
+     * holds the classes that the removing passes drop as unused. A reference
+     * from the locator keeps a definition alive, so a discovered class that no
+     * container can build (a value object with a named constructor, for
+     * instance) stays out of the locator.
+     */
+    private function isBuildable(Definition $definition): bool
+    {
+        if (null !== $definition->getFactory()) {
+            return true;
+        }
+
+        $class = $definition->getClass();
+
+        if (null === $class || !class_exists($class)) {
+            return true;
+        }
+
+        $reflection = new ReflectionClass($class);
+        $constructor = $reflection->getConstructor();
+
+        return $reflection->isInstantiable() && (!$constructor instanceof ReflectionMethod || $constructor->isPublic());
     }
 }
