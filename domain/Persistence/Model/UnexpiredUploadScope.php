@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Persistence\Model;
 
+use Middag\Demo\Helpdesk\Entity\Attachment as AttachmentEntity;
 use Middag\Framework\Persistence\Model;
 use Middag\Framework\Persistence\ModelQuery;
 use Middag\Framework\Persistence\Query\QueryBuilder;
@@ -32,10 +33,10 @@ final class UnexpiredUploadScope implements Scope
 {
     public function apply(ModelQuery $query, Model $model): void
     {
-        $cutoff = time() - Attachment::PENDING_TTL;
+        $cutoff = time() - AttachmentEntity::PENDING_TTL;
 
         $query->where(static fn (QueryBuilder $q): QueryBuilder => $q
-            ->where('status', Attachment::ATTACHED)
+            ->where('status', AttachmentEntity::ATTACHED)
             ->orWhere('created_at', Operator::Gte, $cutoff));
     }
 }

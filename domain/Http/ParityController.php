@@ -15,16 +15,14 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
+use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
-use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
 use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
-use Middag\Framework\Persistence\Query\QueryBuilder;
-use Middag\Framework\Shared\Enum\Operator;
 use Middag\Ui\Block\BlockBuilder;
 use Middag\Ui\Page\PageBuilder;
 use Middag\Ui\Page\Tab;
@@ -34,9 +32,10 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Dual-ORM parity proof — the same "tickets by status" dataset read two ways.
  *
- * The active-record idiom is `Ticket::query()` (a ModelQuery that hydrates Ticket
- * models); the data-mapper idiom is `QueryBuilder::on($conn, 'helpdesk_tickets')` (the
- * repository query seam, returning raw rows + an aggregate count). Both hit the
+ * Both reads run in TicketRepository::countByStatus(): the active-record one
+ * through the ticket model's ModelQuery (hydrating each ticket), the
+ * data-mapper one through the repository's QueryBuilder seam (an aggregate
+ * count). Both hit the
  * one SQLite `helpdesk_tickets` table. The page renders each read in a tabs block,
  * a side-by-side parity dense_table (with a boolean `match` cell), and a
  * markdown_panel showing the two query sources, and a dense_table of the entity
@@ -49,7 +48,7 @@ final class ParityController extends AbstractController
     use RendersPages;
 
     public function __construct(
-        private readonly ConnectionAdapterInterface $connection,
+        private readonly TicketRepository $tickets,
         private readonly EntityTypeRegistryInterface $entityTypes,
     ) {}
 
@@ -61,15 +60,13 @@ final class ParityController extends AbstractController
         // Active-record read path (ModelQuery): one count per status.
         $activeRecord = [];
         foreach ($statuses as $status) {
-            $activeRecord[$status] = count(Ticket::query()->where('status', $status)->get()->all());
+            $activeRecord[$status] = $this->tickets->countByStatus($status, throughModel: true);
         }
 
         // Data-mapper read path (QueryBuilder query seam): the same counts.
         $dataMapper = [];
         foreach ($statuses as $status) {
-            $dataMapper[$status] = QueryBuilder::on($this->connection, 'helpdesk_tickets')
-                ->where('status', Operator::Eq, $status)
-                ->count();
+            $dataMapper[$status] = $this->tickets->countByStatus($status, throughModel: false);
         }
 
         $dmRows = array_map(static fn (string $s): array => ['status' => $s, 'count' => $dataMapper[$s]], $statuses);
@@ -133,12 +130,13 @@ final class ParityController extends AbstractController
     private function querySourcesMarkdown(): string
     {
         return "### The two read paths\n\n"
+            . "Both run inside `TicketRepository::countByStatus()`:\n\n"
             . "**Active-record** (`ModelQuery`, hydrates `Ticket` models):\n\n"
-            . "```php\nTicket::query()->where('status', \$status)->get();\n```\n\n"
+            . "```php\n\$this->modelQuery()->where('status', \$status)->get();\n```\n\n"
             . "**Data-mapper** (`QueryBuilder` repository seam, raw rows + aggregate):\n\n"
-            . "```php\nQueryBuilder::on(\$connection, 'helpdesk_tickets')\n"
+            . "```php\n\$this->query()\n"
             . "    ->where('status', Operator::Eq, \$status)\n    ->count();\n```\n\n"
-            . 'Both hit the single `helpdesk_tickets` SQLite table; the parity table above '
+            . 'Both hit the single `helpdesk_tickets` table; the parity table above '
             . 'asserts every status count matches.';
     }
 }

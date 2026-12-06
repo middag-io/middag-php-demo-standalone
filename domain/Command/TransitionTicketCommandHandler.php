@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Command;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,14 +31,15 @@ final readonly class TransitionTicketCommandHandler
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
+        private TicketRepository $tickets,
     ) {}
 
     public function __invoke(TransitionTicketCommand $command): int
     {
-        $ticket = Ticket::findOrFail($command->id);
+        $ticket = $this->tickets->get($command->id);
         $ticket->status = $command->toStatus;
-        $ticket->resolved_at = in_array($command->toStatus, ['resolved', 'closed'], true) ? time() : null;
-        if (!$ticket->save()) {
+        $ticket->resolvedAt = in_array($command->toStatus, ['resolved', 'closed'], true) ? time() : null;
+        if ($this->tickets->store($ticket) === null) {
             throw TicketNotSavedException::refused('transition', $command->id);
         }
 

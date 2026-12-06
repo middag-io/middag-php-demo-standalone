@@ -15,15 +15,15 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Command;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Tag;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Handler for {@see UpdateTicketCommand}. findOrFail loads the row, attribute
- * writes mark it dirty, save() routes to performUpdate(). Fires
+ * Handler for {@see UpdateTicketCommand}. TicketRepository loads the ticket and
+ * writes it back through the model, whose saving guard validates it. Fires
  * `demo.ticket.updated`. Status changes go through {@see TransitionTicketCommand}.
  */
 #[AsMessageHandler]
@@ -32,24 +32,26 @@ final readonly class UpdateTicketCommandHandler
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
+        private TicketRepository $tickets,
+        private TagRepository $tags,
     ) {}
 
     public function __invoke(UpdateTicketCommand $command): int
     {
-        $ticket = Ticket::findOrFail($command->id);
+        $ticket = $this->tickets->get($command->id);
         $ticket->subject = $command->subject;
         $ticket->body = $command->body;
         $ticket->priority = $command->priority;
         $ticket->channel = $command->channel;
-        $ticket->agent_id = $command->agentId;
-        $ticket->sla_policy_id = $command->slaPolicyId;
+        $ticket->agentId = $command->agentId;
+        $ticket->slaPolicyId = $command->slaPolicyId;
         $ticket->tags = $command->tags;
         $ticket->satisfaction = $command->satisfaction;
-        if (!$ticket->save()) {
+        if ($this->tickets->store($ticket) === null) {
             throw TicketNotSavedException::refused('update', $command->id);
         }
 
-        Tag::syncTicket($command->id, $ticket->tags);
+        $this->tags->syncTicket($command->id, $ticket->tags);
 
         $this->logger->info('UpdateTicketCommand handled', ['id' => $command->id]);
         $this->hooks->doAction('demo.ticket.updated', $command->id);

@@ -15,7 +15,8 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Notification;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Symfony\Component\DependencyInjection\Attribute\Lazy;
 use Symfony\Component\Mailer\MailerInterface;
@@ -39,11 +40,12 @@ readonly class TicketCreatedNotifier
     public function __construct(
         private MailerInterface $mailer,
         private FilesystemInterface $files,
+        private TicketRepository $tickets,
     ) {}
 
     public function notify(int $ticketId): void
     {
-        $ticket = Ticket::find($ticketId);
+        $ticket = $this->tickets->find($ticketId);
         if (!$ticket instanceof Ticket) {
             return;
         }

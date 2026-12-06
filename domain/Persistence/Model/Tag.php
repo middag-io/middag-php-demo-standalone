@@ -36,27 +36,4 @@ final class Tag extends HelpdeskModel
     protected array $hidden = [];
 
     protected array $casts = ['id' => 'int'];
-
-    /**
-     * Replace the tags of a ticket with the comma-separated list: missing tags
-     * are created, the pivot rows are rewritten.
-     */
-    public static function syncTicket(int $ticketId, ?string $csv): void
-    {
-        $names = array_values(array_unique(array_filter(array_map(
-            static fn (string $name): string => strtolower(trim($name)),
-            explode(',', (string) $csv),
-        ), static fn (string $name): bool => $name !== '')));
-
-        TicketTag::query()->where('ticket_id', $ticketId)->delete();
-
-        foreach ($names as $name) {
-            $tag = self::query()->where('name', $name)->first();
-            if (!$tag instanceof self) {
-                $tag = new self(['name' => $name]);
-                $tag->save();
-            }
-            (new TicketTag(['ticket_id' => $ticketId, 'tag_id' => (int) $tag->id]))->save();
-        }
-    }
 }

@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Schema;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Attachment;
+use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Framework\Database\Attribute\Column;
 use Middag\Framework\Database\Attribute\Index;
 use Middag\Framework\Database\Attribute\Table;
@@ -26,7 +26,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  *
  * A file attached to a ticket. An upload is stored first as `pending` under a
  * random upload token; the ticket form sends the token back and the row turns
- * `attached`. Reached via {@see Attachment}.
+ * `attached`. Reached via {@see AttachmentRepository}.
  */
 #[Exclude]
 #[Table('helpdesk_attachments')]

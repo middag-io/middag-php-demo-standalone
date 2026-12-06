@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Support;
 
 use Closure;
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
 use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Schema\DemoMigrationRunner;
@@ -59,7 +60,7 @@ abstract class DemoTestCase extends TestCase
         $this->service(UserSeeder::class)->seed();
 
         if ($this->seedsHelpdesk()) {
-            HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+            HelpdeskSeeder::seed(HelpdeskRepositories::on($this->service(ConnectionAdapterInterface::class)));
         }
 
         if ($this->signsIn()) {

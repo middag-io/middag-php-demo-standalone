@@ -15,7 +15,8 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
@@ -44,7 +45,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Auth(capabilities: [AccessCapability::KEY])]
 final class UiController extends AbstractController
 {
-    public function __construct(private readonly HookManagerInterface $hooks) {}
+    public function __construct(
+        private readonly HookManagerInterface $hooks,
+        private readonly TicketRepository $tickets,
+    ) {}
 
     #[Route('/ui/page', name: 'ui.page', methods: ['GET'])]
     public function page(): JsonResponse
@@ -53,9 +57,9 @@ final class UiController extends AbstractController
             static fn (Ticket $ticket): array => [
                 'subject' => (string) $ticket->subject,
                 'status' => (string) $ticket->status,
-                'created' => $ticket->created_at ? date('Y-m-d', (int) $ticket->created_at) : '',
+                'created' => $ticket->createdAt ? date('Y-m-d', (int) $ticket->createdAt) : '',
             ],
-            Ticket::query()->orderBy('id', 'desc')->get()->all(),
+            $this->tickets->newestIdFirst(),
         );
 
         $contract = PageBuilder::page('demo.ui-sample')
@@ -100,7 +104,7 @@ final class UiController extends AbstractController
             ),
         );
 
-        $count = count(Ticket::all());
+        $count = $this->tickets->countAll();
 
         $fragment = Fragment::table($table)
             ->withNotifications(new Notification(NotificationLevel::Info, sprintf('%d ticket(s) in store', $count)));

@@ -15,9 +15,10 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Command;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Comment;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
-use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Demo\Helpdesk\Entity\Comment;
+use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -52,16 +53,16 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
 {
-    /** The mark columns a command may name; the claim interpolates only these. */
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
-        private ConnectionAdapterInterface $connection,
+        private TicketRepository $tickets,
+        private CommentRepository $comments,
     ) {}
 
     public function __invoke(EscalateSlaCommand $command): int
     {
-        $ticket = Ticket::find($command->ticketId);
+        $ticket = $this->tickets->find($command->ticketId);
 
         // A retry cannot bring a deleted ticket back: the message goes straight
         // to the failure transport instead of through the retry strategy.
@@ -69,14 +70,14 @@ final readonly class EscalateSlaCommandHandler
             throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
         }
 
-        if (null !== $ticket->getAttribute($command->markColumn())) {
+        if (null !== $ticket->mark($command->markColumn())) {
             $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId, 'reason' => $command->reason]);
 
             return 0;
         }
 
         try {
-            return (int) $this->connection->transaction(fn (): int => $this->escalate($command));
+            return $this->tickets->transaction(fn (): int => $this->escalate($command));
         } catch (TicketNotSavedException $ticketNotSavedException) {
             // The saving guard refuses the same row the same way on a retry.
             throw new UnrecoverableMessageHandlingException($ticketNotSavedException->getMessage(), 0, $ticketNotSavedException);
@@ -86,7 +87,7 @@ final readonly class EscalateSlaCommandHandler
     private function escalate(EscalateSlaCommand $command): int
     {
         $column = $command->markColumn();
-        if (!\in_array($column, Ticket::MARK_COLUMNS, true)) {
+        if (!\in_array($column, TicketRepository::MARK_COLUMNS, true)) {
             throw new UnrecoverableMessageHandlingException(sprintf('Unknown escalation mark column "%s".', $column));
         }
 
@@ -94,9 +95,9 @@ final readonly class EscalateSlaCommandHandler
         // the same escalation at the same time, only the one whose update
         // changes the row goes on; the other leaves without writing.
         $now = time();
-        $claimed = Ticket::claimMark($command->ticketId, $column, $now);
+        $claimed = $this->tickets->claimMark($command->ticketId, $column, $now);
         if (1 !== $claimed) {
-            if (!Ticket::find($command->ticketId) instanceof Ticket) {
+            if (!$this->tickets->find($command->ticketId) instanceof Ticket) {
                 throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
             }
 
@@ -106,43 +107,43 @@ final readonly class EscalateSlaCommandHandler
         }
 
         // Read the row after the claim, which holds its write lock, and save
-        // it through the model so the saving guard still validates it. The
-        // copy read before the transaction is never written: save() writes
-        // every column, so it would undo a change made in between (a status
-        // set by an agent, the mark of the other reason).
-        $ticket = Ticket::find($command->ticketId);
+        // it through the repository, which saves through the model, so the
+        // saving guard still validates it. The copy read before the
+        // transaction is never written: it would undo a change made in
+        // between (a status set by an agent).
+        $ticket = $this->tickets->find($command->ticketId);
         if (!$ticket instanceof Ticket) {
             throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
         }
 
         // A refused write throws, so the transaction rolls the claim back.
-        if (!$ticket->save()) {
+        if (null === $this->tickets->store($ticket)) {
             throw TicketNotSavedException::refused('escalation', $command->ticketId);
         }
 
-        $comment = new Comment([
-            'ticket_id' => $command->ticketId,
-            'author' => 'SLA monitor',
-            'body' => EscalateSlaCommand::REASON_BREACH === $command->reason
+        $commentId = $this->comments->store(new Comment(
+            id: null,
+            ticketId: $command->ticketId,
+            author: 'SLA monitor',
+            body: EscalateSlaCommand::REASON_BREACH === $command->reason
                 ? sprintf(
                     'SLA breach: %s-priority ticket "%s" passed its due time and was escalated to a supervisor.',
                     $command->priority,
-                    (string) $ticket->subject,
+                    $ticket->subject,
                 )
                 : sprintf(
                     'SLA escalation: %s-priority ticket "%s" auto-escalated to a supervisor for first response.',
                     $command->priority,
-                    (string) $ticket->subject,
+                    $ticket->subject,
                 ),
-            'is_internal' => true,
-            'created_at' => $now,
-        ]);
+            isInternal: true,
+            createdAt: $now,
+        ));
         // A refused comment throws, so the transaction rolls the claim back.
-        if (!$comment->save()) {
+        if (null === $commentId) {
             throw TicketNotSavedException::refused('escalation comment', $command->ticketId);
         }
 
-        $commentId = (int) $comment->getKey();
         $this->logger->info('SLA escalation notified', [
             'ticket' => $command->ticketId,
             'priority' => $command->priority,

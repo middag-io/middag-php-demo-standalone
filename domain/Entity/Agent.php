@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Entity;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Framework\Persistence\Contract\EntityInterface;
 
 /**
@@ -23,7 +22,7 @@ use Middag\Framework\Persistence\Contract\EntityInterface;
  *
  * Persistence-ignorant reference data: {@see AgentMapper} translates rows and
  * {@see AgentRepository} persists it. Reached the data-mapper way, alongside the
- * active-record {@see Ticket} — the demo's
+ * model-backed {@see Ticket} — the demo's
  * dual-ORM parity story. `role` drives capability gating.
  */
 final class Agent implements EntityInterface

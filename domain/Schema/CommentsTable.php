@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Schema;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Comment;
+use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
 use Middag\Framework\Database\Attribute\Column;
 use Middag\Framework\Database\Attribute\Index;
 use Middag\Framework\Database\Attribute\Table;
@@ -25,7 +25,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * Schema descriptor for the Active-Record `helpdesk_comments` table (help-desk demo).
  *
  * A comment on a ticket — the append-heavy feed rendered as activity_timeline.
- * Reached via {@see Comment}.
+ * Reached via {@see CommentRepository}.
  */
 #[Exclude]
 #[Table('helpdesk_comments')]

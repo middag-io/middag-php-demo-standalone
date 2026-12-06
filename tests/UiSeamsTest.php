@@ -19,6 +19,7 @@ use InvalidArgumentException;
 use Middag\Demo\Helpdesk\Page\HelpdeskNavigationRegistry;
 use Middag\Demo\Helpdesk\Page\HelpPage;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
 use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
@@ -47,7 +48,7 @@ final class UiSeamsTest extends DemoTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+        HelpdeskSeeder::seed(HelpdeskRepositories::on($this->service(ConnectionAdapterInterface::class)));
     }
 
     #[Test]
