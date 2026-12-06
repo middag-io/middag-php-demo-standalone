@@ -21,26 +21,12 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * __invoke() names the event.
  */
 #[AsEventListener]
-final class MailOnTicketCreated
+final readonly class MailOnTicketCreated
 {
-    /** @var list<int> */
-    private array $notified = [];
-
-    public function __construct(private readonly TicketCreatedNotifier $mail) {}
+    public function __construct(private TicketCreatedNotifier $mail) {}
 
     public function __invoke(TicketCreated $event): void
     {
         $this->mail->notify($event->ticketId);
-        $this->notified[] = $event->ticketId;
-    }
-
-    /**
-     * The tickets this listener mailed about in this process.
-     *
-     * @return list<int>
-     */
-    public function notified(): array
-    {
-        return $this->notified;
     }
 }

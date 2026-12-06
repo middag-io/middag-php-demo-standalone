@@ -14,8 +14,10 @@ namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Event\TicketCreated;
-use Middag\Demo\Helpdesk\Notification\MailOnTicketCreated;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Tests\Support\Mail\MailSpyModule;
+use Middag\Demo\Helpdesk\Tests\Support\Mail\SpyMailer;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -25,7 +27,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * The domain event reaches its #[AsEventListener] through the composition's
  * Symfony event dispatcher, both when the create handler dispatches it and
- * when a caller dispatches it directly.
+ * when a caller dispatches it directly. The listener mails the help desk;
+ * the test-only SpyMailer records the mail.
  *
  * @internal
  */
@@ -35,10 +38,14 @@ final class EventListenerWiringTest extends DemoTestCase
     #[Test]
     public function aDispatchedEventReachesTheListener(): void
     {
-        $event = new TicketCreated(77, 'low');
+        $ticket = new Ticket(['subject' => 'Printer jam', 'priority' => 'low', 'channel' => 'web', 'customer_id' => 1, 'created_at' => time()]);
+        $ticket->save();
+
+        $id = (int) $ticket->getKey();
+        $event = new TicketCreated($id, 'low');
 
         self::assertSame($event, $this->service(EventDispatcherInterface::class)->dispatch($event));
-        self::assertContains(77, $this->service(MailOnTicketCreated::class)->notified());
+        self::assertSame(['New ticket #' . $id . ': Printer jam'], $this->mailer()->subjects);
     }
 
     #[Test]
@@ -48,6 +55,19 @@ final class EventListenerWiringTest extends DemoTestCase
         $id = (int) $envelope->last(HandledStamp::class)?->getResult();
 
         self::assertGreaterThan(0, $id);
-        self::assertSame([$id], $this->service(MailOnTicketCreated::class)->notified());
+        self::assertSame(['New ticket #' . $id . ': Printer jam'], $this->mailer()->subjects);
+    }
+
+    protected function extraModules(): array
+    {
+        return [MailSpyModule::class];
+    }
+
+    private function mailer(): SpyMailer
+    {
+        $mailer = $this->service(SpyMailer::class);
+        self::assertInstanceOf(SpyMailer::class, $mailer);
+
+        return $mailer;
     }
 }
