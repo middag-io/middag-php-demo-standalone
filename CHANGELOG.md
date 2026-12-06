@@ -7,6 +7,87 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.3](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.2...v2.0.0-rc.3) (2026-12-06)
+
+
+### Features
+
+* add an hourly stale-ticket reminder to the scheduler ([feca782](https://github.com/middag-io/middag-php-demo-standalone/commit/feca782eb201fda809161dd74617ec90c48e378d))
+* add ticket, comment, attachment and tag repositories over their models ([643068c](https://github.com/middag-io/middag-php-demo-standalone/commit/643068c7a072662f6223f6aebdbb500e387f2931))
+* build the new-ticket mail notifier lazily again ([42f0edb](https://github.com/middag-io/middag-php-demo-standalone/commit/42f0edbddec897a500f86a3a1934b286fe0ed7f9))
+* build the standalone artifact with bin/build-target ([0395721](https://github.com/middag-io/middag-php-demo-standalone/commit/039572113886d70668c8036652afe9ec7bdbd1dc))
+* comment form on the ticket Activity tab ([a972fee](https://github.com/middag-io/middag-php-demo-standalone/commit/a972fee9b4f256f0ad03fb64ba983752598dd382))
+* dispatch a TicketCreated domain event and mail from an event listener ([2f882c5](https://github.com/middag-io/middag-php-demo-standalone/commit/2f882c599ea087f99a8be059467b03e8e02a6c45))
+* exclude the entity-typed models from discovery ([3528e4f](https://github.com/middag-io/middag-php-demo-standalone/commit/3528e4f4ed7091a3c8545d4eebde1b82182baf5e))
+* give the models hidden attributes, a global scope and a cancelable saving guard ([3d16f0b](https://github.com/middag-io/middag-php-demo-standalone/commit/3d16f0b1e3056ccb1e6ab9583dded11fbafd83b8))
+* load .env.test under APP_ENV=test in Symfony's file order ([74b7f43](https://github.com/middag-io/middag-php-demo-standalone/commit/74b7f438fd0edd6a9ac7d604c4e787de46c506e5))
+* map the queue query string and the attachment upload with Symfony attributes ([69b01f3](https://github.com/middag-io/middag-php-demo-standalone/commit/69b01f33035cc33b95709e4b9bfcdc367161ea6c))
+* send the escalation of a deleted ticket to the failure transport ([60ebde9](https://github.com/middag-io/middag-php-demo-standalone/commit/60ebde923eabf92af54e255c7645d4889678a94c))
+* ship LICENSE, NOTICE and the license texts in the artifact ([5946b71](https://github.com/middag-io/middag-php-demo-standalone/commit/5946b717648cbd910993db452dab41750a35bd6d))
+* show the entity types on the parity page and the component in the debug bar ([46ac448](https://github.com/middag-io/middag-php-demo-standalone/commit/46ac448757e0117a8e88c359a1e39f8dd4e6797f))
+* ticket comment route, flash list on escalated create, flash toasts in the host bundle ([8f0f5b9](https://github.com/middag-io/middag-php-demo-standalone/commit/8f0f5b917abb6dabb283f44293f947d312033da9))
+* translate ticket messages with trans() and has() and cache the SLA options ([df853be](https://github.com/middag-io/middag-php-demo-standalone/commit/df853bec13ed18df930f53d302d7bcd239141b8d))
+
+
+### Bug Fixes
+
+* a refused escalation comment rolls the claim back ([75cf744](https://github.com/middag-io/middag-php-demo-standalone/commit/75cf744c7494ad1eb53efd7b962ec549a4295ca6))
+* bound the docker worker by time and memory and restart it ([97ddaa9](https://github.com/middag-io/middag-php-demo-standalone/commit/97ddaa9344c4e00590bdf063c4e3dd3bf6bb0d4e))
+* claim the escalation mark through the ticket query builder ([0ae5f74](https://github.com/middag-io/middag-php-demo-standalone/commit/0ae5f746f3867363ecff8ba61a8244df2b791b74))
+* claim the escalation mark with a conditional update ([dfde00b](https://github.com/middag-io/middag-php-demo-standalone/commit/dfde00b216a1e66965484c62d152c341323c03ce))
+* consume the IP login limiter before the email one ([876cb2c](https://github.com/middag-io/middag-php-demo-standalone/commit/876cb2c982561a33e43a79e5f61e2c9951c93a6f))
+* debit the login throttle before the password check, under a lock ([aa43d0c](https://github.com/middag-io/middag-php-demo-standalone/commit/aa43d0c27403c3682b2762dc2e58c4ee04656ca2))
+* **deps:** require middag-io/framework ^2.0.0-rc.13 ([106596a](https://github.com/middag-io/middag-php-demo-standalone/commit/106596aedded244c8e05d15a759c9971274c90bd))
+* escalate a breached SLA once even after the escalation on creation ([aa7e0bf](https://github.com/middag-io/middag-php-demo-standalone/commit/aa7e0bf78029ac5fdda2d264e5a59546a1622bde))
+* escalate a breached ticket once, also under retry ([941bf9c](https://github.com/middag-io/middag-php-demo-standalone/commit/941bf9c86c6102bc47e242198d1935d0a1eed15c))
+* fail the ticket commands when the saving guard refuses the write ([b929573](https://github.com/middag-io/middag-php-demo-standalone/commit/b929573b64732e3319a897d491c2a80b0504227d))
+* generate the seeded password, refuse seed:demo without debug and bound the login input by the form ([9588aa0](https://github.com/middag-io/middag-php-demo-standalone/commit/9588aa0ef7cda6d048397e8fc23be785b6960df4))
+* invoke the composition closure explicitly in the standalone entries ([d1475b2](https://github.com/middag-io/middag-php-demo-standalone/commit/d1475b20271477974e3485044ac5a47cab34328d))
+* keep a mark claimed after the read instead of failing the stale store ([29cce53](https://github.com/middag-io/middag-php-demo-standalone/commit/29cce53c3ca8ef8690424bda03026daec95f3da7))
+* keep the fields the models hid out of the entity JSON ([cabb4d2](https://github.com/middag-io/middag-php-demo-standalone/commit/cabb4d25a202bbb0a744cf1d7a70a7ee6370a499))
+* keep the login dummy hash in the app cache ([7a69ae7](https://github.com/middag-io/middag-php-demo-standalone/commit/7a69ae7b634f7f574933cc84cdb4a012249a75d9))
+* load the artifact's own vendor from the standalone entries ([dd1c15a](https://github.com/middag-io/middag-php-demo-standalone/commit/dd1c15af45670569eb9525766f0d8576db93079f))
+* locate the help-desk catalogue next to the domain sources ([9ea3541](https://github.com/middag-io/middag-php-demo-standalone/commit/9ea354183190fbb82ff65ead106704c3b1e9f14b))
+* mark the upload scope #[Exclude] like the other model classes ([0d9fdd0](https://github.com/middag-io/middag-php-demo-standalone/commit/0d9fdd07bf2d3bce0385e11503983388356e6655))
+* read a bare license identifier line inside a block comment ([1b2b75e](https://github.com/middag-io/middag-php-demo-standalone/commit/1b2b75e45a09899db0fc361d0500a4998f3d64d4))
+* read license headers after a byte order mark, indented or in one-line block comments ([59c3980](https://github.com/middag-io/middag-php-demo-standalone/commit/59c398074af245ddf725d21819de1f6249db1af3))
+* read license headers in the plugin header, after a boilerplate and with CRLF, and fail the build on an id with no text ([89aba86](https://github.com/middag-io/middag-php-demo-standalone/commit/89aba869b308aff4dfed61d54a1bb8582fc33c1b))
+* read the escalation mark again inside the transaction ([d02e96f](https://github.com/middag-io/middag-php-demo-standalone/commit/d02e96f76d6393674faeb8c3749c08bf0a1fcc3c))
+* refuse a repository write the model cannot fill instead of dropping it ([c0661b7](https://github.com/middag-io/middag-php-demo-standalone/commit/c0661b72cef85e0a14d3820edc07b8c7d7f94667))
+* require the access capability on the ui contract routes ([f043371](https://github.com/middag-io/middag-php-demo-standalone/commit/f0433712cccaaf1dbd4179f9b64438d31276bd48))
+* roll the escalation back when the ticket save is refused ([8c671c7](https://github.com/middag-io/middag-php-demo-standalone/commit/8c671c7026d14612b64f28b976f84859692764dc))
+* run the stale-ticket reminder daily, as DEMO-001 states ([a1aedfe](https://github.com/middag-io/middag-php-demo-standalone/commit/a1aedfe6e0df75811660c542113ba36216ceb7dc))
+* SLA escalation writes its mark on the read inside the transaction ([f39a04d](https://github.com/middag-io/middag-php-demo-standalone/commit/f39a04db4bfac6212128ac7742aacd036917c098))
+* the artifact entries fail without their own vendor instead of loading one outside ([71f0918](https://github.com/middag-io/middag-php-demo-standalone/commit/71f09180c4bb82f77fa23b507118a57575c0cabc))
+* use catalogue ids that match the host string id format ([a2b02bb](https://github.com/middag-io/middag-php-demo-standalone/commit/a2b02bbc26cf4229fcef72151e100f32046e5bcd))
+
+
+### Refactoring
+
+* build the new-ticket mail notifier lazily ([b57572e](https://github.com/middag-io/middag-php-demo-standalone/commit/b57572e49e69a5e888235e119b65e52cec4a6421))
+* compose the help desk with StandaloneApp, split into domain/ and shells/standalone ([566c889](https://github.com/middag-io/middag-php-demo-standalone/commit/566c889896cbcdf0d1fcfb2cf49c76a78e602f28))
+* keep the new-ticket mail listener free of test state ([39db083](https://github.com/middag-io/middag-php-demo-standalone/commit/39db0835ebdce62cd5d3e880e41973a9fa4a5687))
+* let discovery fill the entity type registry from the models' #[EntityType] ([e1aa84d](https://github.com/middag-io/middag-php-demo-standalone/commit/e1aa84d776154d41e264dff3693144b878631406))
+* move the Inertia shared props into a domain provider service ([be7cb93](https://github.com/middag-io/middag-php-demo-standalone/commit/be7cb93c99b1fb0cd2b9a661a0fb8a73921b33aa))
+* name caught exceptions after their type ([64e1a91](https://github.com/middag-io/middag-php-demo-standalone/commit/64e1a91340737c3a5a46589f59c98947a804bd80))
+* reach tickets, comments, attachments and tags only through repositories ([53bf828](https://github.com/middag-io/middag-php-demo-standalone/commit/53bf828dddcb1d52a003d79da424ccb5419b9ad9))
+* read granted capabilities through the checker port and call the field mapper as a closure ([80e5812](https://github.com/middag-io/middag-php-demo-standalone/commit/80e581207ef1f3a53eaf05037625c296fa6f3e82))
+* reduce app.php to the one composition call with security headers ([ecaa143](https://github.com/middag-io/middag-php-demo-standalone/commit/ecaa1437b8bd840052ecab71016ea48a46ece6ef))
+* register the ticket hooks as a hook register listed by HelpdeskModule ([21545d6](https://github.com/middag-io/middag-php-demo-standalone/commit/21545d64bf4e8fec0cd70b116ba8aaa01264e9b0))
+* split the parity count into two named repository methods ([4f65fa9](https://github.com/middag-io/middag-php-demo-standalone/commit/4f65fa97c24e80db0ca79c32eb52e2fa88a7f6b7))
+* use the composition's authenticator, URL generator and port defaults in the standalone shell ([51e0d81](https://github.com/middag-io/middag-php-demo-standalone/commit/51e0d81ecb3488e7076d1d6acb1aa7f43f64630e))
+
+
+### Documentation
+
+* describe the stale-ticket reminder as daily ([6c947d7](https://github.com/middag-io/middag-php-demo-standalone/commit/6c947d77ac712122d96a73714a39a91fea4585bb))
+* describe what CleanLogsHandler does ([2218756](https://github.com/middag-io/middag-php-demo-standalone/commit/22187560f5bb1eefebad231e24a21c0551bf5055))
+* drop references to the removed manual bootstrap ([6e3e3aa](https://github.com/middag-io/middag-php-demo-standalone/commit/6e3e3aa71276be0704ff4f088a8b7390876d06bd))
+* fix the Docker paths, user table and worker transports ([a390bcd](https://github.com/middag-io/middag-php-demo-standalone/commit/a390bcd905c284ba46c7c8e2044fe9ed7a61715a))
+* name the license of each folder in NOTICE ([468e989](https://github.com/middag-io/middag-php-demo-standalone/commit/468e98983c79cf393b1133102d1bc1e246a143eb))
+* regenerate COVERAGE.md for framework rc.13 ([d10860b](https://github.com/middag-io/middag-php-demo-standalone/commit/d10860b9513f16c78cb668e2958309c62d358806))
+* state why the standalone shell owns its user table ([ea8f8c3](https://github.com/middag-io/middag-php-demo-standalone/commit/ea8f8c3d45df19cf2421c71bdc0a31b290509db7))
+
 ## [2.0.0-rc.2](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.1...v2.0.0-rc.2) (2026-12-03)
 
 
