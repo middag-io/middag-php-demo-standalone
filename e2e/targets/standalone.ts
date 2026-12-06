@@ -5,7 +5,7 @@ import type { Credentials, E2ETarget, RecurringCommandName } from './contract';
 
 /**
  * The standalone target: the PHP built-in server on a fresh SQLite database,
- * the shell's own /login, the Doctrine transport drained by messenger:consume,
+ * the shell's own /login, the Doctrine transport drained until idle by a test-only script,
  * and the recurring commands fired by a test-only script. E2E_PORT moves the
  * server off :8080; the fault server listens on E2E_FAULT_PORT (default the
  * next port).
@@ -23,6 +23,16 @@ const password = (): string => process.env.DEMO_USER_PASSWORD ?? '';
 /** Runs the console of the shell against the database of the main server. */
 function runConsole(...args: string[]): string {
   return execFileSync('php', [`${SHELL}/bin/console`, ...args], {
+    cwd: ROOT,
+    env: { ...process.env, DATABASE_URL },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+}
+
+/** Runs a test-only script of this target against the database of the main server. */
+function runScript(script: string, ...args: string[]): string {
+  return execFileSync('php', [`${ROOT}e2e/targets/standalone/${script}`, ...args], {
     cwd: ROOT,
     env: { ...process.env, DATABASE_URL },
     encoding: 'utf8',
@@ -49,7 +59,6 @@ export const standalone: E2ETarget = {
       return { email: 'agent@middag.io', password: password() };
     },
   },
-  superviseCapability: 'helpdesk:supervise',
 
   async login(page: Page, user: Credentials): Promise<void> {
     await page.goto('/login');
@@ -73,18 +82,14 @@ export const standalone: E2ETarget = {
   },
 
   async drainQueue(): Promise<void> {
-    // A bounded run: the worker stops after the time limit; the messages
-    // enqueued before the call are handled well within it.
-    runConsole('messenger:consume', 'async', '--time-limit=3', '--sleep=0.1', '--quiet');
+    // The worker stops on the first round that finds the queue empty; no
+    // clock is involved. messenger:consume has no such option, so a test-only
+    // script runs the framework WorkerFactory with stopWhenIdle.
+    runScript('drain-queue.php');
   },
 
   async runScheduledTask(command: RecurringCommandName): Promise<void> {
-    execFileSync('php', [`${ROOT}e2e/targets/standalone/run-recurring.php`, `Middag\\Demo\\Helpdesk\\Schedule\\${command}`], {
-      cwd: ROOT,
-      env: { ...process.env, DATABASE_URL },
-      encoding: 'utf8',
-      timeout: 60_000,
-    });
+    runScript('run-recurring.php', `Middag\\Demo\\Helpdesk\\Schedule\\${command}`);
   },
 
   async scheduledDeclarations(): Promise<string[]> {

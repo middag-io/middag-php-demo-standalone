@@ -26,9 +26,8 @@ E2E_TARGET=standalone npx playwright test         # core + extended
 | `baseURL`, `routePrefix` | `http://localhost:$E2E_PORT` (default 8080), no prefix |
 | `loginPath`, `login()` | `/login`, the shell's own form |
 | `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` |
-| `superviseCapability` | `helpdesk:supervise` |
 | `writeHeaders()` | `X-CSRF-Token` from the `XSRF-TOKEN` cookie |
-| `drainQueue()` | `bin/console messenger:consume async --time-limit=3` |
+| `drainQueue()` | `targets/standalone/drain-queue.php`: the framework `WorkerFactory` over `async` with `stopWhenIdle`, so it returns when the queue is empty (test-only; `messenger:consume` has no idle stop) |
 | `runScheduledTask()` | `targets/standalone/run-recurring.php <command class>`: dispatches the `#[RecurringCommand]` now, since the scheduler transport fires on the clock (test-only, never in an artifact) |
 | `scheduledDeclarations()` | the classes `bin/console debug:scheduler` lists |
 | `webServers` | the main server and the fault-mode server, each on a fresh seeded SQLite database |

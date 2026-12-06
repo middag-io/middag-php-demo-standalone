@@ -34,8 +34,6 @@ export interface E2ETarget {
   readonly loginPath: string;
   /** The seeded logins: a supervisor (access + supervise) and an agent (access only). */
   readonly users: { readonly supervisor: Credentials; readonly agent: Credentials };
-  /** The host name of the supervise capability, as the host stores it. */
-  readonly superviseCapability: string;
   /** Signs the page in as the user through the login screen of the host. */
   login(page: Page, user: Credentials): Promise<void>;
   /** The headers an unsafe call of a signed-in context sends to pass the CSRF check of the host. */

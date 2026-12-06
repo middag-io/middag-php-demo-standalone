@@ -36,16 +36,10 @@ export const DIFFERENCES: readonly Difference[] = [
     reason: 'The body of the 403 page is the host page; the status and the hidden surface are the same, so the spec asserts only those.',
   },
   {
-    id: 'capability-name',
-    targets: '*',
-    scenario: 'core: permission denied',
-    reason: 'The host stores the supervise capability under its own name (target.superviseCapability).',
-  },
-  {
     id: 'queue-trigger',
     targets: '*',
     scenario: 'core: queue processed',
-    reason: 'Each host drains its queue with its own runner (standalone: messenger:consume async); specs call target.drainQueue().',
+    reason: 'Each host drains its queue with its own runner (standalone: a test-only script that runs the worker until the queue is idle); specs call target.drainQueue().',
   },
   {
     id: 'scheduled-trigger',
