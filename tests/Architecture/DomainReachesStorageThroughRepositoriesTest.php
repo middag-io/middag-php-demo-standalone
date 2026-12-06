@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
+use Middag\Demo\Helpdesk\Persistence\HelpdeskModelSlotBinder;
 use Middag\Demo\Helpdesk\Persistence\Model\HelpdeskModel;
 use Middag\Framework\Persistence\Contract\QueryBuilderInterface;
 use Middag\Framework\Persistence\Model;
@@ -32,10 +33,15 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * (DEMO-001, "The architecture tests"). From the tokens of every PHP file of
  * domain/ and shells/, the test fails when:
  *
- * - a file under domain/ and outside domain/Persistence/ references the
- *   framework Model, ModelQuery, a class under Persistence\Query\ or
- *   Database\, or a model of domain/Persistence/Model/; the schema
- *   attributes in domain/Schema/ are the one exception;
+ * - a file under domain/ references the framework Model, ModelQuery, a
+ *   class under Persistence\Query\ or Database\, or a model of
+ *   domain/Persistence/Model/, outside the storage layer: the repositories,
+ *   the models and the mappers of domain/Persistence/, and the slot binder
+ *   class named by HelpdeskModelSlotBinder; the schema attributes in
+ *   domain/Schema/ are the one other exception;
+ * - a file anywhere under domain/, the storage layer included, references
+ *   \PDO or a class under Doctrine\DBAL\: storage goes through the
+ *   framework connection adapter;
  * - a class under domain/Entity/, or anywhere in domain/ outside
  *   domain/Persistence/Model/, extends Model;
  * - a class under domain/Persistence/Model/ lacks #[Exclude];
@@ -59,7 +65,16 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
 
     private const string MODEL_BASE = HelpdeskModel::class;
 
-    /** Name prefixes refused outside domain/Persistence/, with their category. */
+    /** The folders of domain/ that form the storage layer. */
+    private const array STORAGE_LAYER = ['Persistence/Repository/', 'Persistence/Model/', 'Persistence/Mapper/'];
+
+    /** Name prefixes refused anywhere in domain/, with their category. */
+    private const array DRIVER_NAMES = [
+        'PDO' => 'the PDO driver',
+        'Doctrine\DBAL\\' => 'Doctrine DBAL',
+    ];
+
+    /** Name prefixes refused outside the storage layer, with their category. */
     private const array STORAGE_NAMES = [
         Model::class => 'the framework Model',
         ModelQuery::class => 'ModelQuery',
@@ -138,6 +153,12 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
 
         yield 'repository returns a builder' => ['RepositoryReturnsABuilder', 'Persistence/Repository/RepositoryReturnsABuilder.php', 'returns a model or a builder'];
 
+        yield 'connection elsewhere in Persistence' => ['ReferencesTheConnectionInPersistence', 'Persistence/Cache/ReferencesTheConnectionInPersistence.php', 'references the database layer'];
+
+        yield 'PDO in a repository' => ['RepositoryReferencesPdo', 'Persistence/Repository/RepositoryReferencesPdo.php', 'references the PDO driver'];
+
+        yield 'Doctrine DBAL in a mapper' => ['MapperReferencesDoctrineDbal', 'Persistence/Mapper/MapperReferencesDoctrineDbal.php', 'references Doctrine DBAL'];
+
         yield 'seed outside Seed' => ['ReferencesASeeder', 'Http/ReferencesASeeder.php', 'references a seed'];
     }
 
@@ -173,6 +194,16 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
     }
 
     #[Test]
+    public function onlyTheSlotBinderMayReachTheConnectionOutsideTheStorageFolders(): void
+    {
+        $fixture = __DIR__ . '/Fixtures/Storage/ReferencesTheConnectionInPersistence.php';
+
+        self::assertSame([], $this->domainProblems('Persistence/HelpdeskModelSlotBinder.php', $fixture));
+        self::assertSame([], $this->domainProblems('Persistence/Repository/ReferencesTheConnectionInPersistence.php', $fixture));
+        self::assertNotSame([], $this->domainProblems('Persistence/OtherBinder.php', $fixture), 'only the slot binder');
+    }
+
+    #[Test]
     public function everyFixtureIsListed(): void
     {
         $listed = array_map(static fn (array $row): string => $row[0], [...iterator_to_array(self::domainFixtures(), false), ...iterator_to_array(self::shellFixtures(), false)]);
@@ -192,15 +223,22 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
         $facts = PhpFacts::of($path);
         $where = 'domain/' . $relative;
         $problems = [];
-        $inPersistence = str_starts_with($relative, 'Persistence/');
+        $inStorageLayer = $this->inStorageLayer($relative);
         $inModels = str_starts_with($relative, 'Persistence/Model/');
 
-        if (!$inPersistence) {
+        foreach ($facts->names as $name) {
+            $category = $this->category($name, self::DRIVER_NAMES);
+            if ($category !== null) {
+                $problems[] = \sprintf('%s references %s (%s)', $where, $category, $name);
+            }
+        }
+
+        if (!$inStorageLayer) {
             foreach ($facts->names as $name) {
                 if (str_starts_with($relative, 'Schema/') && str_starts_with($name, self::SCHEMA_ATTRIBUTES)) {
                     continue;
                 }
-                $category = $this->storageCategory($name);
+                $category = $this->category($name, self::STORAGE_NAMES);
                 if ($category !== null) {
                     $problems[] = \sprintf('%s references %s (%s)', $where, $category, $name);
                 }
@@ -276,9 +314,29 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
         return $problems;
     }
 
-    private function storageCategory(string $name): ?string
+    /**
+     * Whether a file at $relative under domain/ belongs to the storage layer:
+     * a repository, a model, a mapper, or the slot binder class.
+     */
+    private function inStorageLayer(string $relative): bool
     {
-        foreach (self::STORAGE_NAMES as $prefix => $category) {
+        foreach (self::STORAGE_LAYER as $folder) {
+            if (str_starts_with($relative, $folder)) {
+                return true;
+            }
+        }
+
+        $binder = str_replace('\\', '/', substr(HelpdeskModelSlotBinder::class, \strlen('Middag\Demo\Helpdesk\\'))) . '.php';
+
+        return $relative === $binder;
+    }
+
+    /**
+     * @param array<string, string> $names name prefixes (ending in a backslash) or exact names, with their category
+     */
+    private function category(string $name, array $names): ?string
+    {
+        foreach ($names as $prefix => $category) {
             $match = str_ends_with($prefix, '\\') ? str_starts_with($name, $prefix) : $name === $prefix;
             if ($match) {
                 return $category;
