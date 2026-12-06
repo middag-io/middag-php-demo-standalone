@@ -399,7 +399,7 @@ final class TicketController extends AbstractController
     public function store(CreateTicketRequest $request): RedirectResponse
     {
         $this->dispatchCreate($request->validated());
-        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
+        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -439,7 +439,7 @@ final class TicketController extends AbstractController
         ]));
 
         $session->remove(self::WIZARD_SESSION);
-        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
+        $this->flash('success', $this->messages->text('ticket_created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -524,7 +524,7 @@ final class TicketController extends AbstractController
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
         ));
 
-        $this->flash('success', $this->messages->text('ticket.updated', 'Ticket updated.'));
+        $this->flash('success', $this->messages->text('ticket_updated', 'Ticket updated.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -546,12 +546,12 @@ final class TicketController extends AbstractController
         if (in_array('application/json', $this->request->getAcceptableContentTypes(), true)) {
             return new JsonResponse(new ActionResult(
                 success: true,
-                notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket.closed', 'Ticket closed.'))],
+                notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket_closed', 'Ticket closed.'))],
                 redirect: '/tickets/' . $id,
             ));
         }
 
-        $this->flash('success', $this->messages->text('ticket.closed', 'Ticket closed.'));
+        $this->flash('success', $this->messages->text('ticket_closed', 'Ticket closed.'));
 
         return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
     }
