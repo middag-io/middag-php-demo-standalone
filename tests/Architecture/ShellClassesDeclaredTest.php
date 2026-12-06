@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
-use Middag\Demo\Helpdesk\Shell\Standalone\Security\DeferredSession;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -23,21 +22,13 @@ use SplFileInfo;
 /**
  * The standalone shell holds exactly the classes of the closed table of
  * DEMO-002 ("Standalone shell"), read from the decision record itself. A class
- * the table does not list, or a row without its class, fails, except the
- * entries of DEVIATIONS, each with the reason it exists.
+ * the table does not list, or a row without its class, fails.
  *
  * @internal
  */
 #[CoversNothing]
 final class ShellClassesDeclaredTest extends TestCase
 {
-    /**
-     * Shell classes that the DEMO-002 table does not list yet, each with its reason.
-     */
-    private const array DEVIATIONS = [
-        DeferredSession::class => 'StandaloneApp::create() takes the authenticator as an instance, built before the container that owns the session; the framework SessionAuthenticator needs that session. Removed when the composition can build the framework authenticator itself.',
-    ];
-
     #[Test]
     public function theShellClassesAreTheRowsOfTheDecisionTable(): void
     {
@@ -45,17 +36,8 @@ final class ShellClassesDeclaredTest extends TestCase
         $declared = $this->declaredClasses();
 
         self::assertNotEmpty($table, 'the DEMO-002 standalone table was read');
-        self::assertSame([], array_values(array_diff($declared, $table, array_keys(self::DEVIATIONS))), 'a shell class without a row in DEMO-002');
+        self::assertSame([], array_values(array_diff($declared, $table)), 'a shell class without a row in DEMO-002');
         self::assertSame([], array_values(array_diff($table, $declared)), 'a DEMO-002 row without its class');
-    }
-
-    #[Test]
-    public function everyDeviationStillExists(): void
-    {
-        foreach (array_keys(self::DEVIATIONS) as $class) {
-            self::assertTrue(class_exists($class), $class . ' is gone: drop it from DEVIATIONS');
-            self::assertNotContains($class, $this->tableClasses(), $class . ' has a row now: drop it from DEVIATIONS');
-        }
     }
 
     /**

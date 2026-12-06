@@ -12,36 +12,22 @@ declare(strict_types=1);
 
 use Middag\Demo\Helpdesk\Form\AgentEntitySource;
 use Middag\Demo\Helpdesk\Form\CustomerEntitySource;
-use Middag\Demo\Helpdesk\Persistence\HelpdeskEntityTypes;
 use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoComponentContext;
 use Middag\Demo\Helpdesk\Shell\Standalone\Logging\CleanLogsHandler;
 use Middag\Demo\Helpdesk\Shell\Standalone\Mail\CaptureMailTransport;
 use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
-use Middag\Framework\Filesystem\Contract\FilesystemInterface;
-use Middag\Framework\Filesystem\LocalFilesystem;
 use Middag\Framework\Form\EntitySourceRegistry;
-use Middag\Framework\Kernel\Bootstrap\EnvConfigResolver;
-use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
-use Middag\Framework\Kernel\Contract\HookManagerInterface;
+use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
-use Middag\Framework\Kernel\Manager\HookManager;
-use Middag\Framework\Observability\Contract\ProfileCollectorInterface;
-use Middag\Framework\Observability\ProfileCollector;
-use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
-use Middag\Framework\Persistence\Entity\EntityTypeRegistry;
-use Middag\Framework\Security\Contract\SignatureVerifierInterface;
-use Middag\Framework\Security\Enum\SignatureEncoding;
-use Middag\Framework\Security\HmacSignatureVerifier;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
-use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Routing\RequestContext;
-use Symfony\Component\Routing\RouteCollection;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -54,18 +40,11 @@ return static function (ContainerConfigurator $container): void {
     $services = $container->services();
     $var = param('kernel.project_dir') . '/var';
 
-    // The composition registers the route collection and the request context;
-    // the URL generator over them backs redirectToRoute(), generateUrl() and the
-    // Inertia redirects (app.php reads it by id, so it is public).
-    $services->set(UrlGeneratorInterface::class, UrlGenerator::class)
-        ->args([service(RouteCollection::class), service(RequestContext::class)])
-        ->public();
-
-    // String hooks (FW-007) and the env-backed configuration port.
-    $services->set(HookManagerInterface::class, HookManager::class)
-        ->args([service('logger')->nullOnInvalid(), 100]);
-    $services->alias(HookManager::class, HookManagerInterface::class);
-    $services->set(ConfigResolverInterface::class, EnvConfigResolver::class);
+    // The Inertia shared props of app.php read the composition's URL generator
+    // and authenticator after create(); an InertiaConfiguration closure
+    // receives the request but no service, and both are private.
+    $services->alias('helpdesk.shell.url_generator', UrlGeneratorInterface::class)->public();
+    $services->alias('helpdesk.shell.authenticator', AuthenticatorInterface::class)->public();
 
     // The standalone component, its asset version and base path.
     $services->set(HostComponentContextInterface::class, DemoComponentContext::class);
@@ -74,25 +53,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set(MaintenanceGateInterface::class, FlagFileMaintenanceGate::class)
         ->args([$var . '/maintenance.flag']);
 
-    // The attachment store, under var/ (the web server does not serve it).
-    $services->set(FilesystemInterface::class, LocalFilesystem::class)
-        ->args([$var . '/files']);
-
-    // Outbound webhooks are signed (HMAC-SHA256, hex).
-    $services->set(SignatureVerifierInterface::class, HmacSignatureVerifier::class)
-        ->args(['sha256', SignatureEncoding::Hex]);
-
     // The entity sources of the ticket form's pickers.
     $services->set(EntitySourceRegistry::class, EntitySourceRegistry::class)
         ->call('register', ['helpdesk_customers', service(CustomerEntitySource::class)])
         ->call('register', ['helpdesk_agents', service(AgentEntitySource::class)]);
-
-    // The entity types of the help-desk models, registered when the registry is built.
-    $services->set(EntityTypeRegistryInterface::class, EntityTypeRegistry::class)
-        ->configurator([HelpdeskEntityTypes::class, 'configure']);
-
-    // The profile sink of the bus middleware (each dispatch is timed).
-    $services->set(ProfileCollectorInterface::class, ProfileCollector::class);
 
     // Old files of the standalone log directory.
     $services->set(CleanLogsHandler::class)
@@ -109,11 +73,16 @@ return static function (ContainerConfigurator $container): void {
     $services->set('helpdesk.login_limiter.storage', CacheStorage::class)
         ->args([service('cache.app')]);
 
-    // The capture transport decorates the composition's mail transport: it
-    // writes each message to var/mail for the outbox when debug is on, in the
-    // test environment or with MAIL_CAPTURE=1, and sends through the inner
-    // transport otherwise.
-    $services->set(CaptureMailTransport::class)
-        ->decorate(TransportInterface::class)
-        ->args([service('.inner'), $var . '/mail', param('kernel.debug'), param('kernel.environment')]);
+    // The capture transport is the composition's mail transport: it writes
+    // each message to var/mail for the outbox when debug is on, in the test
+    // environment or with MAIL_CAPTURE=1, and sends through the transport of
+    // MAILER_DSN otherwise, built by the composition's options service, so the
+    // DSN never becomes a container parameter.
+    $services->set(TransportInterface::class, CaptureMailTransport::class)
+        ->args([
+            inline_service(TransportInterface::class)
+                ->factory([service('middag.standalone.options'), 'mailerTransport'])
+                ->args([service('event_dispatcher')->nullOnInvalid(), service(LoggerInterface::class)->nullOnInvalid()]),
+            $var . '/mail', param('kernel.debug'), param('kernel.environment'),
+        ]);
 };

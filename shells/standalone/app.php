@@ -17,14 +17,11 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoEnv;
 use Middag\Demo\Helpdesk\Shell\Standalone\HelpdeskStandaloneModule;
 use Middag\Demo\Helpdesk\Shell\Standalone\Http\ErrorPageRenderer;
 use Middag\Demo\Helpdesk\Shell\Standalone\Logging\LevelFilteringLogger;
-use Middag\Demo\Helpdesk\Shell\Standalone\Security\DeferredSession;
 use Middag\Framework\Http\Attribute\Cors;
 use Middag\Framework\Http\Auth\SessionAuthenticator;
-use Middag\Framework\Http\HttpKernelFactory;
+use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Inertia\InertiaConfiguration;
-use Middag\Framework\Http\Inertia\InertiaFactory;
 use Middag\Framework\Http\Security\AccessDefault;
-use Middag\Framework\Http\Security\SessionCsrfTokenStorage;
 use Middag\Framework\Kernel\Module\AbstractModule;
 use Middag\Framework\Runtime\RateLimitPolicy;
 use Middag\Framework\Runtime\StandaloneApp;
@@ -33,8 +30,8 @@ use Middag\Ui\Shared\Enum\ThemeMode;
 use Middag\Ui\Shared\ValueObject\Identity;
 use Middag\Ui\Shared\ValueObject\SharedAuth;
 use Middag\Ui\Shared\ValueObject\SharedTheme;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /*
@@ -55,23 +52,33 @@ return static function (?string $environment = null, array $extraModules = []): 
     $debug = DemoEnv::flag('APP_DEBUG');
     $test = 'test' === $environment;
 
-    // The framework SessionAuthenticator needs the composition's session, which
-    // only exists once create() has built the container: DeferredSession is
-    // bound to it right after create() (see DeferredSession).
-    $session = new DeferredSession();
-    $authenticator = new SessionAuthenticator($session, new SessionCsrfTokenStorage($session), '/login');
-
+    // The shared props read the composition's authenticator and URL generator,
+    // which exist only once create() has built the container: the closures
+    // receive the request but no service of the composition, so app.php reads
+    // them through the two public aliases of config/services.php.
     /** @var null|StandaloneApp $app */
     $app = null;
-    $urls = static function () use (&$app): UrlGeneratorInterface {
+    $service = static function (string $id) use (&$app): object {
         if (!$app instanceof StandaloneApp) {
-            throw new LogicException('The URL generator is read before the composition exists.');
+            throw new LogicException('A service of the composition is read before the composition exists.');
         }
 
-        $generator = $app->container()->get(UrlGeneratorInterface::class);
+        $resolved = $app->container()->get($id);
+        \assert(\is_object($resolved));
+
+        return $resolved;
+    };
+    $urls = static function () use ($service): UrlGeneratorInterface {
+        $generator = $service('helpdesk.shell.url_generator');
         \assert($generator instanceof UrlGeneratorInterface);
 
         return $generator;
+    };
+    $user = static function () use ($service): ?array {
+        $authenticator = $service('helpdesk.shell.authenticator');
+        \assert($authenticator instanceof AuthenticatorInterface);
+
+        return $authenticator->user();
     };
 
     $inertia = new InertiaConfiguration(
@@ -97,8 +104,8 @@ return static function (?string $environment = null, array $extraModules = []): 
         appId: 'middag-app',
         sharedProps: [
             // The authenticated session record as the ui SharedAuth; a guest has none.
-            'auth' => static function () use ($authenticator): ?SharedAuth {
-                $record = $authenticator->user();
+            'auth' => static function () use ($user): ?SharedAuth {
+                $record = $user();
 
                 if (!is_array($record)) {
                     return null;
@@ -116,17 +123,16 @@ return static function (?string $environment = null, array $extraModules = []): 
             },
             // The app navigation, only for a signed-in user (the login page uses
             // the chromeless auth shell).
-            'navigation' => static function () use ($authenticator, $urls): NavigationTree {
-                $record = $authenticator->user();
+            'navigation' => static function (Request $request) use ($user, $urls): NavigationTree {
+                $record = $user();
 
                 if (!is_array($record)) {
                     return new NavigationTree();
                 }
 
                 $capabilities = array_values(array_map(strval(...), (array) ($record['attributes']['capabilities'] ?? [])));
-                $path = InertiaFactory::currentRequest()?->getPathInfo() ?? '/';
 
-                return HelpdeskNavigationRegistry::tree($urls(), $capabilities, $path);
+                return HelpdeskNavigationRegistry::tree($urls(), $capabilities, $request->getPathInfo());
             },
             'locale' => static fn (): string => 'en',
             'theme' => static fn (): SharedTheme => new SharedTheme(ThemeMode::Light),
@@ -136,7 +142,7 @@ return static function (?string $environment = null, array $extraModules = []): 
     $app = StandaloneApp::create(
         projectDir: $root,
         debug: $debug,
-        authenticator: $authenticator,
+        authenticator: SessionAuthenticator::class,
         accessDefault: AccessDefault::RequireLogin,
         environment: $environment,
         trustedProxies: DemoEnv::list('TRUSTED_PROXIES'),
@@ -156,13 +162,6 @@ return static function (?string $environment = null, array $extraModules = []): 
         rateLimit: $test ? null : new RateLimitPolicy((int) (DemoEnv::get('RATE_LIMIT', '600') ?? '600')),
         inertia: $inertia,
     );
-
-    $session->bind(static function () use ($app): SessionInterface {
-        $resolved = $app->container()->get(HttpKernelFactory::SESSION_ID);
-        \assert($resolved instanceof SessionInterface);
-
-        return $resolved;
-    });
 
     return $app;
 };
