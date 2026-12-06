@@ -52,7 +52,7 @@ final class PermissionDeniedTest extends DemoTestCase
 
     private function agent(): Agent
     {
-        $agent = new AgentRepository($this->service(ConnectionAdapterInterface::class))->find(1);
+        $agent = (new AgentRepository($this->service(ConnectionAdapterInterface::class)))->find(1);
         self::assertInstanceOf(Agent::class, $agent);
 
         return $agent;

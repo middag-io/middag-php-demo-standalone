@@ -18,8 +18,8 @@ use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Validated request for a ticket comment: a non-blank body of at most 2000
- * characters. A failure answers 422 to a JSON client and the field error to an
+ * Validated request for a ticket comment: a non-blank body of at most
+ * CommentForm::MAX_LENGTH characters. A failure answers 422 to a JSON client and the field error to an
  * Inertia visit, before the controller runs.
  */
 final class AddCommentRequest extends AbstractFormRequest

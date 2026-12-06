@@ -139,7 +139,10 @@ final readonly class EscalateSlaCommandHandler
             'is_internal' => true,
             'created_at' => $now,
         ]);
-        $comment->save();
+        // A refused comment throws, so the transaction rolls the claim back.
+        if (!$comment->save()) {
+            throw TicketNotSavedException::refused('escalation comment', $command->ticketId);
+        }
 
         $commentId = (int) $comment->getKey();
         $this->logger->info('SLA escalation notified', [
