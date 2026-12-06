@@ -19,4 +19,4 @@ require is_file(dirname(__DIR__) . '/vendor/autoload.php') ? dirname(__DIR__) . 
 /** @var Closure(): StandaloneApp $app */
 $app = require dirname(__DIR__) . '/app.php';
 
-exit($app()->console()->run());
+exit($app->__invoke()->console()->run());
