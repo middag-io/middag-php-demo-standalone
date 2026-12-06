@@ -100,6 +100,62 @@ final class AttachmentRepository extends ModelRepository
         return array_values(array_filter($attachments, static fn (Attachment $a): bool => $a->status === Attachment::ATTACHED));
     }
 
+    /**
+     * Every upload this user made, attached, pending or expired, oldest first:
+     * the personal data a host's privacy request reads.
+     *
+     * @return list<Attachment>
+     */
+    public function uploadedBy(int $userId): array
+    {
+        return $this->toEntities($this->newModel()->newQuery()
+            ->withoutGlobalScope(UnexpiredUploadScope::class)
+            ->where('user_id', $userId)
+            ->orderBy('id', 'asc')
+            ->get());
+    }
+
+    /**
+     * The ids of the users who uploaded a file, in ascending order.
+     *
+     * @return list<int>
+     */
+    public function uploaderIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->toEntities($this->newModel()->newQuery()->withoutGlobalScope(UnexpiredUploadScope::class)->get()) as $attachment) {
+            $ids[$attachment->userId] = $attachment->userId;
+        }
+
+        ksort($ids);
+
+        return array_values($ids);
+    }
+
+    /**
+     * Delete every upload of this user, the row and its file, for a host's
+     * privacy request. A file already gone is skipped. Returns how many rows
+     * were deleted.
+     */
+    public function deleteUploadedBy(FilesystemInterface $files, int $userId): int
+    {
+        $uploads = $this->newModel()->newQuery()
+            ->withoutGlobalScope(UnexpiredUploadScope::class)
+            ->where('user_id', $userId)
+            ->get();
+
+        foreach ($uploads as $model) {
+            $path = $this->toEntity($model)->path();
+            if ($files->exists($path)) {
+                $files->delete($path);
+            }
+            $model->delete();
+        }
+
+        return \count($uploads);
+    }
+
     protected function table(): string
     {
         return 'helpdesk_attachments';
