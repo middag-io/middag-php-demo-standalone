@@ -17,6 +17,7 @@ use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
  * Handler for the async {@see EscalateSlaCommand}. Runs only when the Messenger worker
@@ -27,6 +28,11 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *  - appends an internal (agent-only) escalation comment to the ticket feed
  *  - logs the notification
  *  - fires `demo.ticket.escalated` for any further host listeners
+ *
+ * A ticket deleted before the worker runs throws
+ * UnrecoverableMessageHandlingException: the message skips the retries and
+ * lands in the failure transport (`messenger:failed:show` lists it). Any other
+ * exception goes through Symfony's retry strategy of the transport.
  */
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
@@ -40,10 +46,10 @@ final readonly class EscalateSlaCommandHandler
     {
         $ticket = Ticket::find($command->ticketId);
 
+        // A retry cannot bring a deleted ticket back: the message goes straight
+        // to the failure transport instead of through the retry strategy.
         if (!$ticket instanceof Ticket) {
-            $this->logger->warning('EscalateSlaCommand skipped — ticket missing', ['ticket' => $command->ticketId]);
-
-            return 0;
+            throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
         }
 
         $comment = new Comment([
