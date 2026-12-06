@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http;
 
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Middag\Ui\Page\PageBuilder;
@@ -36,6 +38,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * page() also routes the serialized contract through the `demo.ui.page` FILTER
  * hook, proving a host can transform page props before they hit the wire.
  */
+#[Auth(capabilities: [AccessCapability::KEY])]
 final class UiController extends AbstractController
 {
     public function __construct(private readonly HookManagerInterface $hooks) {}
