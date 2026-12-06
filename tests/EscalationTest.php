@@ -16,6 +16,7 @@ use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommandHandler;
 use Middag\Demo\Helpdesk\Command\TicketNotSavedException;
+use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
@@ -134,6 +135,25 @@ final class EscalationTest extends DemoTestCase
 
         self::assertSame(0, $this->escalationCount($ticketId), 'the comment is rolled back');
         self::assertNull(Ticket::find($ticketId)?->sla_breached_at);
+    }
+
+    #[Test]
+    public function aRefusedCommentRollsTheClaimBack(): void
+    {
+        $ticketId = $this->breachedTicket();
+        Comment::saving(static fn (): bool => false);
+
+        try {
+            $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH));
+            self::fail('a refused comment throws');
+        } catch (UnrecoverableMessageHandlingException $unrecoverableMessageHandlingException) {
+            self::assertInstanceOf(TicketNotSavedException::class, $unrecoverableMessageHandlingException->getPrevious());
+        } finally {
+            Comment::flushEventListeners();
+        }
+
+        self::assertSame(0, $this->escalationCount($ticketId), 'no comment is stored');
+        self::assertNull(Ticket::find($ticketId)?->sla_breached_at, 'the claim is rolled back');
     }
 
     #[Test]

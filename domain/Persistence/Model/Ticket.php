@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Persistence\Model;
 
+use InvalidArgumentException;
 use Middag\Framework\Persistence\Attribute\EntityType;
 use Middag\Framework\Persistence\Relation\BelongsToMany;
 use Middag\Framework\Persistence\Relation\HasMany;
@@ -51,6 +52,9 @@ final class Ticket extends HelpdeskModel
     public const array STATUSES = ['new', 'open', 'pending', 'resolved', 'closed'];
 
     public const array PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+
+    /** The columns an escalation marks, one per reason. */
+    public const array MARK_COLUMNS = ['escalated_at', 'sla_breached_at'];
 
     protected string $table = 'helpdesk_tickets';
 
@@ -119,5 +123,21 @@ final class Ticket extends HelpdeskModel
         // A new ticket without a status takes the column default (`new`).
         self::saving(static fn (self $ticket): bool => \in_array($ticket->getAttribute('status') ?? 'new', self::STATUSES, true)
             && \in_array($ticket->getAttribute('priority'), self::PRIORITIES, true));
+    }
+
+    /**
+     * Set $column to $now on the ticket only while it is still unset, and
+     * return the number of rows changed: 1 for the caller that claimed the
+     * mark, 0 when another one did first or the ticket is gone. The update
+     * goes through the query builder, so the table name gets the host's
+     * prefix from the dialect; $column must be one of MARK_COLUMNS.
+     */
+    public static function claimMark(int $id, string $column, int $now): int
+    {
+        if (!\in_array($column, self::MARK_COLUMNS, true)) {
+            throw new InvalidArgumentException(sprintf('Unknown escalation mark column "%s".', $column));
+        }
+
+        return self::query()->where('id', $id)->whereNull($column)->update([$column => $now]);
     }
 }

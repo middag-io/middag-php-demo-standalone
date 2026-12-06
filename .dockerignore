@@ -15,3 +15,5 @@ shells/standalone/var
 .idea
 .vscode
 .DS_Store
+# E2E harness and its test-only scripts never ship.
+e2e
