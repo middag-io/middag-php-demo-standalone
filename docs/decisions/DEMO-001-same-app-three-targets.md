@@ -2,7 +2,7 @@
 title: 'Same app, three targets: one domain folder, three shells, one ui build, one E2E suite'
 status: accepted
 date: 2026-12-04
-last-updated: 2026-12-04
+last-updated: 2026-12-06
 lang: en
 domains: [demo, architecture, portability]
 deciders: [leadership]
@@ -246,7 +246,8 @@ Tests under `tests/Architecture/`, `tests/Domain/` and `tests/Build/` run on pla
 | `HelpdeskModule` is the only entry that registers the domain; discovery registers its controllers, handlers, listeners, recurring commands and hooks; the container of each composition compiles; no definition has a class in `domain/Persistence/Model/`, `domain/Entity/`, `domain/Schema/` or `domain/Seed/` | `tests/Domain/DomainDiscoveryTest` (`theDomainCompilesInEveryComposition`, `nonServicesAreExcluded`) | coded |
 | `RecurringCommandCatalog::all()` lists `SweepSlaCommand` and `RemindStaleTicketsCommand` in every composition, and no class under `domain/Command/` or `domain/Schedule/` carries `#[Exclude]` | `tests/Domain/DomainDiscoveryTest` (`bothSchedulesAreCatalogued`) | planned |
 | After boot, `HelpdeskModel` resolves the target's connection, cast resolver and dispatcher: through the one domain binder, which the standalone module's `boot()` calls, and through the host base kernel, which reads the Model base of the product `Kernel`; the demo writes nothing to the default `Model` slot: it holds what the kernel set and no connection of the demo | `tests/Domain/HelpdeskModelSlotTest`, run per target | planned |
-| The `#[Table]` classes give the same tables as the Moodle `install.xml` and the WordPress activation; Moodle names start with `local_middaghelpdesk_` and have at most 53 characters, columns at most 30; WordPress names carry `middag_helpdesk_` after the site prefix | `tests/Domain/SchemaParityTest` (`moodleNamesAreFrankenstyleAndFit`, `wordPressNamesCarryTheProductPrefix`) | planned |
+| The `#[Table]` classes give the same tables as the Moodle `install.xml` (columns in order with type, length, null, default and sequence, a primary key on the sequence column, the same indexes), which holds the failure table besides; Moodle names start with `local_middaghelpdesk_` and have at most 53 characters, columns at most 30 | `tests/Domain/SchemaParityTest` (`moodleInstallXmlHasEveryDescriptorAndTheFailureTable`, `moodleInstallXmlMatchesTheDescriptors`, `moodleNamesAreFrankenstyleAndFit`) | coded |
+| The `#[Table]` classes give the same tables as the WordPress activation; WordPress names carry `middag_helpdesk_` after the site prefix | `tests/Domain/SchemaParityTest` (`wordPressNamesCarryTheProductPrefix`) | planned |
 | Catalogue ids match `^[a-z][a-z0-9_]*$`; the built Moodle and WordPress artifacts hold every id | `tests/Domain/TranslationCatalogueTest` | planned |
 | Each domain recurring command has an expression or frequency that Moodle and Action Scheduler can both represent | `tests/Domain/RecurringCommandExpressionTest` | coded |
 | Every domain route that is not `help.index` (GET) names a domain capability by key; no domain route is CSRF-exempt or carries `#[Cors]` or a scope | `tests/Architecture/DomainAccessDeclarationsTest` (DEMO-002) | coded |

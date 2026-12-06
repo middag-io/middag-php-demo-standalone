@@ -2,7 +2,7 @@
 title: 'Licensing per folder: Apache-2.0 for the domain and the standalone shell, GPL for the host shells, one SPDX line per file and a license set in every artifact'
 status: accepted
 date: 2026-12-04
-last-updated: 2026-12-04
+last-updated: 2026-12-06
 lang: en
 domains: [demo, licensing, distribution, legal]
 deciders: [leadership]
@@ -133,7 +133,7 @@ Tests under `tests/Build/` run on plain PHPUnit. `BuildTargetLicenseTest` builds
 |---|---|---|
 | Every tracked covered file (the exact extension set of "SPDX header") has exactly one `SPDX-License-Identifier` and one or more `SPDX-FileCopyrightText` lines in its leading comment, in the right place for its language | `tests/Build/LicensePerFolderTest` (`everySourceFileHasOneSpdxIdAndACopyrightLine`, `headerSitsInTheLeadingComment`, `noFileHasTwoSpdxIds`) | coded |
 | The root files, `domain/`, `ui/`, `e2e/`, `bin/`, `tests/` and `shells/standalone/` carry `Apache-2.0` | `tests/Build/LicensePerFolderTest` (`rootAndStandaloneFilesAreApache`) | coded |
-| `shells/moodle/` carries `GPL-3.0-or-later`, with the Moodle boilerplate and the SPDX line in agreement | `tests/Build/LicensePerFolderTest` (`moodleShellFilesAreGpl3OrLater`, `moodleBoilerplateAgreesWithSpdx`) | planned |
+| `shells/moodle/` carries `GPL-3.0-or-later`, with the Moodle boilerplate and the SPDX line in agreement | `tests/Build/LicensePerFolderTest` (`moodleShellFilesAreGpl3OrLater`, `moodleBoilerplateAgreesWithSpdx`) | coded |
 | `shells/wordpress/` carries `GPL-2.0-or-later`, and the main file's plugin header and `readme.txt` agree on `License: GPL-2.0-or-later` and `License URI` | `tests/Build/LicensePerFolderTest` (`wordpressShellFilesAreGpl2OrLater`, `wordpressPluginHeaderLicense`, over the header and the readme together) | planned |
 | No GPL id outside the host shells, no Apache id inside them, no `GPL-2.0-only`, `AGPL-*` or `OR` expression anywhere | `tests/Build/LicensePerFolderTest` (`noGplOutsideHostShells`, `noApacheInsideHostShells`, `noRefusedOrCompoundIdentifier`) | coded |
 | The `license` field of each `composer.json` and `package.json` is the single SPDX id of its folder | `tests/Build/LicensePerFolderTest` (`composerLicenseFieldsMatchTheFolder`, `packageJsonLicenseFieldsMatchTheFolder`) | coded |
