@@ -35,7 +35,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Demo login over the framework's OSS auth primitive (H3 shipped upstream):
+ * Demo login over the framework's OSS auth primitive:
  * verifies email + password_hash against `standalone_users`, then establishes the
  * session via {@see AuthenticatorInterface::login()}. The authenticated record is
  * surfaced as the `auth` Inertia SharedProp; the kernel's `#[Auth]` gate (armed

@@ -115,7 +115,7 @@ final class FrontendContractTest extends DemoTestCase
     #[Test]
     public function invalidCreateRedirectsBackWithFlashedErrors(): void
     {
-        // H2 web half: missing required `subject` -> MiddagValidationException; the
+        // Web half: missing required `subject` -> MiddagValidationException; the
         // kernel flashes the field errors and redirects back (303). The next visit
         // surfaces them as the `errors` SharedProp for useForm().errors.
         $response = $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => 'http://localhost/tickets/new']);
