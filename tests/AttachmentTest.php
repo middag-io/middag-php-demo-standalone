@@ -10,10 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Attachment;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Persistence\Model\Attachment;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -34,10 +34,10 @@ final class AttachmentTest extends DemoTestCase
     private const string CONTENTS = "line one\nline two\n";
 
     /** The session user DemoTestCase logs in. */
-    private const int UPLOADER = 1;
+    private const int UPLOADER = 2;
 
     /** Another user of the demo. */
-    private const int OTHER_USER = 2;
+    private const int OTHER_USER = 3;
 
     private int $ticketId = 0;
 
@@ -52,7 +52,7 @@ final class AttachmentTest extends DemoTestCase
 
     protected function tearDown(): void
     {
-        $files = $this->container->get(FilesystemInterface::class);
+        $files = $this->service(FilesystemInterface::class);
         foreach ($this->written as $path) {
             if ($files->exists($path)) {
                 $files->delete($path);
@@ -69,7 +69,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame(Attachment::PENDING, $pending->status);
         self::assertSame(['notes.txt', 'text/plain', strlen(self::CONTENTS)], [$pending->name, $pending->type, $pending->size]);
         self::assertMatchesRegularExpression(Attachment::TOKEN_PATTERN, $pending->token);
-        self::assertSame(self::CONTENTS, $this->container->get(FilesystemInterface::class)->read($pending->path()));
+        self::assertSame(self::CONTENTS, $this->service(FilesystemInterface::class)->read($pending->path()));
 
         $form = $this->formPanel('?token=' . $pending->token);
         self::assertSame('/tickets/' . $this->ticketId . '/attachments', $form['action']);
@@ -126,7 +126,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame(self::UPLOADER, $pending->user_id);
         $value = $this->formPanel('?token=' . $pending->token)['values']['file'];
 
-        $this->container->get(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => []]);
+        $this->service(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => ['helpdesk:access']]);
 
         $form = $this->formPanel('?token=' . $pending->token);
         self::assertArrayNotHasKey('file', $form['values'] ?? []);
@@ -147,7 +147,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame(200, $own->getStatusCode());
         self::assertSame(self::CONTENTS, $own->getContent());
 
-        $this->container->get(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => []]);
+        $this->service(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => ['helpdesk:access']]);
         $foreign = $this->handle('GET', $pending->downloadUrl(), [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertSame(404, $foreign->getStatusCode());
@@ -168,7 +168,7 @@ final class AttachmentTest extends DemoTestCase
 
         $this->upload('next.txt', self::CONTENTS);
 
-        $files = $this->container->get(FilesystemInterface::class);
+        $files = $this->service(FilesystemInterface::class);
         self::assertNull(Attachment::query()->where('id', $stale->id)->first());
         self::assertFalse($files->exists($stale->path()));
         self::assertNotNull(Attachment::query()->where('id', $fresh->id)->first());
@@ -183,9 +183,9 @@ final class AttachmentTest extends DemoTestCase
         $stale = $this->upload('stale.txt', self::CONTENTS);
         $stale->created_at = time() - Attachment::PENDING_TTL - 1;
         $stale->save();
-        $this->container->get(FilesystemInterface::class)->delete($stale->path());
+        $this->service(FilesystemInterface::class)->delete($stale->path());
 
-        self::assertSame(1, Attachment::purgeStale($this->container->get(FilesystemInterface::class), time()));
+        self::assertSame(1, Attachment::purgeStale($this->service(FilesystemInterface::class), time()));
         self::assertNull(Attachment::query()->where('id', $stale->id)->first());
     }
 
@@ -203,7 +203,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame(Attachment::MAX_PENDING_PER_USER, Attachment::pendingCount(self::UPLOADER));
 
         // The cap is per user: another user still uploads.
-        $this->container->get(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => []]);
+        $this->service(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => ['helpdesk:access']]);
         $this->upload('other.txt', self::CONTENTS);
         self::assertSame(1, Attachment::pendingCount(self::OTHER_USER));
     }
@@ -256,7 +256,7 @@ final class AttachmentTest extends DemoTestCase
         $location = (string) $response->headers->get('Location');
         self::assertStringStartsWith('/tickets/' . $this->ticketId . '/attachments?token=', $location);
 
-        $pending = Attachment::findPending($this->ticketId, (int) $this->container->get(AuthenticatorInterface::class)->id(), substr($location, (int) strpos($location, '=') + 1));
+        $pending = Attachment::findPending($this->ticketId, (int) $this->service(AuthenticatorInterface::class)->id(), substr($location, (int) strpos($location, '=') + 1));
         self::assertInstanceOf(Attachment::class, $pending);
         $this->written[] = $pending->path();
 

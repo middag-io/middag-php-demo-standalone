@@ -24,8 +24,8 @@ export default defineConfig({
   base: "/build/",
   build: {
     // The PHP shell loads `/build/app.js` (+ `/build/style.css`), i.e.
-    // `public/build/` under the doc root. Build straight there (gitignored).
-    outDir: resolve(__dirname, "../public/build"),
+    // `shells/standalone/public/build/` under the doc root. Build straight there (gitignored).
+    outDir: resolve(__dirname, "../shells/standalone/public/build"),
     emptyOutDir: true,
     cssCodeSplit: false,
     rollupOptions: {

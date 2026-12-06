@@ -10,9 +10,9 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Logging\LevelFilteringLogger;
+use Middag\Demo\Helpdesk\Shell\Standalone\Logging\LevelFilteringLogger;
 use Middag\Framework\Logging\Enum\LogLevel;
 use Middag\Framework\Logging\ErrorLogFallbackLogger;
 use Middag\Framework\Logging\LoggerFactory;

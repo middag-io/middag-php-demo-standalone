@@ -10,13 +10,13 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -98,7 +98,7 @@ final class FrontendContractTest extends DemoTestCase
     #[Test]
     public function createFlashesSuccessOnNextVisit(): void
     {
-        // PRG (M7): the web create flashes via the framework FlashBag; the next
+        // PRG: the web create flashes via the framework FlashBag; the next
         // Inertia visit surfaces it as the `flash` SharedProp (ShareFlashMiddleware).
         $this->handle('POST', '/tickets', [
             'subject' => 'Flashed',
@@ -109,16 +109,16 @@ final class FrontendContractTest extends DemoTestCase
 
         $payload = $this->json($this->handle('GET', '/', [], ['HTTP_X_INERTIA' => 'true']));
 
-        self::assertSame('Ticket created.', $payload['props']['flash']['success'] ?? null);
+        self::assertSame(['Ticket created.'], $payload['props']['flash']['success'] ?? null, 'flash is a list per level');
     }
 
     #[Test]
     public function invalidCreateRedirectsBackWithFlashedErrors(): void
     {
-        // H2 web half: missing required `subject` -> MiddagValidationException; the
+        // Web half: missing required `subject` -> MiddagValidationException; the
         // kernel flashes the field errors and redirects back (303). The next visit
         // surfaces them as the `errors` SharedProp for useForm().errors.
-        $response = $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => '/tickets/new']);
+        $response = $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => 'http://localhost/tickets/new']);
 
         self::assertSame(303, $response->getStatusCode());
         self::assertStringContainsString('/tickets/new', (string) $response->headers->get('Location'));
@@ -129,7 +129,7 @@ final class FrontendContractTest extends DemoTestCase
 
     private function createTicket(string $subject): int
     {
-        $envelope = $this->container->get(MessageBusInterface::class)
+        $envelope = $this->service(MessageBusInterface::class)
             ->dispatch(new CreateTicketCommand(subject: $subject, customerId: 1));
 
         return (int) $envelope->last(HandledStamp::class)?->getResult();

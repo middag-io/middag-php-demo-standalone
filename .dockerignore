@@ -8,6 +8,8 @@ node_modules
 ui/node_modules
 ui/build
 public/build
+shells/standalone/public/build
+shells/standalone/var
 .phpunit.cache
 .env
 .idea

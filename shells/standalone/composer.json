@@ -1,0 +1,35 @@
+{
+  "name": "middag-io/demo-helpdesk-standalone",
+  "description": "The standalone shell of the MIDDAG help-desk demo: the StandaloneApp composition, the standalone login and the SQLite store.",
+  "type": "project",
+  "license": "Apache-2.0",
+  "require": {
+    "ext-pdo_sqlite": "*",
+    "php": "^8.3",
+    "doctrine/dbal": "^4.4.5",
+    "middag-io/framework": "^2.0.0-rc.12",
+    "middag-io/ui": "^2.0.0-rc.8",
+    "symfony/console": "^7.4 || ^8.1",
+    "symfony/doctrine-messenger": "^7.4 || ^8.1",
+    "symfony/dotenv": "^7.4 || ^8.1",
+    "symfony/event-dispatcher": "^7.4 || ^8.1",
+    "symfony/http-client": "^7.4 || ^8.1",
+    "symfony/lock": "^7.4 || ^8.1",
+    "symfony/mailer": "^7.4 || ^8.1",
+    "symfony/password-hasher": "^7.4 || ^8.1",
+    "symfony/rate-limiter": "^7.4 || ^8.1",
+    "symfony/scheduler": "^7.4 || ^8.1",
+    "symfony/translation": "^7.4 || ^8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "src/",
+      "Middag\\Demo\\Helpdesk\\": "domain/"
+    }
+  },
+  "minimum-stability": "stable",
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": false
+  }
+}

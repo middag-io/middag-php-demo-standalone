@@ -10,17 +10,17 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Domain\Doctrine\Customer;
-use Middag\Demo\Standalone\Domain\Doctrine\CustomerRepository;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Entity\Customer;
+use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -70,7 +70,7 @@ final class HttpTest extends DemoTestCase
         $id = $this->createTicket('Authed ticket');
 
         // TicketController is class-level #[Auth(login: true)]; the kernel gate lets
-        // the request land because DemoTestCase logs the demo user in (H3).
+        // the request land because DemoTestCase logs the demo user in.
         self::assertSame(200, $this->handle('GET', '/tickets/' . $id, [], ['HTTP_X_INERTIA' => 'true'])->getStatusCode());
     }
 
@@ -90,8 +90,8 @@ final class HttpTest extends DemoTestCase
     public function apiRejectsUnauthenticatedWith401(): void
     {
         // Class-level #[Auth(login: true)] on TicketApiController: the kernel gate
-        // answers an unauthenticated JSON request with 401 (H3).
-        $this->container->get(AuthenticatorInterface::class)->logout();
+        // answers an unauthenticated JSON request with 401.
+        $this->service(AuthenticatorInterface::class)->logout();
 
         $response = $this->handle('POST', '/api/tickets', ['subject' => 'x', 'priority' => 'normal', 'customer_id' => 1], ['HTTP_ACCEPT' => 'application/json']);
 
@@ -109,7 +109,7 @@ final class HttpTest extends DemoTestCase
     #[Test]
     public function apiStoreDtoValidatesAndReturns201(): void
     {
-        // The #[ValidatedDto] typed-DTO path (TicketDto) — same create flow as
+        // The #[MapRequestPayload] typed-DTO path (TicketDto) — same create flow as
         // /api/tickets, validated through property #[Assert] attributes.
         $response = $this->handle('POST', '/api/tickets/dto', ['subject' => 'Via DTO', 'priority' => 'normal', 'channel' => 'web', 'customer_id' => 1]);
 
@@ -131,7 +131,7 @@ final class HttpTest extends DemoTestCase
     public function entitiesEndpointServesEntitySource(): void
     {
         // Seed a customer so the source returns a non-empty option list.
-        (new CustomerRepository($this->container->get(ConnectionAdapterInterface::class)))
+        (new CustomerRepository($this->service(ConnectionAdapterInterface::class)))
             ->save(new Customer(null, 'Pickable Co', 'pick@acme.example', null, 'Acme', time()));
 
         // The option list rides under `data` so the @middag-io/react entity_picker
@@ -180,7 +180,7 @@ final class HttpTest extends DemoTestCase
 
     private function createTicket(string $subject): int
     {
-        $envelope = $this->container->get(MessageBusInterface::class)
+        $envelope = $this->service(MessageBusInterface::class)
             ->dispatch(new CreateTicketCommand(subject: $subject, customerId: 1));
 
         return (int) $envelope->last(HandledStamp::class)?->getResult();

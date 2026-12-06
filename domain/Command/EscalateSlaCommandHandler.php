@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * middag-io/demo-standalone — standalone proof harness for the MIDDAG OSS stack.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     Apache-2.0
+ */
+
+namespace Middag\Demo\Helpdesk\Command;
+
+use Middag\Demo\Helpdesk\Persistence\Model\Comment;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Framework\Kernel\Contract\HookManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+
+/**
+ * Handler for the async {@see EscalateSlaCommand}. Runs only when the Messenger worker
+ * drains the transport (proving the enqueue→route→transport→drain→handler async
+ * round-trip), so the escalation happens off the create request's critical path.
+ *
+ * Side effects (the OSS "notify" = logged + an internal comment, never real SMTP):
+ *  - appends an internal (agent-only) escalation comment to the ticket feed
+ *  - logs the notification
+ *  - fires `demo.ticket.escalated` for any further host listeners
+ *
+ * A ticket deleted before the worker runs throws
+ * UnrecoverableMessageHandlingException: the message skips the retries and
+ * lands in the failure transport (`messenger:failed:show` lists it). Any other
+ * exception goes through Symfony's retry strategy of the transport.
+ *
+ * The comment, the `escalated_at` mark and the hook run in one transaction:
+ * a failed attempt leaves nothing behind, so a retry writes one comment. A
+ * ticket already marked is skipped, so a duplicate message escalates nothing.
+ */
+#[AsMessageHandler]
+final readonly class EscalateSlaCommandHandler
+{
+    public function __construct(
+        private LoggerInterface $logger,
+        private HookManagerInterface $hooks,
+        private ConnectionAdapterInterface $connection,
+    ) {}
+
+    public function __invoke(EscalateSlaCommand $command): int
+    {
+        $ticket = Ticket::find($command->ticketId);
+
+        // A retry cannot bring a deleted ticket back: the message goes straight
+        // to the failure transport instead of through the retry strategy.
+        if (!$ticket instanceof Ticket) {
+            throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
+        }
+
+        if (null !== $ticket->escalated_at) {
+            $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId]);
+
+            return 0;
+        }
+
+        return (int) $this->connection->transaction(fn (): int => $this->escalate($ticket, $command));
+    }
+
+    private function escalate(Ticket $ticket, EscalateSlaCommand $command): int
+    {
+        $comment = new Comment([
+            'ticket_id' => $command->ticketId,
+            'author' => 'SLA monitor',
+            'body' => sprintf(
+                'SLA escalation: %s-priority ticket "%s" auto-escalated to a supervisor for first response.',
+                $command->priority,
+                (string) $ticket->subject,
+            ),
+            'is_internal' => true,
+            'created_at' => time(),
+        ]);
+        $comment->save();
+
+        $ticket->escalated_at = time();
+        $ticket->save();
+
+        $commentId = (int) $comment->getKey();
+        $this->logger->info('SLA escalation notified', [
+            'ticket' => $command->ticketId,
+            'priority' => $command->priority,
+            'comment' => $commentId,
+        ]);
+        $this->hooks->doAction('demo.ticket.escalated', $command->ticketId, $command->priority);
+
+        return $commentId;
+    }
+}

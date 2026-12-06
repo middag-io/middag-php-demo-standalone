@@ -1,17 +1,16 @@
 #!/bin/sh
 #
 # demo-standalone image entrypoint. Prepares the runtime (var/, vendor, SQLite)
-# and dispatches the command: `serve` (HTTP) or `worker` (Messenger consume).
+# and dispatches the command: `serve` (HTTP) or `worker` (`messenger:consume`
+# over the durable Doctrine transport and the scheduler transport).
 # Any other argument runs as a raw command (e.g. `composer test`).
 set -e
 
 # Runtime dirs (var/ is gitignored: SQLite + logs live here).
-mkdir -p var/log/demo/system var/log/demo/debug
+mkdir -p shells/standalone/var/log/demo/system
 
-# Do NOT copy .env.example -> .env: its example DSN uses %PROJECT_ROOT%, which
-# DemoBootstrap does NOT expand (Symfony DI treats it as a missing parameter and
-# the boot breaks). APP_ENV/APP_DEBUG/DB_DSN come from the environment instead
-# (Dockerfile/compose).
+# APP_ENV, APP_DEBUG and DATABASE_URL come from the environment (Dockerfile /
+# compose); shells/standalone/.env files are read the Symfony way when present.
 
 # A dev bind mount may bring a tree without vendor: install on demand.
 if [ ! -f vendor/autoload.php ]; then
@@ -23,14 +22,15 @@ fi
 # what newer schema versions bring and re-applies the demo users' capabilities,
 # while the help-desk seed is skipped once agents exist.
 prepare_db() {
-    php bin/console install:db
+    php shells/standalone/bin/console install:db
+    php shells/standalone/bin/console seed:demo
 }
 
 # The worker does not install the DB: it waits for the web service to create it
 # (avoids a first-boot race).
 wait_db() {
     i=0
-    while [ ! -f var/demo.sqlite ] && [ "$i" -lt 30 ]; do
+    while [ ! -f shells/standalone/var/demo.sqlite ] && [ "$i" -lt 30 ]; do
         sleep 1
         i=$((i + 1))
     done
@@ -39,11 +39,11 @@ wait_db() {
 case "$1" in
     serve)
         prepare_db
-        exec php -S 0.0.0.0:8080 -t public public/index.php
+        exec php -S 0.0.0.0:8080 -t shells/standalone/public shells/standalone/public/index.php
         ;;
     worker)
         wait_db
-        exec php bin/console worker:consume
+        exec php shells/standalone/bin/console messenger:consume async scheduler_default
         ;;
     *)
         exec "$@"

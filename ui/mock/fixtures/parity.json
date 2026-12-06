@@ -6,6 +6,7 @@
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
+                "helpdesk:access",
                 "helpdesk:supervise"
             ],
             "logoutUrl": "/logout"
@@ -66,7 +67,7 @@
         },
         "flash": [],
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "basic",
@@ -245,10 +246,50 @@
                             }
                         },
                         {
+                            "type": "dense_table",
+                            "key": "entity_types",
+                            "data": {
+                                "columns": [
+                                    {
+                                        "key": "key",
+                                        "label": "Entity type"
+                                    },
+                                    {
+                                        "key": "label",
+                                        "label": "Label"
+                                    },
+                                    {
+                                        "key": "class",
+                                        "label": "Class"
+                                    }
+                                ],
+                                "rows": [
+                                    {
+                                        "key": "comment",
+                                        "label": "Comment",
+                                        "class": "Middag\\Demo\\Helpdesk\\Persistence\\Model\\Comment"
+                                    },
+                                    {
+                                        "key": "tag",
+                                        "label": "Tag",
+                                        "class": "Middag\\Demo\\Helpdesk\\Persistence\\Model\\Tag"
+                                    },
+                                    {
+                                        "key": "ticket",
+                                        "label": "Ticket",
+                                        "class": "Middag\\Demo\\Helpdesk\\Persistence\\Model\\Ticket"
+                                    }
+                                ]
+                            },
+                            "meta": {
+                                "clientSide": true
+                            }
+                        },
+                        {
                             "type": "markdown_panel",
                             "key": "query_sources",
                             "data": {
-                                "content": "### The two read paths\n\n**Active-record** (`ModelQuery`, hydrates `Ticket` models):\n\n```php\nTicket::query()->where('status', $status)->get();\n```\n\n**Data-mapper** (`QueryBuilder` repository seam, raw rows + aggregate):\n\n```php\nQueryBuilder::on($connection, 'demo_tickets')\n    ->where('status', Operator::Eq, $status)\n    ->count();\n```\n\nBoth hit the single `demo_tickets` SQLite table; the parity table above asserts every status count matches."
+                                "content": "### The two read paths\n\n**Active-record** (`ModelQuery`, hydrates `Ticket` models):\n\n```php\nTicket::query()->where('status', $status)->get();\n```\n\n**Data-mapper** (`QueryBuilder` repository seam, raw rows + aggregate):\n\n```php\nQueryBuilder::on($connection, 'helpdesk_tickets')\n    ->where('status', Operator::Eq, $status)\n    ->count();\n```\n\nBoth hit the single `helpdesk_tickets` SQLite table; the parity table above asserts every status count matches."
                             }
                         }
                     ]

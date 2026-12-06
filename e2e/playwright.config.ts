@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Full-stack E2E for the MIDDAG help-desk demo. The webServer seeds a fresh
  * SQLite database and boots the PHP built-in server (which serves the Inertia
- * shell + the built React bundle from public/build). Locally an already-running
+ * shell + the built React bundle from shells/standalone/public/build). Locally an already-running
  * server on the port is reused; in CI a fresh server is started. E2E_PORT moves
  * the server off :8080 when that port is taken.
  */
@@ -72,7 +72,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `cd .. && php bin/console install:db && php -S localhost:${PORT} -t public public/index.php`,
+      command: `cd .. && rm -f shells/standalone/var/demo.sqlite && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${PORT} -t shells/standalone/public shells/standalone/public/index.php`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -82,13 +82,13 @@ export default defineConfig({
     {
       // The variables reach the PHP process environment; DemoEnv reads them even
       // when variables_order leaves $_ENV empty.
-      command: `cd .. && rm -f var/fault.sqlite && php bin/console install:db && php -S localhost:${FAULT_PORT} -t public public/index.php`,
+      command: `cd .. && rm -f shells/standalone/var/fault.sqlite && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${FAULT_PORT} -t shells/standalone/public shells/standalone/public/index.php`,
       url: `${FAULT_URL}/login`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       stdout: 'ignore',
       stderr: 'pipe',
-      env: { DB_DSN: 'sqlite:var/fault.sqlite', DEMO_FAULT_MODE: '1', MAIL_CAPTURE: '1' },
+      env: { DATABASE_URL: 'pdo-sqlite:///' + new URL('../shells/standalone/var/fault.sqlite', import.meta.url).pathname, DEMO_FAULT_MODE: '1', MAIL_CAPTURE: '1', MAINTENANCE_FLAG: new URL('../shells/standalone/var/fault-maintenance.flag', import.meta.url).pathname },
     },
   ],
 });

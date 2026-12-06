@@ -10,26 +10,31 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Mail\CaptureMailer;
-use Middag\Demo\Standalone\Mail\TicketCreatedNotifier;
-use Middag\Demo\Standalone\Schema\CommandAttemptTable;
-use Middag\Demo\Standalone\Schema\HelpdeskSeeder;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
+use Middag\Demo\Helpdesk\Shell\Standalone\Mail\CaptureMailTransport;
+use Middag\Demo\Helpdesk\Shell\Standalone\Schema\UserTable;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
-use Middag\Framework\Database\Contract\SchemaBuilderAdapterInterface;
 use Middag\Framework\Database\PrefixingSqlDialect;
 use Middag\Framework\Database\Schema\SchemaAttributeReader;
+use Middag\Framework\Database\Schema\SqliteSchemaBuilderAdapter;
 use Middag\Framework\Database\StandardSqlDialect;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Filesystem\LocalFilesystem;
-use Middag\Framework\Mail\Contract\MailerInterface;
-use Middag\Framework\Mail\NullMailer;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Mailer;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\NullTransport;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 
 /**
  * The new-ticket mail with its attachment (captured, not sent), the files area,
@@ -57,26 +62,25 @@ final class MailFilesSchemaTest extends DemoTestCase
     #[Test]
     public function newTicketMailCarriesTheSummaryAsAnAttachment(): void
     {
-        self::assertInstanceOf(NullMailer::class, $this->container->get(MailerInterface::class), 'nothing is captured unless MAIL_CAPTURE=1');
-        self::assertInstanceOf(LocalFilesystem::class, $this->container->get(FilesystemInterface::class));
+        self::assertInstanceOf(LocalFilesystem::class, $this->service(FilesystemInterface::class));
 
-        $outbox = new LocalFilesystem($this->dir . '/mail');
         $files = new LocalFilesystem($this->dir . '/files');
         $ticket = new Ticket(['subject' => 'VPN drops', 'priority' => 'high', 'channel' => 'email', 'customer_id' => 1, 'created_at' => time()]);
         $ticket->save();
 
         $id = (int) $ticket->getKey();
+        $transport = new CaptureMailTransport(new NullTransport(), $this->dir . '/mail', false, 'test');
 
-        (new TicketCreatedNotifier(new CaptureMailer($outbox), $files, $this->dir . '/files'))->notify($id);
+        (new TicketCreatedNotifier(new Mailer($transport), $files))->notify($id);
 
         self::assertTrue($files->exists('tickets/' . $id . '/summary.txt'));
         self::assertStringContainsString('VPN drops', $files->read('tickets/' . $id . '/summary.txt'));
 
-        $captured = glob($this->dir . '/mail/*.json') ?: [];
+        $captured = CaptureMailTransport::captured($this->dir . '/mail');
         self::assertCount(1, $captured);
-        $mail = (array) json_decode((string) file_get_contents($captured[0]), true);
-        self::assertSame(['Help desk <helpdesk@middag.io>'], $mail['to']);
-        self::assertSame('Demo <noreply@middag.io>', $mail['from']);
+        $mail = $captured[0];
+        self::assertSame(['"Help desk" <helpdesk@middag.io>'], $mail['to']);
+        self::assertSame('"Demo" <noreply@middag.io>', $mail['from']);
         self::assertSame('New ticket #' . $id . ': VPN drops', $mail['subject']);
         self::assertSame(['ticket-' . $id . '.txt'], $mail['attachments']);
 
@@ -85,13 +89,39 @@ final class MailFilesSchemaTest extends DemoTestCase
     }
 
     #[Test]
-    public function attemptTableIsDeclaredByAttributeAndInstalled(): void
+    public function theCaptureTransportHandsMailOnOutsideDebugAndTest(): void
     {
-        $descriptor = (new SchemaAttributeReader())->read(CommandAttemptTable::class);
+        $inner = new class implements TransportInterface {
+            public int $sent = 0;
 
-        self::assertSame(CommandAttemptTable::NAME, $descriptor['name']);
-        self::assertContains('status', array_column($descriptor['columns'], 'name'));
-        self::assertTrue($this->container->get(SchemaBuilderAdapterInterface::class)->tableExists(CommandAttemptTable::NAME));
+            public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+            {
+                ++$this->sent;
+
+                return null;
+            }
+
+            public function __toString(): string
+            {
+                return 'inner://';
+            }
+        };
+
+        (new Mailer(new CaptureMailTransport($inner, $this->dir . '/mail', false, 'prod')))
+            ->send((new Email())->from('a@middag.io')->to('b@middag.io')->subject('s')->text('t'));
+
+        self::assertSame(1, $inner->sent);
+        self::assertSame([], CaptureMailTransport::captured($this->dir . '/mail'));
+    }
+
+    #[Test]
+    public function theCredentialStoreIsDeclaredByAttributeAndInstalled(): void
+    {
+        $descriptor = (new SchemaAttributeReader())->read(UserTable::class);
+
+        self::assertSame('standalone_users', $descriptor['name']);
+        self::assertContains('password_hash', array_column($descriptor['columns'], 'name'));
+        self::assertTrue((new SqliteSchemaBuilderAdapter($this->service(ConnectionAdapterInterface::class)))->tableExists('standalone_users'));
     }
 
     #[Test]
@@ -99,17 +129,17 @@ final class MailFilesSchemaTest extends DemoTestCase
     {
         $dialect = new PrefixingSqlDialect(new StandardSqlDialect(), 'mdl_');
 
-        self::assertStringContainsString('mdl_demo_tickets', $dialect->table('demo_tickets'));
+        self::assertStringContainsString('mdl_helpdesk_tickets', $dialect->table('helpdesk_tickets'));
     }
 
     #[Test]
     public function seedReportsWhatItWroteAsASyncResult(): void
     {
-        $first = HelpdeskSeeder::seed($this->container->get(ConnectionAdapterInterface::class));
+        $first = HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
         self::assertTrue($first->isFullSuccess());
         self::assertSame(12, $first->successCount);
 
-        $again = HelpdeskSeeder::seed($this->container->get(ConnectionAdapterInterface::class));
+        $again = HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
         self::assertSame(0, $again->successCount, 'seeding is idempotent');
     }
 }

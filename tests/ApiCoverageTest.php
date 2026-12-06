@@ -10,10 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
 use FilesystemIterator;
-use Middag\Demo\Standalone\Tests\Coverage\ApiInventory;
+use Middag\Demo\Helpdesk\Tests\Coverage\ApiInventory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -138,7 +138,7 @@ final class ApiCoverageTest extends TestCase
     public function theInternalListMatchesTheInternalClassesTheDemoImports(): void
     {
         /** @var array{internal?: array<string, string>} $manifest */
-        $manifest = require $this->root() . '/coverage/manifest.php';
+        $manifest = require $this->root() . '/shells/standalone/coverage/manifest.php';
         $listed = array_keys($manifest['internal'] ?? []);
         sort($listed);
 
@@ -150,7 +150,7 @@ final class ApiCoverageTest extends TestCase
      */
     private function api(): array
     {
-        return self::$api ??= require $this->root() . '/coverage/api.php';
+        return self::$api ??= require $this->root() . '/shells/standalone/coverage/api.php';
     }
 
     /**
@@ -162,10 +162,10 @@ final class ApiCoverageTest extends TestCase
     private function importedInternalClasses(): array
     {
         $found = [];
-        foreach (['src', 'public', 'bin'] as $dir) {
+        foreach (['domain', 'shells/standalone'] as $dir) {
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->root() . '/' . $dir, FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
-                if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+                if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php' || preg_match('#/shells/standalone/(coverage|var)/#', $file->getPathname()) === 1) {
                     continue;
                 }
                 preg_match_all('/^use (Middag\\\(?:Framework|Ui)\\\[\w\\\]+);/m', (string) file_get_contents($file->getPathname()), $matches);

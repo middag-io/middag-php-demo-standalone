@@ -10,14 +10,14 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * bin/debug.php prints what the framework's Environment, Typing, DebugMode and
+ * shells/standalone/bin/debug.php prints what the framework's Environment, Typing, DebugMode and
  * Debug helpers report, outside any request.
  *
  * @internal
@@ -28,7 +28,7 @@ final class DebugToolsTest extends TestCase
     #[Test]
     public function debugScriptReportsEnvironmentTypingAndDebugMode(): void
     {
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../bin/debug.php') . ' 2>&1', $lines, $exitCode);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../shells/standalone/bin/debug.php') . ' 2>&1', $lines, $exitCode);
         $output = implode("\n", $lines);
 
         self::assertSame(0, $exitCode, $output);

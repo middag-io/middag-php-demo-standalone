@@ -10,21 +10,23 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\User;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Demo\Standalone\Webhook\TicketWebhookNotifier;
-use Middag\Framework\Http\HttpClientFactory;
-use Middag\Framework\Http\Retry\RetryPolicy;
-use Middag\Framework\Security\Contract\PasswordHasherInterface;
+use Middag\Demo\Helpdesk\Notification\TicketWebhookNotifier;
+use Middag\Demo\Helpdesk\Shell\Standalone\Entity\User;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Kernel\Bootstrap\EnvConfigResolver;
 use Middag\Framework\Security\Contract\SignatureVerifierInterface;
 use Middag\Framework\Security\Enum\SignatureEncoding;
 use Middag\Framework\Security\HmacSignatureVerifier;
-use Middag\Framework\Security\NativePasswordHasher;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 /**
  * Login through the framework password hasher, and the outbound webhook: signed
@@ -54,26 +56,39 @@ final class SecurityTest extends DemoTestCase
     }
 
     #[Test]
+    public function responsesCarryTheSecurityHeadersOfTheComposition(): void
+    {
+        $response = $this->handle('GET', '/help');
+
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        self::assertSame("frame-ancestors 'self'", $response->headers->get('Content-Security-Policy'));
+        self::assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
+    }
+
+    #[Test]
     public function seededUserVerifiesThroughThePasswordHasher(): void
     {
-        $hasher = $this->container->get(PasswordHasherInterface::class);
+        $hasher = $this->service(PasswordHasherInterface::class);
         self::assertInstanceOf(NativePasswordHasher::class, $hasher);
 
-        $user = User::findByEmail(User::DEMO_EMAIL);
+        $user = $this->service(UserRepository::class)->findByEmail(UserSeeder::SUPERVISOR_EMAIL);
         self::assertInstanceOf(User::class, $user);
-        self::assertTrue($user->verifyPassword(User::DEMO_PASSWORD, $hasher));
-        self::assertFalse($user->verifyPassword('wrong', $hasher));
-        self::assertFalse($hasher->needsRehash((string) $user->password_hash));
+        self::assertTrue($hasher->verify($user->passwordHash, UserSeeder::DEFAULT_PASSWORD));
+        self::assertFalse($hasher->verify($user->passwordHash, 'wrong'));
+        self::assertFalse($hasher->needsRehash($user->passwordHash));
     }
 
     #[Test]
     public function webhookIsSignedSentAndRetriedOnce(): void
     {
         $url = $this->startReceiver();
-        $verifier = $this->container->get(SignatureVerifierInterface::class);
+        $verifier = $this->service(SignatureVerifierInterface::class);
         self::assertInstanceOf(HmacSignatureVerifier::class, $verifier);
 
-        $notifier = new TicketWebhookNotifier(new HttpClientFactory(), new RetryPolicy(3, 10), $verifier, $url, 'shared-secret');
+        // The composition's client refuses private destinations, so the local
+        // receiver is reached through a plain client here.
+        $config = new EnvConfigResolver(['HELPDESK_WEBHOOK_URL' => $url, 'HELPDESK_WEBHOOK_SECRET' => 'shared-secret']);
+        $notifier = new TicketWebhookNotifier(HttpClient::create(), $verifier, $config, 10);
         $status = $notifier->notify('ticket.created', ['id' => 42]);
 
         self::assertSame(200, $status, 'the second attempt succeeds');

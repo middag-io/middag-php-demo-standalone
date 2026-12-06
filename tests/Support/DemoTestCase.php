@@ -10,102 +10,248 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests\Support;
+namespace Middag\Demo\Helpdesk\Tests\Support;
 
-use Middag\Demo\Standalone\Domain\User;
-use Middag\Demo\Standalone\Kernel\Bootstrap\DemoKernel;
-use Middag\Framework\Database\Contract\SchemaBuilderAdapterInterface;
-use Middag\Framework\Database\Schema\SchemaBuilder;
+use Closure;
+use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Schema\DemoMigrationRunner;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
-use Middag\Framework\Http\Middleware\MiddlewareDispatcher;
-use Middag\Framework\Http\Security\CsrfTokenManager;
-use Middag\Framework\Http\StandaloneKernel;
-use Middag\Framework\Kernel\Facade\AbstractFacade;
-use Middag\Framework\Security\Contract\PasswordHasherInterface;
+use Middag\Framework\Http\HttpKernelFactory;
+use Middag\Framework\Kernel\Container\TestServiceContainerPass;
+use Middag\Framework\Runtime\StandaloneApp;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 
 /**
- * Base for harness tests. Boots the REAL composition root (DemoKernel) against an
- * in-memory SQLite database — no mocks — installs the schema, and lets each test
- * exercise the actual framework + ui stack, failing loudly if either drifts.
- *
- * AbstractFacade::reset() runs first so the static HookFacade cache from a prior
- * test never leaks into the next (each test gets a fresh container + HookManager).
+ * Base for harness tests. Builds the REAL composition (shells/standalone/app.php,
+ * environment `test`) against an in-memory SQLite database — no mocks —,
+ * installs the schema, seeds the logins and signs in the agent (helpdesk:access only), so each
+ * test exercises the actual framework + ui stack.
  */
 abstract class DemoTestCase extends TestCase
 {
+    protected StandaloneApp $app;
+
     protected ContainerInterface $container;
+
+    /** @var array<string, string> cookies the previous responses set, sent back on the next request */
+    private array $cookies = [];
 
     protected function setUp(): void
     {
-        AbstractFacade::reset();
-        $_ENV['DB_DSN'] = 'sqlite::memory:';
+        $this->app = self::compose($this->extraModules());
+        $this->container = $this->app->container();
+        $this->cookies = [];
 
-        $this->container = DemoKernel::boot($this->projectRoot());
+        DemoMigrationRunner::forConnection($this->service(ConnectionAdapterInterface::class))->migrate();
+        $this->service(UserSeeder::class)->seed();
 
-        // Install the schema on the shared in-memory connection.
-        /** @var SchemaBuilder $builder */
-        $builder = $this->container->get(SchemaBuilder::class);
-
-        /** @var SchemaBuilderAdapterInterface $adapter */
-        $adapter = $this->container->get(SchemaBuilderAdapterInterface::class);
-        foreach ($builder->all() as $name => $descriptor) {
-            if (!$adapter->tableExists($name)) {
-                $adapter->createTable($descriptor);
-            }
+        if ($this->seedsHelpdesk()) {
+            HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
         }
 
-        // Seed the demo login user (Active Record shares the wired connection) and
-        // default to an authenticated session (via the framework authenticator) so
-        // guarded routes are reachable. AuthTest logs out / back in to exercise the
-        // gate, login verification, and logout.
-        User::seedDemoUsers($this->container->get(PasswordHasherInterface::class));
-        $this->container->get(AuthenticatorInterface::class)->login(1, [
-            'name' => 'Test User',
-            'email' => 'test@demo.local',
-            'capabilities' => [],
-        ]);
+        if ($this->signsIn()) {
+            $this->signIn(UserSeeder::AGENT_EMAIL);
+        }
     }
 
-    protected function projectRoot(): string
+    /**
+     * Build the test composition.
+     *
+     * @param list<class-string> $extraModules appended after the shell modules
+     */
+    public static function compose(array $extraModules = []): StandaloneApp
+    {
+        /** @var Closure(?string=, list<class-string>=): StandaloneApp $factory */
+        $factory = require self::projectRoot() . '/shells/standalone/app.php';
+
+        return $factory('test', $extraModules);
+    }
+
+    public static function projectRoot(): string
     {
         return \dirname(__DIR__, 2);
     }
 
     /**
-     * Run a request through the real PSR-15 kernel (via the http-foundation bridge).
+     * The test-only modules setUp() appends to the composition.
+     *
+     * @return list<class-string>
+     */
+    protected function extraModules(): array
+    {
+        return [];
+    }
+
+    /** Whether setUp() seeds the help-desk sample data. */
+    protected function seedsHelpdesk(): bool
+    {
+        return false;
+    }
+
+    /** Whether setUp() signs the agent in. */
+    protected function signsIn(): bool
+    {
+        return true;
+    }
+
+    /**
+     * A service of the compiled container, public or private: a private one
+     * is read through the framework's test locator, which the `test`
+     * environment adds and which lists only the services that survive removal.
+     *
+     * @template T of object
+     *
+     * @param class-string<T>|string $id
+     *
+     * @return ($id is class-string<T> ? T : mixed)
+     */
+    protected function service(string $id): mixed
+    {
+        if ($this->container->has($id)) {
+            return $this->container->get($id);
+        }
+
+        $locator = $this->container->get(TestServiceContainerPass::ID);
+        \assert($locator instanceof ContainerInterface);
+
+        return $locator->get($id);
+    }
+
+    protected function session(): SessionInterface
+    {
+        $session = $this->container->get(HttpKernelFactory::SESSION_ID);
+        \assert($session instanceof SessionInterface);
+
+        return $session;
+    }
+
+    /**
+     * Sign a seeded login in, as the login controller does.
+     */
+    protected function signIn(string $email): void
+    {
+        $user = $this->service(UserRepository::class)->findByEmail($email);
+        self::assertNotNull($user, $email . ' is seeded');
+
+        $this->service(AuthenticatorInterface::class)->login((int) $user->getId(), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'capabilities' => $user->capabilities,
+        ]);
+    }
+
+    protected function signOut(): void
+    {
+        $this->service(AuthenticatorInterface::class)->logout();
+    }
+
+    /**
+     * A valid CSRF token for the current session: the readable XSRF-TOKEN
+     * cookie a reading response sets, as a browser client echoes it.
+     */
+    protected function csrfToken(): string
+    {
+        // Read it fresh: a login or a logout clears the token storage.
+        $this->handle('GET', '/help');
+
+        return $this->cookies['XSRF-TOKEN'] ?? '';
+    }
+
+    /**
+     * Run a request through the composition's HTTP kernel, then terminate it.
+     * Unsafe methods carry a valid CSRF token unless `$csrf` is false.
      *
      * @param array<string, mixed> $params
      * @param array<string, mixed> $server
      * @param array<string, mixed> $files  uploaded files, keyed by field name
      */
-    protected function handle(string $method, string $path, array $params = [], array $server = [], array $files = []): Response
+    protected function handle(string $method, string $path, array $params = [], array $server = [], array $files = [], bool $csrf = true): Response
     {
-        // Echo a valid CSRF token for unsafe methods so VerifyCsrfMiddleware (M8)
-        // lets the write through — a real client mirrors the shared csrf_token prop.
-        if (in_array(strtoupper($method), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
-            $server['HTTP_X_CSRF_TOKEN'] = $this->container->get(CsrfTokenManager::class)->token();
+        if ($csrf && \in_array(strtoupper($method), ['POST', 'PUT', 'PATCH', 'DELETE'], true) && !isset($server['HTTP_X_CSRF_TOKEN'])) {
+            $server['HTTP_X_CSRF_TOKEN'] = $this->csrfToken();
         }
 
-        $request = Request::create($path, $method, $params, [], $files, $server);
+        $request = Request::create($path, $method, $params, $this->cookies, $files, $server);
+        $response = $this->app->handle($request);
+        $this->app->terminate($request, $response);
 
-        // Drive the full PSR-15 pipeline (StartSession → ShareFlash → VerifyCsrf →
-        // kernel), bridged by StandaloneKernel — which now accepts the dispatcher
-        // directly (G2 fixed upstream).
-        $kernel = new StandaloneKernel(
-            $this->container->get(MiddlewareDispatcher::class),
-        );
+        foreach ($response->headers->getCookies() as $cookie) {
+            $this->cookies[$cookie->getName()] = (string) $cookie->getValue();
+        }
 
-        return $kernel->handle($request, catch: false);
+        return $response;
+    }
+
+    /**
+     * Run a console command of the composition.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{int, string} the exit code and the output
+     */
+    protected function console(string $command, array $input = []): array
+    {
+        $console = $this->app->console();
+        $console->setAutoExit(false);
+
+        $output = new BufferedOutput();
+        $code = $console->run(new ArrayInput(['command' => $command] + $input), $output);
+
+        return [$code, $output->fetch()];
+    }
+
+    /**
+     * The messages waiting in a transport of the composition.
+     */
+    protected function queued(string $transport = 'async'): int
+    {
+        $receiver = $this->service('messenger.transport.' . $transport);
+        \assert($receiver instanceof MessageCountAwareInterface);
+
+        return $receiver->getMessageCount();
+    }
+
+    /**
+     * Drain a transport through the composition's own worker command
+     * (`messenger:consume`), as the standalone worker does.
+     *
+     * @return string the worker output
+     */
+    protected function drain(string $transport = 'async', int $limit = 10): string
+    {
+        [$code, $output] = $this->console('messenger:consume', ['receivers' => [$transport], '--limit' => (string) $limit, '--time-limit' => '1', '--sleep' => '0.05']);
+        self::assertSame(0, $code, $output);
+
+        return $output;
     }
 
     /** @return array<string, mixed> */
     protected function json(Response $response): array
     {
         return (array) json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The Inertia page of a first-visit HTML response.
+     *
+     * @return array<string, mixed>
+     */
+    protected function inertiaPage(Response $response): array
+    {
+        $html = (string) $response->getContent();
+        self::assertSame(1, preg_match('#<script data-page="middag-app" type="application/json">(.*?)</script>#s', $html, $match), 'The response carries the Inertia page.');
+
+        return (array) json_decode(str_replace('<\/', '</', $match[1]), true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -118,15 +264,14 @@ abstract class DemoTestCase extends TestCase
      */
     protected static function fieldNodes(array $schema): array
     {
-        // Rendered schemas hold value objects; walk their wire (JSON) form.
         /** @var array<int, mixed> $schema */
         $schema = json_decode(json_encode($schema, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
         $fields = [];
         foreach ($schema as $node) {
-            if (!is_array($node)) {
+            if (!\is_array($node)) {
                 continue;
             }
-            if (is_array($node['children'] ?? null)) {
+            if (\is_array($node['children'] ?? null)) {
                 $fields = [...$fields, ...self::fieldNodes($node['children'])];
             } elseif (($node['kind'] ?? null) === 'field') {
                 $fields[] = $node;

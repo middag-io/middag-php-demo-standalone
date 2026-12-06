@@ -10,18 +10,18 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Domain\Doctrine\Agent;
-use Middag\Demo\Standalone\Domain\Doctrine\AgentRepository;
-use Middag\Demo\Standalone\Http\CoverageController;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Entity\Agent;
+use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Http\CoverageController;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -50,18 +50,18 @@ final class CoverageManifestTest extends DemoTestCase
         parent::setUp();
 
         // Supervisor session so the gated /agents progress column is emitted.
-        $this->container->get(AuthenticatorInterface::class)->login(1, [
+        $this->service(AuthenticatorInterface::class)->login(1, [
             'name' => 'Test Supervisor',
             'email' => 'sup@demo.local',
-            'capabilities' => ['helpdesk:supervise'],
+            'capabilities' => ['helpdesk:access', 'helpdesk:supervise'],
         ]);
 
         // A ticket (for /tickets/{id}) and an agent (for /agents/{id}).
-        $envelope = $this->container->get(MessageBusInterface::class)
+        $envelope = $this->service(MessageBusInterface::class)
             ->dispatch(new CreateTicketCommand(subject: 'Coverage fixture', priority: 'high', customerId: 1));
         $this->ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
 
-        $repo = new AgentRepository($this->container->get(ConnectionAdapterInterface::class));
+        $repo = new AgentRepository($this->service(ConnectionAdapterInterface::class));
         $repo->save(new Agent(null, 'Coverage Agent', 'cov@test.local', 'supervisor', true, time()));
 
         $this->agentId = (int) $repo->latest()[0]->getId();

@@ -10,19 +10,23 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\User;
-use Middag\Demo\Standalone\Security\SuperviseCapability;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Demo\Helpdesk\Security\SuperviseCapability;
+use Middag\Demo\Helpdesk\Shell\Standalone\Entity\User;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
-use Middag\Framework\Security\Contract\PasswordHasherInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 /**
- * The seeded logins: the supervisor and a plain agent, each with its stored
- * capability set, and the login that puts that set on the session.
+ * The seeded standalone logins (supervisor, agent, plain), each with its
+ * stored capability keys, and the login that puts those keys on the session.
  *
  * @internal
  */
@@ -30,51 +34,52 @@ use PHPUnit\Framework\Attributes\Test;
 final class UserSeedTest extends DemoTestCase
 {
     #[Test]
-    public function seedCreatesTheSupervisorAndThePlainAgent(): void
+    public function seedCreatesTheSupervisorTheAgentAndThePlainLogin(): void
     {
-        $supervisor = User::findByEmail(User::DEMO_EMAIL);
-        $agent = User::findByEmail(User::AGENT_EMAIL);
-
-        self::assertInstanceOf(User::class, $supervisor);
-        self::assertInstanceOf(User::class, $agent);
-        self::assertSame([SuperviseCapability::KEY], $supervisor->capabilities());
-        self::assertSame([], $agent->capabilities());
+        self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $this->user(UserSeeder::SUPERVISOR_EMAIL)->capabilities);
+        self::assertSame([AccessCapability::KEY], $this->user(UserSeeder::AGENT_EMAIL)->capabilities);
+        self::assertSame([], $this->user(UserSeeder::PLAIN_EMAIL)->capabilities);
     }
 
     #[Test]
     public function seedIsIdempotentAndRestoresTheSeededCapabilities(): void
     {
-        $supervisor = User::findByEmail(User::DEMO_EMAIL);
-        self::assertInstanceOf(User::class, $supervisor);
-        $supervisor->capabilities = '';
-        $supervisor->save();
+        $users = $this->service(UserRepository::class);
+        $users->save($this->user(UserSeeder::SUPERVISOR_EMAIL)->withCapabilities([]));
 
-        User::seedDemoUsers($this->container->get(PasswordHasherInterface::class));
+        self::assertSame([], $this->service(UserSeeder::class)->seed(), 'no login is created twice');
+        self::assertCount(3, $users->findAll());
+        self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $this->user(UserSeeder::SUPERVISOR_EMAIL)->capabilities);
+    }
 
-        self::assertCount(2, User::query()->get());
-        self::assertSame([SuperviseCapability::KEY], User::findByEmail(User::DEMO_EMAIL)?->capabilities());
+    #[Test]
+    public function theStoredHashNeverLeavesTheRepositoryThroughSerialization(): void
+    {
+        $user = $this->user(UserSeeder::AGENT_EMAIL);
+
+        self::assertStringNotContainsString($user->passwordHash, (string) json_encode($user));
     }
 
     #[Test]
     public function loginPutsTheStoredCapabilitiesOnTheSession(): void
     {
-        $auth = $this->container->get(AuthenticatorInterface::class);
+        $auth = $this->service(AuthenticatorInterface::class);
 
         $auth->logout();
-        $this->handle('POST', '/login', ['email' => User::AGENT_EMAIL, 'password' => User::AGENT_PASSWORD]);
-        self::assertSame(User::AGENT_EMAIL, $auth->user()['attributes']['email'] ?? null);
-        self::assertSame([], $auth->user()['attributes']['capabilities'] ?? null);
+        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        self::assertSame(UserSeeder::AGENT_EMAIL, $auth->user()['attributes']['email'] ?? null);
+        self::assertSame([AccessCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
 
         $auth->logout();
-        $this->handle('POST', '/login', ['email' => User::DEMO_EMAIL, 'password' => User::DEMO_PASSWORD]);
-        self::assertSame([SuperviseCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
+        $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
     }
 
     #[Test]
     public function theSeededAgentIsDeniedTheSupervisorSurface(): void
     {
-        $this->container->get(AuthenticatorInterface::class)->logout();
-        $this->handle('POST', '/login', ['email' => User::AGENT_EMAIL, 'password' => User::AGENT_PASSWORD]);
+        $this->service(AuthenticatorInterface::class)->logout();
+        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
 
         $props = $this->json($this->handle('GET', '/agents', [], ['HTTP_X_INERTIA' => 'true']))['props'];
         $table = $props['contract']['layout']['regions']['content'][0]['data'] ?? [];
@@ -84,6 +89,40 @@ final class UserSeedTest extends DemoTestCase
         self::assertContains('name', array_column($table['columns'] ?? [], 'key'));
         self::assertNotContains('email', array_column($table['columns'] ?? [], 'key'));
         self::assertSame(403, $this->handle('GET', '/agents/1/panel', [], ['HTTP_ACCEPT' => 'application/json'])->getStatusCode());
-        self::assertSame(403, $this->handle('POST', '/agents/1/panel', ['name' => 'Nope', 'role' => 'agent'])->getStatusCode());
+        self::assertSame(403, $this->handle('POST', '/agents/1/panel', ['name' => 'Nope', 'role' => 'agent'], ['HTTP_ACCEPT' => 'application/json'])->getStatusCode());
+    }
+
+    #[Test]
+    public function thePlainLoginWithoutCapabilitiesIsDeniedTheHelpDesk(): void
+    {
+        $this->signOut();
+        $this->signIn(UserSeeder::PLAIN_EMAIL);
+
+        self::assertSame(403, $this->handle('GET', '/tickets', [], ['HTTP_ACCEPT' => 'application/json'])->getStatusCode());
+        self::assertSame(200, $this->handle('GET', '/help')->getStatusCode(), 'the public help page stays open');
+    }
+
+    #[Test]
+    public function userCreateRefusesAnUnknownCapabilityAndCreatesAValidLogin(): void
+    {
+        $tester = new CommandTester($this->app->console()->find('user:create'));
+
+        self::assertSame(1, $tester->execute(['email' => 'ops@middag.io', 'name' => 'Ops', '--capability' => ['helpdesk:root']]));
+        self::assertStringContainsString('Unknown capability key', $tester->getDisplay());
+
+        $tester->setInputs(['a-long-pass']);
+        self::assertSame(0, $tester->execute(['email' => 'Ops@middag.io', 'name' => 'Ops', '--capability' => [AccessCapability::KEY]]));
+
+        $user = $this->user('ops@middag.io');
+        self::assertSame([AccessCapability::KEY], $user->capabilities);
+        self::assertTrue($this->service(PasswordHasherInterface::class)->verify($user->passwordHash, 'a-long-pass'));
+    }
+
+    private function user(string $email): User
+    {
+        $user = $this->service(UserRepository::class)->findByEmail($email);
+        self::assertInstanceOf(User::class, $user);
+
+        return $user;
     }
 }

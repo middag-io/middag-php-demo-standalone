@@ -6,6 +6,7 @@
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
+                "helpdesk:access",
                 "helpdesk:supervise"
             ],
             "logoutUrl": "/logout"
@@ -66,7 +67,7 @@
         },
         "flash": [],
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "basic",
@@ -201,7 +202,7 @@
                                                         "props": {
                                                             "label": "Assignee",
                                                             "required": false,
-                                                            "required_when": {
+                                                            "requiredWhen": {
                                                                 "field": "priority",
                                                                 "operator": "in",
                                                                 "value": [

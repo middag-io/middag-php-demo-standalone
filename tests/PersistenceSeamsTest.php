@@ -10,19 +10,15 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Comment;
-use Middag\Demo\Standalone\Domain\Doctrine\CustomerRepository;
-use Middag\Demo\Standalone\Domain\Tag;
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Http\Dto\TicketDto;
-use Middag\Demo\Standalone\Schema\HelpdeskSeeder;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Demo\Helpdesk\Http\Dto\TicketDto;
+use Middag\Demo\Helpdesk\Persistence\Model\Comment;
+use Middag\Demo\Helpdesk\Persistence\Model\Tag;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Form\Schema\FieldSchemaReader;
-use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
-use Middag\Framework\Persistence\Entity\DefaultEntityType;
 use Middag\Framework\Persistence\Query\RelationRef;
 use Middag\Ui\Form\Contract\FieldInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -38,12 +34,6 @@ use PHPUnit\Framework\Attributes\Test;
 #[CoversNothing]
 final class PersistenceSeamsTest extends DemoTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        HelpdeskSeeder::seed($this->container->get(ConnectionAdapterInterface::class));
-    }
-
     #[Test]
     public function ticketRelationsReadCommentsOpeningCommentAndTags(): void
     {
@@ -57,7 +47,7 @@ final class PersistenceSeamsTest extends DemoTestCase
         self::assertInstanceOf(Comment::class, $opening);
         self::assertStringStartsWith('Opening this ticket.', (string) $opening->body);
 
-        $tags = array_map(static fn (Tag $tag): string => (string) $tag->name, $ticket->tagModels()->getResults());
+        $tags = array_map(static fn (Tag $tag): string => (string) $tag->name, $ticket->tagModels()->getResults()->all());
         sort($tags);
         self::assertSame(['auth', 'login'], $tags);
 
@@ -82,7 +72,7 @@ final class PersistenceSeamsTest extends DemoTestCase
     {
         $this->handle('PUT', '/tickets/1', ['subject' => 'Cannot log in after password reset', 'channel' => 'phone', 'priority' => 'urgent', 'customer_id' => 1, 'agent_id' => 1, 'tags' => 'auth, sso ']);
 
-        $tags = array_map(static fn (Tag $tag): string => (string) $tag->name, Ticket::findOrFail(1)->tagModels()->getResults());
+        $tags = array_map(static fn (Tag $tag): string => (string) $tag->name, Ticket::findOrFail(1)->tagModels()->getResults()->all());
         sort($tags);
         self::assertSame(['auth', 'sso'], $tags);
     }
@@ -99,10 +89,10 @@ final class PersistenceSeamsTest extends DemoTestCase
     #[Test]
     public function customersWithOpenTicketsComeFromARelationRefJoin(): void
     {
-        $ref = new RelationRef('demo_tickets', 'id', 'customer_id', 't', 'one-to-many');
+        $ref = new RelationRef('helpdesk_tickets', 'id', 'customer_id', 't', 'one-to-many');
         self::assertSame('t.customer_id = c.id', $ref->onExpression(null, 'c'));
 
-        $names = $this->container->get(CustomerRepository::class)->withOpenTickets();
+        $names = $this->service(CustomerRepository::class)->withOpenTickets();
         self::assertNotEmpty($names);
         self::assertSame($names, array_values(array_unique($names)), 'one row per customer');
 
@@ -113,15 +103,21 @@ final class PersistenceSeamsTest extends DemoTestCase
     #[Test]
     public function modelsDeclareTheirEntityTypes(): void
     {
-        $registry = $this->container->get(EntityTypeRegistryInterface::class);
+        // The parity page reads the entity-type registry the models fill.
+        $payload = $this->json($this->handle('GET', '/parity', [], ['HTTP_X_INERTIA' => 'true']));
+        $types = [];
+        foreach ($payload['props']['contract']['layout']['regions']['content'] ?? [] as $block) {
+            if ('entity_types' === ($block['key'] ?? null)) {
+                self::assertSame('dense_table', $block['type']);
+                $types = array_column($block['data']['rows'], null, 'key');
+            }
+        }
 
-        self::assertTrue($registry->has('ticket'));
-        $type = $registry->get('ticket');
-        self::assertInstanceOf(DefaultEntityType::class, $type);
-        self::assertSame(Ticket::class, $type->getEntityClass());
-        self::assertSame('Ticket', $type->getLabel());
-        self::assertTrue($registry->has('comment'));
-        self::assertTrue($registry->has('tag'));
+        self::assertArrayHasKey('ticket', $types);
+        self::assertSame(Ticket::class, $types['ticket']['class']);
+        self::assertSame('Ticket', $types['ticket']['label']);
+        self::assertArrayHasKey('comment', $types);
+        self::assertArrayHasKey('tag', $types);
     }
 
     #[Test]
@@ -133,5 +129,10 @@ final class PersistenceSeamsTest extends DemoTestCase
         $names = array_map(static fn (FieldInterface $field): string => (string) $field->toDefinition()->name, $fields);
         self::assertContains('subject', $names);
         self::assertContains('priority', $names);
+    }
+
+    protected function seedsHelpdesk(): bool
+    {
+        return true;
     }
 }

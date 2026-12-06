@@ -1,8 +1,8 @@
 import type { APIRequestContext } from '@playwright/test';
 
 /**
- * The CSRF token the PSR-15 pipeline hands out in the readable XSRF-TOKEN cookie
- * (VerifyCsrfMiddleware). A GET primes it; unsafe calls echo it back as a header.
+ * The CSRF token the framework hands out in the readable XSRF-TOKEN cookie
+ * (its CSRF listeners). A GET primes it; unsafe calls echo it back as a header.
  */
 export async function csrfToken(request: APIRequestContext): Promise<string> {
   await request.get('/help');

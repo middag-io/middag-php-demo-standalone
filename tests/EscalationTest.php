@@ -10,22 +10,26 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Command\CommandWorker;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
-use Middag\Framework\Bus\Transport\InMemoryTransport;
-use PDO;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommandHandler;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * Async SLA escalation: creating a high/urgent ticket fires `demo.ticket.created`,
  * whose TicketHooks listener ENQUEUES an EscalateSlaCommand (routed async, not
- * handled inline); the CommandWorker drain runs the handler, writing an internal
+ * handled inline); the Messenger worker drain runs the handler, writing an internal
  * escalation comment. low/normal tickets are left alone. Proves the
  * enqueue→route→transport→drain→handler round-trip in one process (the in-memory
  * transport's scope; cross-process outbox is out of scope this cycle).
@@ -38,8 +42,7 @@ final class EscalationTest extends DemoTestCase
     #[Test]
     public function urgentTicketEnqueuesSlaEscalationThenDrainWritesInternalComment(): void
     {
-        $transport = $this->container->get(InMemoryTransport::class);
-        self::assertCount(0, $transport->get());
+        self::assertSame(0, $this->queued());
 
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(
             subject: 'Production outage',
@@ -50,18 +53,17 @@ final class EscalationTest extends DemoTestCase
         self::assertGreaterThan(0, $ticketId);
 
         // Routed async by the SendersLocator — queued, not handled inline.
-        self::assertCount(1, $transport->get(), 'escalation queued, not handled inline');
+        self::assertSame(1, $this->queued(), 'escalation queued, not handled inline');
         self::assertSame(0, $this->escalationCount($ticketId), 'no escalation comment before drain');
 
-        self::assertSame(1, $this->container->get(CommandWorker::class)->drain());
+        $this->drain();
+        self::assertSame(0, $this->queued());
         self::assertSame(1, $this->escalationCount($ticketId), 'escalation comment written on drain');
     }
 
     #[Test]
     public function normalTicketDoesNotEscalate(): void
     {
-        $transport = $this->container->get(InMemoryTransport::class);
-
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(
             subject: 'Minor typo',
             priority: 'normal',
@@ -69,20 +71,73 @@ final class EscalationTest extends DemoTestCase
         ));
         $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
 
-        self::assertCount(0, $transport->get(), 'normal priority enqueues no escalation');
-        self::assertSame(0, $this->container->get(CommandWorker::class)->drain());
+        self::assertSame(0, $this->queued(), 'normal priority enqueues no escalation');
         self::assertSame(0, $this->escalationCount($ticketId));
+    }
+
+    #[Test]
+    public function twoSweepsEscalateABreachedTicketOnce(): void
+    {
+        $ticketId = $this->breachedTicket();
+
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+        $this->bus()->dispatch(new SweepSlaCommand());
+        $this->drain();
+
+        self::assertSame(1, $this->escalationCount($ticketId), 'the second sweep skips the escalated ticket');
+    }
+
+    #[Test]
+    public function aRetriedEscalationWritesOneComment(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $failures = 1;
+        $this->service(HookManagerInterface::class)->addAction('demo.ticket.escalated', static function () use (&$failures): void {
+            if ($failures-- > 0) {
+                throw new RuntimeException('listener down');
+            }
+        });
+        $handler = $this->service(EscalateSlaCommandHandler::class);
+        $command = new EscalateSlaCommand($ticketId, 'urgent');
+
+        try {
+            $handler($command);
+            self::fail('the first attempt fails in the hook');
+        } catch (RuntimeException) {
+        }
+        self::assertSame(0, $this->escalationCount($ticketId), 'a failed attempt leaves no comment');
+
+        self::assertGreaterThan(0, $handler($command));
+        self::assertSame(1, $this->escalationCount($ticketId), 'the retry writes one comment');
+    }
+
+    private function breachedTicket(): int
+    {
+        $ticket = new Ticket([
+            'subject' => 'Breached SLA',
+            'status' => 'open',
+            'priority' => 'urgent',
+            'channel' => 'web',
+            'customer_id' => 1,
+            'due_at' => time() - 3600,
+            'created_at' => time() - 7200,
+        ]);
+        $ticket->save();
+
+        return (int) $ticket->getKey();
     }
 
     private function bus(): MessageBusInterface
     {
-        return $this->container->get(MessageBusInterface::class);
+        return $this->service(MessageBusInterface::class);
     }
 
     private function escalationCount(int $ticketId): int
     {
-        return (int) $this->container->get(PDO::class)
-            ->query(sprintf("SELECT COUNT(*) FROM demo_comments WHERE ticket_id = %d AND author = 'SLA monitor'", $ticketId))
-            ->fetchColumn();
+        $row = $this->service(ConnectionAdapterInterface::class)
+            ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor'", [$ticketId]);
+
+        return (int) ($row['n'] ?? 0);
     }
 }

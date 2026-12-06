@@ -10,11 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Logging\CleanLogsHandler;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Shell\Standalone\Logging\CleanLogsHandler;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Logging\CleanLogsCommand;
 use Middag\Framework\Logging\LoggerFactory;
 use Middag\Framework\Logging\NullActorResolver;
@@ -23,6 +22,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -80,7 +80,7 @@ final class LoggingTest extends DemoTestCase
     #[Test]
     public function cleanLogsRunsThroughTheBus(): void
     {
-        $envelope = $this->container->get(MessageBusInterface::class)->dispatch(new CleanLogsCommand());
+        $envelope = $this->service(MessageBusInterface::class)->dispatch(new CleanLogsCommand());
 
         self::assertIsInt($envelope->last(HandledStamp::class)?->getResult());
     }

@@ -10,13 +10,13 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -70,7 +70,7 @@ final class DashboardContractTest extends DemoTestCase
 
     private function createTicket(string $subject, string $priority = 'normal'): int
     {
-        $envelope = $this->container->get(MessageBusInterface::class)
+        $envelope = $this->service(MessageBusInterface::class)
             ->dispatch(new CreateTicketCommand(subject: $subject, priority: $priority, customerId: 1));
 
         return (int) $envelope->last(HandledStamp::class)?->getResult();

@@ -6,6 +6,7 @@
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
+                "helpdesk:access",
                 "helpdesk:supervise"
             ],
             "logoutUrl": "/logout"
@@ -66,7 +67,7 @@
         },
         "flash": [],
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "basic",
@@ -216,7 +217,7 @@
                                                                 {
                                                                     "key": "ref",
                                                                     "label": "Reference",
-                                                                    "value": "f4c2559109d4"
+                                                                    "value": "47a453824ad1"
                                                                 },
                                                                 {
                                                                     "key": "subject",
@@ -261,7 +262,7 @@
                                                                 {
                                                                     "key": "created",
                                                                     "label": "Created",
-                                                                    "value": "2026-12-03 04:07"
+                                                                    "value": "2026-12-06 04:39"
                                                                 },
                                                                 {
                                                                     "key": "resolved",
@@ -298,7 +299,7 @@
                                                                     "action": "Opening this ticket. Refund processed for duplicate charge.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795367289
+                                                                    "timestamp": 1795628411
                                                                 },
                                                                 {
                                                                     "id": "22",
@@ -306,7 +307,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795370829
+                                                                    "timestamp": 1795631951
                                                                 },
                                                                 {
                                                                     "id": "19",
@@ -314,7 +315,7 @@
                                                                     "action": "Opening this ticket. Update billing address.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795457289
+                                                                    "timestamp": 1795718411
                                                                 },
                                                                 {
                                                                     "id": "20",
@@ -322,7 +323,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795460829
+                                                                    "timestamp": 1795721951
                                                                 },
                                                                 {
                                                                     "id": "17",
@@ -330,7 +331,7 @@
                                                                     "action": "Opening this ticket. How to invite a teammate.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795547289
+                                                                    "timestamp": 1795808411
                                                                 },
                                                                 {
                                                                     "id": "18",
@@ -338,7 +339,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795550829
+                                                                    "timestamp": 1795811951
                                                                 },
                                                                 {
                                                                     "id": "15",
@@ -346,7 +347,7 @@
                                                                     "action": "Opening this ticket. CSV upload encoding fixed.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795723689
+                                                                    "timestamp": 1795984811
                                                                 },
                                                                 {
                                                                     "id": "16",
@@ -354,7 +355,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795727229
+                                                                    "timestamp": 1795988351
                                                                 },
                                                                 {
                                                                     "id": "13",
@@ -362,7 +363,7 @@
                                                                     "action": "Opening this ticket. Typo on settings page.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795813689
+                                                                    "timestamp": 1796074811
                                                                 },
                                                                 {
                                                                     "id": "14",
@@ -370,7 +371,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795817229
+                                                                    "timestamp": 1796078351
                                                                 },
                                                                 {
                                                                     "id": "11",
@@ -378,7 +379,7 @@
                                                                     "action": "Opening this ticket. Clarify pricing tiers.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795903689
+                                                                    "timestamp": 1796164811
                                                                 },
                                                                 {
                                                                     "id": "12",
@@ -386,7 +387,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795907229
+                                                                    "timestamp": 1796168351
                                                                 },
                                                                 {
                                                                     "id": "9",
@@ -394,7 +395,7 @@
                                                                     "action": "Opening this ticket. Awaiting customer logs for sync issue.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1795993689
+                                                                    "timestamp": 1796254811
                                                                 },
                                                                 {
                                                                     "id": "10",
@@ -402,7 +403,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1795997229
+                                                                    "timestamp": 1796258351
                                                                 },
                                                                 {
                                                                     "id": "5",
@@ -410,7 +411,7 @@
                                                                     "action": "Opening this ticket. Feature request: dark mode.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1796087289
+                                                                    "timestamp": 1796348411
                                                                 },
                                                                 {
                                                                     "id": "6",
@@ -418,7 +419,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1796090829
+                                                                    "timestamp": 1796351951
                                                                 },
                                                                 {
                                                                     "id": "7",
@@ -426,7 +427,7 @@
                                                                     "action": "Opening this ticket. Production dashboard not loading.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1796170089
+                                                                    "timestamp": 1796431211
                                                                 },
                                                                 {
                                                                     "id": "8",
@@ -434,7 +435,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1796173629
+                                                                    "timestamp": 1796434751
                                                                 },
                                                                 {
                                                                     "id": "3",
@@ -442,7 +443,7 @@
                                                                     "action": "Opening this ticket. API returns 500 on bulk import.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1796177289
+                                                                    "timestamp": 1796438411
                                                                 },
                                                                 {
                                                                     "id": "4",
@@ -450,7 +451,7 @@
                                                                     "action": "🔒 Picked this up — investigating now.",
                                                                     "icon": "lock",
                                                                     "tone": "warning",
-                                                                    "timestamp": 1796180829
+                                                                    "timestamp": 1796441951
                                                                 },
                                                                 {
                                                                     "id": "2",
@@ -458,7 +459,7 @@
                                                                     "action": "Opening this ticket. Invoice PDF export is blank.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1796267289
+                                                                    "timestamp": 1796528411
                                                                 },
                                                                 {
                                                                     "id": "1",
@@ -466,7 +467,7 @@
                                                                     "action": "Opening this ticket. Cannot log in after password reset.",
                                                                     "icon": "message-circle",
                                                                     "tone": "info",
-                                                                    "timestamp": 1796270889
+                                                                    "timestamp": 1796532011
                                                                 }
                                                             ]
                                                         }
@@ -484,7 +485,7 @@
                                                 "type": "markdown_panel",
                                                 "key": "sla",
                                                 "data": {
-                                                    "content": "### Urgent SLA\n\n- **Priority tier:** urgent\n- **Response target:** 15 min\n- **Resolution target:** 240 min\n- **Due:** 2026-12-04 04:07\n- **Resolved:** not yet"
+                                                    "content": "### Urgent SLA\n\n- **Priority tier:** urgent\n- **Response target:** 15 min\n- **Resolution target:** 240 min\n- **Due:** 2026-12-07 04:39\n- **Resolved:** not yet"
                                                 }
                                             }
                                         ]

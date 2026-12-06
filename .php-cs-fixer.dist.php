@@ -17,9 +17,12 @@ EOF;
 
 $finder = Finder::create()
     ->in([
-        __DIR__ . '/src',
+        __DIR__ . '/domain',
+        __DIR__ . '/shells',
         __DIR__ . '/tests',
-    ]);
+    ])
+    ->exclude(['standalone/var', 'standalone/coverage', 'Architecture/Fixtures'])
+    ->append([__DIR__ . '/shells/standalone/bin/console', __DIR__ . '/shells/standalone/bin/debug.php']);
 
 $cacheDir = __DIR__ . '/.cache';
 if (!is_dir($cacheDir) && (!mkdir($cacheDir, 0755, true) && !is_dir($cacheDir))) {

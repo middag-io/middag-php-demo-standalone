@@ -3,7 +3,7 @@
 > A **durable** orientation guide for the agent: what this repo is, its boundaries,
 > and how to work in it. **Not a file index** (it rots on every move) — use Glob/Grep
 > to locate symbols. The codebase is the source of truth; live structure comes from
-> `src/`, not from here.
+> `domain/` and `shells/standalone/`, not from here.
 
 ## What this is (30s)
 
@@ -28,18 +28,33 @@ silently here. And never import a host API or the proprietary core: that boundar
 
 ## How it's wired
 
-- **Composition root:** `src/Kernel/Bootstrap/` — `DemoBootstrap` builds the container/routes,
-  `DemoServiceProvider` drives suffix auto-discovery, `DemoKernel::boot()` is the entry
-  point used by `public/index.php`, `bin/console`, and the tests.
+- **Layout (DEMO-001, DEMO-002):** the help-desk domain lives in `domain/`
+  (`Middag\Demo\Helpdesk\`), host-free: it imports only `middag-io/framework`,
+  `middag-io/ui`, Symfony components and PSR. The standalone shell lives in
+  `shells/standalone/` (`Middag\Demo\Helpdesk\Shell\Standalone\` → `src/`); its class
+  list is the closed table of DEMO-002, which `tests/Architecture/ShellClassesDeclaredTest`
+  reads. `tests/Architecture/DomainIsHostFreeTest` refuses Moodle, WordPress, their
+  adapters and the shell in `domain/`.
+- **Composition root:** `shells/standalone/app.php` holds the one
+  `StandaloneApp::create()` call of the framework with its options;
+  `public/index.php`, `bin/console` and the tests require it.
+  `shells/standalone/config/services.php` holds the explicit definitions. The domain
+  module (`domain/HelpdeskModule.php`) and the shell module
+  (`HelpdeskStandaloneModule`) are the closed module list; discovery runs once over
+  the shell's `src/` and the module directory.
 - **Two validation styles, kept side by side** (this is intentional, do not collapse):
-  the `rules()`-array `AbstractFormRequest` (`src/Http/Request/CreateTicketRequest.php`,
-  `POST /api/tickets`) **and** the typed-DTO `#[ValidatedDto]` path
-  (`src/Http/Dto/TicketDto.php`, `POST /api/tickets/dto`). They demonstrate the framework's
-  two equivalent request-validation approaches.
-- **Two persistence paradigms on one SQLite engine:** Active Record (the models at the root of `src/Domain/`)
-  and Data Mapper (`src/Domain/Doctrine/`); `/parity` shows them together.
-- **Tests** (`tests/`) boot the **real** `DemoKernel` against in-memory SQLite — no mocks.
-  `DemoTestCase` installs the schema, seeds the demo user, and authenticates by default.
+  the `rules()`-array `AbstractFormRequest` (`domain/Http/Request/CreateTicketRequest.php`,
+  `POST /api/tickets`) **and** the typed DTO bound by Symfony's `#[MapRequestPayload]`
+  (`domain/Http/Dto/TicketDto.php`, `POST /api/tickets/dto`).
+- **Two persistence paradigms on one SQLite engine:** Active Record (`domain/Persistence/Model/`,
+  on `HelpdeskModel`, which owns its Model slot) and Data Mapper (`domain/Entity/`,
+  `domain/Persistence/Mapper/`, `domain/Persistence/Repository/`); `/parity` shows them together.
+- **Messenger:** handlers declare `#[AsMessageHandler]`; `EscalateSlaCommand` goes to the
+  durable Doctrine transport `async` (`#[AsMessage]`), drained by `messenger:consume`;
+  the SLA sweep is a `#[RecurringCommand]`.
+- **Tests** (`tests/`) build the **real** composition (`environment: test`) against
+  in-memory SQLite — no mocks. `DemoTestCase` installs the schema, seeds the logins and
+  signs the agent in by default; the framework test locator (`test.service_container`) reads private services.
 
 ## Conventions
 
@@ -59,7 +74,8 @@ silently here. And never import a host API or the proprietary core: that boundar
   Detail: [`CONTRIBUTING.md`](CONTRIBUTING.md#versioning). Do not change the
   release-please `versioning` or the sibling ranges before the cut.
 - **PHP style:** `declare(strict_types=1)` in every file; PSR-12 + `@PhpCsFixer`; PSR-4
-  `Middag\Demo\Standalone\` → `src/`. The Apache-2.0 header is applied by PHP-CS-Fixer.
+  `Middag\Demo\Helpdesk\` → `domain/`, `Middag\Demo\Helpdesk\Shell\Standalone\` →
+  `shells/standalone/src/`. The Apache-2.0 header is applied by PHP-CS-Fixer.
 - **Gates (green before delivery):** `composer check` (PHP-CS-Fixer + Rector dry-run +
   PHPStan L6) **&&** `composer test`. Auto-fix: `composer fix` / `composer fix:all`.
 - **Docs language:** English (matches the rest of the OSS stack).
@@ -68,7 +84,7 @@ silently here. And never import a host API or the proprietary core: that boundar
 
 ```bash
 composer install        # also wires .githooks (commit-msg)
-composer install:db     # SQLite schema + seed   (login: demo@middag.io / middag)
+composer install:db     # SQLite schema + seed:demo   (login: demo@middag.io / middag)
 composer serve          # http://localhost:8080
 composer test           # PHPUnit
 composer check          # style + rector + phpstan L6

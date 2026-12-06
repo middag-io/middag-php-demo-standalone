@@ -10,13 +10,13 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Doctrine\Agent;
-use Middag\Demo\Standalone\Domain\Doctrine\AgentRepository;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Entity\Agent;
+use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -115,15 +115,15 @@ final class AgentPanelTest extends DemoTestCase
 
     private function agents(): AgentRepository
     {
-        return new AgentRepository($this->container->get(ConnectionAdapterInterface::class));
+        return new AgentRepository($this->service(ConnectionAdapterInterface::class));
     }
 
     private function loginAsSupervisor(): void
     {
-        $this->container->get(AuthenticatorInterface::class)->login(1, [
+        $this->service(AuthenticatorInterface::class)->login(1, [
             'name' => 'Test User',
             'email' => 'test@demo.local',
-            'capabilities' => ['helpdesk:supervise'],
+            'capabilities' => ['helpdesk:access', 'helpdesk:supervise'],
         ]);
     }
 }

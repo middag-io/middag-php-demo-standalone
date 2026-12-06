@@ -10,10 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Form\TicketForm;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Form\TicketForm;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Form\Renderer\RendererRegistry;
 use Middag\Ui\Block\Contract\LayoutElementInterface;
 use Middag\Ui\Block\Section;
@@ -86,7 +86,7 @@ final class FormTest extends DemoTestCase
         self::assertSame(['summary', 'routing', 'people'], array_map(static fn (Group $g): string => $g->id(), $groups));
 
         // The renderer serializes them as section and group nodes, labels included.
-        $props = $this->container->get(RendererRegistry::class)->get(RenderTarget::Props)->render($this->form())->props;
+        $props = $this->service(RendererRegistry::class)->get(RenderTarget::Props)->render($this->form())->props;
         // Rendered nodes are value objects; assert on their wire form.
         $sections = json_decode(json_encode($props['schema'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['section', 'section'], array_column($sections, 'kind'));
@@ -103,7 +103,7 @@ final class FormTest extends DemoTestCase
     {
         // Rendered through the @api seam: the RendererRegistry resolves the
         // FormRendererInterface bound for the Props target.
-        $output = $this->container->get(RendererRegistry::class)->get(RenderTarget::Props)->render($this->form());
+        $output = $this->service(RendererRegistry::class)->get(RenderTarget::Props)->render($this->form());
 
         self::assertSame(RenderTarget::Props, $output->target);
         $props = $output->props;
@@ -145,7 +145,7 @@ final class FormTest extends DemoTestCase
         // The conditional field carries a discrete FormCondition prop (IN operator).
         self::assertSame(
             ['field' => 'priority', 'operator' => 'in', 'value' => ['high', 'urgent']],
-            $fields['agent_id']['props']['required_when'],
+            $fields['agent_id']['props']['requiredWhen'],
         );
 
         // entity_picker surfaces its display field + async search URL for the lib.
@@ -160,6 +160,6 @@ final class FormTest extends DemoTestCase
 
     private function form(): TicketForm
     {
-        return $this->container->get(TicketForm::class);
+        return $this->service(TicketForm::class);
     }
 }

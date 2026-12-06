@@ -9,7 +9,7 @@ with no Moodle or WordPress host and no proprietary code: a PSR-15 web app rende
 Example application: not a library, no public API, do not require it as a dependency; see the [hub](https://docs.middag.dev/libraries/) for the supported libraries.
 
 **No `@api` surface.** The demo is an application, not a package: nothing in it is
-marked `@api`, and everything in `src/` is internal. Classes, routes and the database
+marked `@api`, and everything in `domain/` and `shells/` is internal. Classes, routes and the database
 schema can change in any release without notice; build on `middag-io/framework` and
 `middag-io/ui`, not on the demo.
 
@@ -75,18 +75,20 @@ lives in `e2e/` ([`e2e/README.md`](e2e/README.md)).
 | `GET /help` · `GET /login` | public pages |
 | `POST /login` · `POST /logout` | session auth |
 | `POST /api/tickets` | JSON `201`, validated by the `rules()`-array `CreateTicketRequest` |
-| `POST /api/tickets/dto` | JSON `201`, validated by the `#[ValidatedDto]` typed `TicketDto` |
+| `POST /api/tickets/dto` | JSON `201`, the typed `TicketDto` bound by `#[MapRequestPayload]` |
 | `GET /api/entities/customers` · `GET /api/entities/agents` | entity-picker sources |
 | `GET /ui/page` · `GET /ui/fragment` | a full `PageContract` and a partial `Fragment` as JSON |
 
 ### Console
 
 ```bash
-php bin/console install:db                          # schema, migrations and seed
-php bin/console migrate:discover                    # migration manifest
-php bin/console worker:consume --seed=3 --limit=10  # drain the async transport (also --time-limit, --memory-limit)
-php bin/console schedule:run                        # dispatch the #[Schedule] commands due this minute
-php bin/console logs:clean                          # log cleanup through the bus
+php shells/standalone/bin/console install:db                       # schema and migrations
+php shells/standalone/bin/console seed:demo                        # sample data and the standalone logins (dev/test)
+php shells/standalone/bin/console user:create ops@example.com Ops -c helpdesk:access   # one login, password prompted
+php shells/standalone/bin/console migrate:discover                 # the #[Table] descriptors
+php shells/standalone/bin/console messenger:consume async scheduler_default   # the worker and the scheduler
+php shells/standalone/bin/console messenger:failed:show            # the failure transport
+php shells/standalone/bin/console debug:scheduler                  # the recurring commands
 ```
 
 ### Environment
@@ -95,7 +97,7 @@ Read through one reader (`$_ENV`, then `$_SERVER`, then `getenv()`):
 
 | Variable | Effect |
 |---|---|
-| `DB_DSN` | PDO DSN; default `sqlite:var/demo.sqlite` |
+| `DATABASE_URL` | DBAL URL; default `pdo-sqlite:///<shell>/var/demo.sqlite` (`.env.test` sets `pdo-sqlite:///:memory:`) |
 | `APP_DEBUG` | `1` renders a debug stack trace on a server error |
 | `LOG_LEVEL` | minimum log level; default `debug` |
 | `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer |

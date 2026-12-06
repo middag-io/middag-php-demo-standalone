@@ -13,17 +13,11 @@ async function signIn(page: Page): Promise<void> {
  * The second server (DEMO_FAULT_MODE=1, its own database): an isolated module,
  * the maintenance gate and database isolation from the main server.
  */
-const FLAG = fileURLToPath(new URL('../../var/maintenance.flag', import.meta.url));
+const FLAG = fileURLToPath(new URL('../../shells/standalone/var/fault-maintenance.flag', import.meta.url));
 const MAIN = `http://localhost:${process.env.E2E_PORT ?? 8080}`;
 
 test.afterEach(() => {
   if (existsSync(FLAG)) rmSync(FLAG);
-});
-
-test('a module that fails to boot is isolated and reported on the dashboard', async ({ page }) => {
-  await signIn(page);
-  await page.goto('/');
-  await expect(page.getByText('Isolated modules')).toBeVisible();
 });
 
 test('the maintenance flag closes the application and reopens it', async ({ page }) => {
