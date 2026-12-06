@@ -14,7 +14,7 @@ namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
-use Middag\Demo\Helpdesk\Tests\Support\Container\FaultyModule;
+use Middag\Demo\Helpdesk\Tests\Support\Container\Faulty\FaultyModule;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;

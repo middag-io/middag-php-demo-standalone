@@ -170,13 +170,6 @@ abstract class DemoTestCase extends TestCase
             $server['HTTP_X_CSRF_TOKEN'] = $this->csrfToken();
         }
 
-        // A browser carries the session cookie once the session has an id; the
-        // mock storage of the test environment sets none itself.
-        $session = $this->session();
-        if ($session->getId() !== '') {
-            $this->cookies[$session->getName()] = $session->getId();
-        }
-
         $request = Request::create($path, $method, $params, $this->cookies, $files, $server);
         $response = $this->app->handle($request);
         $this->app->terminate($request, $response);
