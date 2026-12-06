@@ -254,6 +254,34 @@ final class LicensePerFolderTest extends TestCase
     }
 
     #[Test]
+    public function identifiersSurviveABomAnIndentAndAOneLineBlockComment(): void
+    {
+        $tag = LicenseRules::ID_TAG;
+
+        self::assertSame(['Apache-2.0'], LicenseRules::identifiers("\u{FEFF}// {$tag} Apache-2.0\n"));
+        self::assertSame(['Apache-2.0'], LicenseRules::identifiers("<?php\n\n    // {$tag} Apache-2.0\n"));
+        self::assertSame(['Apache-2.0'], LicenseRules::identifiers("\t# {$tag} Apache-2.0\n"));
+        self::assertSame(['GPL-2.0-or-later'], LicenseRules::identifiers("/* {$tag} GPL-2.0-or-later */\n"));
+        self::assertSame(['GPL-3.0-or-later'], LicenseRules::identifiers("<?php\n/** {$tag} GPL-3.0-or-later*/\r\n"));
+    }
+
+    #[Test]
+    public function headersSurviveABomAnIndentATabAndOneLineBlockComments(): void
+    {
+        $tag = LicenseRules::ID_TAG;
+        $copyright = LicenseRules::COPYRIGHT_TAG;
+
+        self::assertSame([], LicenseRules::headerViolations('domain/X.php', "\u{FEFF}<?php\n\n// {$tag} Apache-2.0\n// {$copyright} 2026 MIDDAG\n"), 'a byte order mark');
+        self::assertSame([], LicenseRules::headerViolations('domain/X.php', "<?php\n\n  // {$tag} Apache-2.0\n  // {$copyright} 2026 MIDDAG\n"), 'an indented marker');
+        self::assertSame([], LicenseRules::headerViolations('ui/src/x.ts', "// {$tag}\tApache-2.0\n//\t{$copyright}\t2026 MIDDAG\n"), 'a tab after the tag');
+        self::assertSame([], LicenseRules::headerViolations('shells/moodle/lib.php', "<?php\n\n/* {$tag} GPL-3.0-or-later */\n/* {$copyright} 2026 MIDDAG */\n"), 'one-line block comments, the closing marker cut from the id');
+        self::assertSame([], LicenseRules::headerViolations('domain/X.php', "<?php\n\n/** {$tag} Apache-2.0 */\n// {$copyright} 2026 MIDDAG\n"), 'a one-line docblock before a line comment');
+
+        $compound = LicenseRules::headerViolations('domain/X.php', "<?php\n\n/* {$tag} Apache-2.0 OR MIT */\n/* {$copyright} 2026 MIDDAG */\n");
+        self::assertStringContainsString('refused or compound identifier "Apache-2.0 OR MIT"', implode("\n", $compound), 'a compound expression is still refused');
+    }
+
+    #[Test]
     public function theBuildRefusesAnIdentifierWithNoText(): void
     {
         $root = \dirname(__DIR__, 2);

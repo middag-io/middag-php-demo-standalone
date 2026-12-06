@@ -64,6 +64,8 @@ SPDX-FileCopyrightText: 2026 MIDDAG
 
 The copyright line is repeated for each holder.
 
+The identifier is one SPDX id: a compound SPDX expression (`OR`, `AND` or `WITH`) is refused on purpose, because each folder grants one license and a choice or an exception would widen it.
+
 - **PHP.** In the first comment of the file, after `<?php` and before `declare(strict_types=1)`, as `//` lines. A Moodle file keeps the standard Moodle boilerplate comment (Moodle's code checker requires it) and the SPDX lines follow the boilerplate. The WordPress main file carries them inside its plugin header comment, which stays within the first 8 KB.
 - **TypeScript, TSX, JavaScript and shell scripts** (the covered extensions above): as `//` or `#` lines at the top, after the shebang when there is one.
 - **Covered files** are exactly those with the extensions `.php`, `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.sh`, or no extension and a `#!` first line, outside `vendor/`, `node_modules/`, `var/` and `ui/dist/`. Everything else is not covered (manifests, lock files, `*.yml`, `*.css`, `*.sql`, `*.twig`, `Makefile`, `Dockerfile`, `*.po`, `*.xml`, Markdown, images, generated files).
