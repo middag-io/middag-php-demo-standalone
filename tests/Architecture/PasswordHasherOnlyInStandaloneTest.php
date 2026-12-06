@@ -84,6 +84,16 @@ final class PasswordHasherOnlyInStandaloneTest extends TestCase
         yield 'password_hash column' => ['DeclaresAPasswordHashColumn', 'declares a password column'];
 
         yield 'user table' => ['HoldsTheUserTable', 'holds the string standalone_users'];
+
+        yield 'user table in upper case' => ['HoldsTheUserTableInUpperCase', 'holds the string standalone_users'];
+
+        yield 'passwd column' => ['DeclaresAPasswdColumn', 'declares a password column'];
+
+        yield 'callable string' => ['NamesAPasswordFunctionAsACallable', 'names the password function password_hash in a string'];
+
+        yield 'name built at runtime' => ['BuildsAPasswordFunctionName', 'names the password function password_ in a string'];
+
+        yield 'reflection target' => ['ReflectsOnAPasswordFunction', 'names the password function crypt in a string'];
     }
 
     #[Test]

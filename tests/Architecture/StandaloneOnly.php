@@ -51,8 +51,17 @@ final class StandaloneOnly
             }
         }
 
+        // A password function named in a string: a callable string, a
+        // reflection target or the start of a name built at runtime.
+        foreach ($facts->strings as $string) {
+            $lower = strtolower(trim($string, '\ '));
+            if (\in_array($lower, self::PASSWORD_FUNCTIONS, true) || str_starts_with($lower, 'sodium_crypto_pwhash') || str_starts_with($lower, 'password_')) {
+                $problems[] = 'names the password function ' . $lower . ' in a string';
+            }
+        }
+
         foreach ($facts->attributes as $attribute) {
-            if (PhpFacts::shortName($attribute['name']) === 'Column' && array_intersect($attribute['strings'], ['password', 'password_hash']) !== []) {
+            if (PhpFacts::shortName($attribute['name']) === 'Column' && array_intersect(array_map(strtolower(...), $attribute['strings']), ['password', 'password_hash', 'passwd']) !== []) {
                 $problems[] = 'declares a password column';
             }
         }
@@ -113,7 +122,7 @@ final class StandaloneOnly
     private static function userTable(PhpFacts $facts): array
     {
         foreach ($facts->strings as $string) {
-            if (str_contains($string, 'standalone_users')) {
+            if (str_contains(strtolower($string), 'standalone_users')) {
                 return ['holds the string standalone_users'];
             }
         }
