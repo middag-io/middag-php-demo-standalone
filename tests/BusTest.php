@@ -15,6 +15,8 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Schedule\RemindStaleTicketsCommand;
+use Middag\Demo\Helpdesk\Schedule\RemindStaleTicketsCommandHandler;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Bus\Attribute\RecurringCommand;
@@ -95,6 +97,33 @@ final class BusTest extends DemoTestCase
     }
 
     #[Test]
+    public function theSchedulerListsBothRecurringCommands(): void
+    {
+        $attributes = (new ReflectionClass(RemindStaleTicketsCommand::class))->getAttributes(RecurringCommand::class);
+        self::assertCount(1, $attributes);
+        self::assertSame('1 hour', $attributes[0]->newInstance()->every);
+
+        [$code, $output] = $this->console('debug:scheduler');
+        self::assertSame(0, $code, $output);
+        self::assertStringContainsString('*/5 * * * *', $output);
+        self::assertStringContainsString('every 1 hour', $output, 'the scheduler lists the hourly stale reminder');
+    }
+
+    #[Test]
+    public function theStaleReminderFindsOnlyLongPendingTickets(): void
+    {
+        $old = time() - RemindStaleTicketsCommandHandler::STALE_AFTER - 60;
+        $stale = $this->pendingTicket('Waiting on customer', $old);
+        $this->pendingTicket('Just parked', time());
+        $open = new Ticket(['subject' => 'Old but open', 'status' => 'open', 'priority' => 'normal', 'channel' => 'web', 'customer_id' => 1, 'created_at' => $old]);
+        $open->save();
+
+        $ids = $this->bus()->dispatch(new RemindStaleTicketsCommand())->last(HandledStamp::class)?->getResult();
+
+        self::assertSame([$stale], $ids);
+    }
+
+    #[Test]
     public function theSweepEscalatesOnlyOpenHighOrUrgentTicketsPastTheirDueTime(): void
     {
         $due = $this->ticket('Late urgent', 'urgent', time() - 60);
@@ -121,5 +150,13 @@ final class BusTest extends DemoTestCase
     private function bus(): MessageBusInterface
     {
         return $this->service(MessageBusInterface::class);
+    }
+
+    private function pendingTicket(string $subject, int $createdAt): int
+    {
+        $ticket = new Ticket(['subject' => $subject, 'status' => 'pending', 'priority' => 'normal', 'channel' => 'web', 'customer_id' => 1, 'created_at' => $createdAt]);
+        $ticket->save();
+
+        return (int) $ticket->getKey();
     }
 }
