@@ -1,0 +1,21 @@
+import type { E2ETarget } from './contract';
+import { standalone } from './standalone';
+
+export type { E2ETarget, Credentials, RecurringCommandName } from './contract';
+export { route } from './contract';
+
+/** The filled-in targets, by E2E_TARGET value. */
+const TARGETS: Readonly<Record<string, E2ETarget>> = { standalone };
+
+/** The target named by E2E_TARGET (default standalone); an unknown name throws. */
+export function resolveTarget(name: string = process.env.E2E_TARGET ?? 'standalone'): E2ETarget {
+  const target = TARGETS[name];
+  if (!target) {
+    throw new Error(`Unknown E2E_TARGET "${name}". Known targets: ${Object.keys(TARGETS).join(', ')}.`);
+  }
+
+  return target;
+}
+
+/** The target of this run. */
+export const target: E2ETarget = resolveTarget();

@@ -18,6 +18,9 @@ use Middag\Demo\Helpdesk\HelpdeskModule;
 use Middag\Demo\Helpdesk\Hook\TicketHooks;
 use Middag\Demo\Helpdesk\Http\TicketController;
 use Middag\Demo\Helpdesk\Notification\MailOnTicketCreated;
+use Middag\Demo\Helpdesk\Persistence\Model\Comment;
+use Middag\Demo\Helpdesk\Persistence\Model\Tag;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Schedule\RemindStaleTicketsCommand;
 use Middag\Demo\Helpdesk\Schedule\RemindStaleTicketsCommandHandler;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
@@ -27,6 +30,8 @@ use Middag\Framework\Bus\Schedule\RecurringCommandCatalog;
 use Middag\Framework\Bus\Schedule\RecurringCommandDeclaration;
 use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Kernel\Module\AbstractModule;
+use Middag\Framework\Persistence\Contract\EntityTypeInterface;
+use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -65,6 +70,41 @@ final class DomainDiscoveryTest extends TestCase
         self::assertContains(RemindStaleTicketsCommandHandler::class, $ids, 'a recurring command handler');
         self::assertContains(MailOnTicketCreated::class, $ids, 'a domain listener');
         self::assertContains(TicketHooks::class, $ids, 'a domain hook register');
+    }
+
+    #[Test]
+    public function nonServicesAreExcluded(): void
+    {
+        $container = DemoTestCase::compose()->container();
+        $nonServices = [
+            ...$this->classesUnder('Persistence/Model'),
+            ...$this->classesUnder('Entity'),
+            ...$this->classesUnder('Schema'),
+            ...$this->classesUnder('Seed'),
+        ];
+
+        // domain/Entity/ is left out by the discovery's default exclude glob;
+        // the other folders mark each concrete class with #[Exclude].
+        $unmarked = array_filter(
+            [...$this->classesUnder('Persistence/Model'), ...$this->classesUnder('Schema'), ...$this->classesUnder('Seed')],
+            static function (string $class): bool {
+                $reflection = new ReflectionClass($class);
+
+                return !$reflection->isAbstract() && !$reflection->isInterface() && !$reflection->isTrait() && !$reflection->isEnum()
+                    && $reflection->getAttributes(Exclude::class) === [];
+            },
+        );
+        self::assertSame([], array_values($unmarked), 'every model, schema and seed class carries #[Exclude]');
+
+        $registered = array_values(array_intersect($nonServices, $this->serviceIds($container)));
+        self::assertSame([], $registered, 'no model, entity, schema or seed class is a service');
+
+        $entityTypes = $container->get(TestServiceContainerPass::ID)->get(EntityTypeRegistryInterface::class);
+        self::assertInstanceOf(EntityTypeRegistryInterface::class, $entityTypes);
+        $types = array_map(static fn (EntityTypeInterface $type): string => $type->getEntityClass(), $entityTypes->all());
+        self::assertSame(Ticket::class, $types['ticket'] ?? null, 'an excluded model with #[EntityType] is still an entity type');
+        self::assertSame(Comment::class, $types['comment'] ?? null);
+        self::assertSame(Tag::class, $types['tag'] ?? null);
     }
 
     #[Test]

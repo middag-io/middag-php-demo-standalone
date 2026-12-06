@@ -1,6 +1,7 @@
 node_modules/
 test-results/
 playwright-report/
+playwright-report-core/
 blob-report/
 playwright/.cache/
 fixtures/.auth/

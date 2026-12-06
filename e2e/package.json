@@ -10,7 +10,9 @@
     "test:desktop": "playwright test --project=desktop --project=auth-flows",
     "test:mobile": "playwright test --project=mobile",
     "report": "playwright show-report",
-    "codegen": "playwright codegen http://localhost:8080"
+    "codegen": "playwright codegen http://localhost:8080",
+    "test:core": "playwright test core/",
+    "check:skips": "node scripts/check-skips.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

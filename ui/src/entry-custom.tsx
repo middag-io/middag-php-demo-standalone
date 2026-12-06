@@ -9,7 +9,7 @@
  */
 import { createRoot } from "react-dom/client";
 import { createInertiaApp } from "@inertiajs/react";
-import { I18nProvider, ProgressProvider } from "@middag-io/react";
+import { FlashProvider, I18nProvider, ProgressProvider } from "@middag-io/react";
 import "@middag-io/react/style.css";
 import "./theme.css";
 import { registerDefaults } from "./app/register";
@@ -28,7 +28,10 @@ createInertiaApp({
         <App {...props}>
           {({ Component, props: pageProps, key }) => (
             <I18nProvider>
-              <Component key={key} {...pageProps} />
+              {/* The server flash (a list per level) as toasts, on every visit. */}
+              <FlashProvider>
+                <Component key={key} {...pageProps} />
+              </FlashProvider>
             </I18nProvider>
           )}
         </App>

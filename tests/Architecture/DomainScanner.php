@@ -206,7 +206,7 @@ final class DomainScanner
                 }
             }
 
-            return ['[name] names ' . $name . ', a global class that is not internal to PHP'];
+            return ['[name] names ' . $name . ', a global name (class or constant) that is not internal to PHP'];
         }
 
         if (array_filter(self::ALLOWED, static fn (string $prefix): bool => str_starts_with($name, $prefix)) === []) {

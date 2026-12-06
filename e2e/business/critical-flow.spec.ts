@@ -33,8 +33,11 @@ test.describe('ticket lifecycle', () => {
     await subjectField.fill(subject);
     await page.getByRole('button', { name: /save|update|salvar|atualizar|apply/i }).first().click();
 
-    // The PUT redirects off the edit screen; the new subject is now shown.
+    // The PUT redirects off the edit screen to the queue, where other specs'
+    // tickets can push #3 off the first page; the Subject field of the detail
+    // shows the new value (the phone layout hides the page title).
     await expect(page).not.toHaveURL(/\/edit$/);
-    await expect(page.getByText(subject).first()).toBeVisible();
+    await page.goto('/tickets/3');
+    await expect(page.getByRole('definition').filter({ hasText: subject })).toBeVisible();
   });
 });

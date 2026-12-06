@@ -52,7 +52,10 @@ return static function (?string $environment = null, array $extraModules = []): 
         failureTransport: 'failed',
         databaseUrl: DemoEnv::get('DATABASE_URL', 'pdo-sqlite:///' . __DIR__ . '/var/demo.sqlite'),
         mailerDsn: (string) DemoEnv::get('MAILER_DSN', 'null://null'),
-        // The Vite dev server origin may call the JSON API.
+        // Proves the global CORS option: it adds the CORS headers to a simple
+        // cross-origin request and never answers a preflight, which only a
+        // route with #[Cors] does (FW-025). The Vite dev server runs on mock
+        // adapters and calls no API, so it needs neither.
         cors: new Cors(origins: ['http://localhost:5173'], methods: ['GET', 'POST'], headers: ['Content-Type', 'Accept', 'X-CSRF-Token'], maxAge: 600),
         rateLimit: $rateLimit > 0 ? new RateLimitPolicy($rateLimit) : null,
         securityHeaders: new SecurityHeaders(frameAncestors: ["'self'"], referrerPolicy: 'strict-origin-when-cross-origin', hstsMaxAge: 31536000),
