@@ -28,5 +28,8 @@ final class TicketTag extends HelpdeskModel
 
     protected array $fillable = ['ticket_id', 'tag_id'];
 
+    /** @var list<string> */
+    protected array $hidden = [];
+
     protected array $casts = ['id' => 'int', 'ticket_id' => 'int', 'tag_id' => 'int'];
 }

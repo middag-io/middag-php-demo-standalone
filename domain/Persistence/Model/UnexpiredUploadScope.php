@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * middag-io/demo-standalone — standalone proof harness for the MIDDAG OSS stack.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     Apache-2.0
+ */
+
+namespace Middag\Demo\Helpdesk\Persistence\Model;
+
+use Middag\Framework\Persistence\Model;
+use Middag\Framework\Persistence\ModelQuery;
+use Middag\Framework\Persistence\Query\QueryBuilder;
+use Middag\Framework\Persistence\Scope\Scope;
+use Middag\Framework\Shared\Enum\Operator;
+
+/**
+ * The global scope of Attachment: a pending upload older than its TTL is
+ * gone for every query, attached or not yet purged. Only the purge reads
+ * past it, with withoutGlobalScope().
+ */
+final class UnexpiredUploadScope implements Scope
+{
+    public function apply(ModelQuery $query, Model $model): void
+    {
+        $cutoff = time() - Attachment::PENDING_TTL;
+
+        $query->where(static fn (QueryBuilder $q): QueryBuilder => $q
+            ->where('status', Attachment::ATTACHED)
+            ->orWhere('created_at', Operator::Gte, $cutoff));
+    }
+}

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Persistence\Model;
 
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
+use Middag\Framework\Persistence\Scope\ScopedBy;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -31,6 +32,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @property int      $created_at unix timestamp
  */
 #[Exclude]
+#[ScopedBy(UnexpiredUploadScope::class)]
 final class Attachment extends HelpdeskModel
 {
     public const string PENDING = 'pending';
@@ -53,6 +55,14 @@ final class Attachment extends HelpdeskModel
 
     /** @var list<string> */
     protected array $fillable = ['ticket_id', 'user_id', 'token', 'name', 'type', 'size', 'status', 'created_at'];
+
+    /**
+     * The upload token is a bearer secret of the uploader: it never leaves
+     * the model through toArray() or jsonSerialize().
+     *
+     * @var list<string>
+     */
+    protected array $hidden = ['token', 'user_id'];
 
     /** @var array<string, string> */
     protected array $casts = ['id' => 'int', 'ticket_id' => 'int', 'user_id' => 'int', 'size' => 'int', 'created_at' => 'int'];
@@ -84,6 +94,7 @@ final class Attachment extends HelpdeskModel
     public static function purgeStale(FilesystemInterface $files, int $now): int
     {
         $stale = self::query()
+            ->withoutGlobalScope(UnexpiredUploadScope::class)
             ->where('status', self::PENDING)
             ->where('created_at', '<', $now - self::PENDING_TTL)
             ->get();

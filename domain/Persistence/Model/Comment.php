@@ -37,6 +37,14 @@ final class Comment extends HelpdeskModel
     /** @var list<string> */
     protected array $fillable = ['ticket_id', 'author', 'body', 'is_internal', 'created_at'];
 
+    /**
+     * Nothing of a comment is secret: the agent-only flag decides who sees
+     * it, not which columns serialize.
+     *
+     * @var list<string>
+     */
+    protected array $hidden = [];
+
     /** @var array<string, string> */
     protected array $casts = [
         'id' => 'int',

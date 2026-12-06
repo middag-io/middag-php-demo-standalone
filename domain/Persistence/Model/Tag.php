@@ -27,6 +27,9 @@ final class Tag extends HelpdeskModel
 
     protected array $fillable = ['name'];
 
+    /** @var list<string> */
+    protected array $hidden = [];
+
     protected array $casts = ['id' => 'int'];
 
     /**

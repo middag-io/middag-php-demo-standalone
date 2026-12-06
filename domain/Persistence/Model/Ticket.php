@@ -27,8 +27,6 @@ use Middag\Framework\Persistence\Relation\HasOne;
  *
  * @property null|int    $id
  * @property null|string $ref
- * @property null|string $ref
- * @property null|string $ref
  * @property string      $subject
  * @property null|string $body
  * @property string      $status        new|open|pending|resolved|closed
@@ -58,6 +56,14 @@ final class Ticket extends HelpdeskModel
         'agent_id', 'sla_policy_id', 'tags', 'satisfaction', 'due_at',
         'resolved_at', 'created_at',
     ];
+
+    /**
+     * The satisfaction score is the customer's private answer: it stays out
+     * of toArray() and jsonSerialize() (agents read it on the ticket page).
+     *
+     * @var list<string>
+     */
+    protected array $hidden = ['satisfaction'];
 
     /** @var array<string, string> */
     protected array $casts = [
@@ -93,5 +99,18 @@ final class Ticket extends HelpdeskModel
     public function tagModels(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'helpdesk_ticket_tags', 'ticket_id', 'tag_id');
+    }
+
+    /**
+     * Register the cancelable `saving` guard: a ticket whose status or
+     * priority is outside the closed lists is never written (save() returns
+     * false). The model slot binder calls it once the event dispatcher is set.
+     */
+    public static function guardLifecycle(): void
+    {
+        self::flushEventListeners();
+        // A new ticket without a status takes the column default (`new`).
+        self::saving(static fn (self $ticket): bool => \in_array($ticket->getAttribute('status') ?? 'new', self::STATUSES, true)
+            && \in_array($ticket->getAttribute('priority'), self::PRIORITIES, true));
     }
 }
