@@ -21,10 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * module list, followed by the target's own module; its directory is the
  * resource of the composition's one discovery.
  *
- * At boot it registers the domain's string hooks. The framework's hook
- * registers (`HookRegisterInterface::register()`) are static and cannot use an
- * injected `HookManagerInterface`, so the domain hooks are a service that the
- * module reads by id (tagged `middag.host_entry`).
+ * It lists the domain's hook registers in HOOKS; the framework runs them once
+ * per boot with the container's `HookManagerInterface`.
  */
 #[Exclude]
 final class HelpdeskModule extends AbstractModule
@@ -33,12 +31,5 @@ final class HelpdeskModule extends AbstractModule
 
     protected const VERSION = '0.5.0';
 
-    public function boot(): void
-    {
-        $hooks = $this->container?->get(TicketHooks::class);
-
-        if ($hooks instanceof TicketHooks) {
-            $hooks->register();
-        }
-    }
+    protected const HOOKS = [TicketHooks::class];
 }
