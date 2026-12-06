@@ -27,6 +27,7 @@ use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\SlaPolicyRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Demo\Helpdesk\Translation\HelpdeskMessages;
 use Middag\Framework\Form\Renderer\RendererRegistry;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
@@ -103,6 +104,7 @@ final class TicketController extends AbstractController
         private readonly CustomerRepository $customers,
         private readonly AgentRepository $agents,
         private readonly SlaPolicyRepository $slas,
+        private readonly HelpdeskMessages $messages,
     ) {}
 
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
@@ -396,7 +398,7 @@ final class TicketController extends AbstractController
     public function store(CreateTicketRequest $request): RedirectResponse
     {
         $this->dispatchCreate($request->validated());
-        $this->flash('success', 'Ticket created.');
+        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -436,7 +438,7 @@ final class TicketController extends AbstractController
         ]));
 
         $session->remove(self::WIZARD_SESSION);
-        $this->flash('success', 'Ticket created.');
+        $this->flash('success', $this->messages->text('ticket.created', 'Ticket created.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -521,7 +523,7 @@ final class TicketController extends AbstractController
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
         ));
 
-        $this->flash('success', 'Ticket updated.');
+        $this->flash('success', $this->messages->text('ticket.updated', 'Ticket updated.'));
 
         return $this->redirectToRoute('tickets.index', [], Response::HTTP_SEE_OTHER);
     }
@@ -543,12 +545,12 @@ final class TicketController extends AbstractController
         if (in_array('application/json', $this->request->getAcceptableContentTypes(), true)) {
             return new JsonResponse(new ActionResult(
                 success: true,
-                notifications: [new Notification(NotificationLevel::Success, 'Ticket closed.')],
+                notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket.closed', 'Ticket closed.'))],
                 redirect: '/tickets/' . $id,
             ));
         }
 
-        $this->flash('success', 'Ticket closed.');
+        $this->flash('success', $this->messages->text('ticket.closed', 'Ticket closed.'));
 
         return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
     }

@@ -16,14 +16,20 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoComponentContext;
 use Middag\Demo\Helpdesk\Shell\Standalone\Logging\CleanLogsHandler;
 use Middag\Demo\Helpdesk\Shell\Standalone\Mail\CaptureMailTransport;
 use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
+use Middag\Demo\Helpdesk\Translation\HelpdeskMessages;
 use Middag\Framework\Form\EntitySourceRegistry;
 use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
+use Middag\Framework\Translation\CatalogueTranslationProbe;
+use Middag\Framework\Translation\StandaloneTranslator;
+use Middag\Framework\Translation\TranslationProbeInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
+use Symfony\Component\Translation\Translator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -40,6 +46,15 @@ return static function (ContainerConfigurator $container): void {
 
     // The standalone component, its asset version and base path.
     $services->set(HostComponentContextInterface::class, DemoComponentContext::class);
+
+    // The framework translator (validator messages) plus the help-desk
+    // catalogue in the `helpdesk` domain, and the has() probe over it.
+    $services->set(Translator::class)
+        ->factory([StandaloneTranslator::class, 'create'])
+        ->call('addResource', ['xlf', \dirname(__DIR__, 3) . '/domain/translations/helpdesk.en.xlf', StandaloneTranslator::DEFAULT_LOCALE, HelpdeskMessages::DOMAIN]);
+    $services->alias(TranslatorInterface::class, Translator::class);
+    $services->set(TranslationProbeInterface::class, CatalogueTranslationProbe::class)
+        ->args([service(Translator::class)]);
 
     // The maintenance state is a flag file under var/ (the fault-mode E2E toggles it).
     $services->set(MaintenanceGateInterface::class, FlagFileMaintenanceGate::class)

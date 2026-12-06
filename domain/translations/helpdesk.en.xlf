@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+    <file source-language="en" target-language="en" datatype="plaintext" original="helpdesk">
+        <body>
+            <trans-unit id="ticket.created">
+                <source>ticket.created</source>
+                <target>Ticket created.</target>
+            </trans-unit>
+            <trans-unit id="ticket.updated">
+                <source>ticket.updated</source>
+                <target>Ticket updated.</target>
+            </trans-unit>
+            <trans-unit id="ticket.closed">
+                <source>ticket.closed</source>
+                <target>Ticket closed.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -23,6 +23,8 @@ use Middag\Ui\Block\Section;
 use Middag\Ui\Form\Contract\FieldInterface;
 use Middag\Ui\Form\Group;
 use Middag\Ui\Shared\Enum\ConditionOperator;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Help-desk ticket form — exercises the framework form pipeline across the
@@ -45,8 +47,14 @@ final class TicketForm extends AbstractForm
 
     public const string SECTION_SCHEDULE = 'schedule';
 
-    public function __construct(FormValidatorInterface $validator, private readonly SlaPolicyRepository $sla)
-    {
+    /** The cache key of the SLA options; the policies are seeded reference data. */
+    public const string SLA_OPTIONS_CACHE_KEY = 'helpdesk.sla_options';
+
+    public function __construct(
+        FormValidatorInterface $validator,
+        private readonly SlaPolicyRepository $sla,
+        private readonly CacheInterface $cache,
+    ) {
         parent::__construct($validator);
     }
 
@@ -101,13 +109,18 @@ final class TicketForm extends AbstractForm
         // field is optional, so the lib renders a "Select…" placeholder for the
         // unselected/none state, and the backend already maps an empty
         // sla_policy_id to null (see TicketController::wizardConfirm/update).
-        $options = [];
-        foreach ($this->sla->latest() as $policy) {
-            /** @var SlaPolicy $policy */
-            $data = $policy->toArray();
-            $options[(int) ($data['id'] ?? 0)] = sprintf('%s (%s)', (string) ($data['name'] ?? ''), (string) ($data['priority'] ?? ''));
-        }
+        // Every ticket form render needs the options; the policies change only
+        // with a reseed, so the Contracts cache keeps them for five minutes.
+        return $this->cache->get(self::SLA_OPTIONS_CACHE_KEY, function (ItemInterface $item): array {
+            $item->expiresAfter(300);
+            $options = [];
+            foreach ($this->sla->latest() as $policy) {
+                /** @var SlaPolicy $policy */
+                $data = $policy->toArray();
+                $options[(int) ($data['id'] ?? 0)] = sprintf('%s (%s)', (string) ($data['name'] ?? ''), (string) ($data['priority'] ?? ''));
+            }
 
-        return $options;
+            return $options;
+        });
     }
 }
