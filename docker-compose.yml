@@ -28,6 +28,9 @@ services:
       context: .
     image: middag-demo-standalone:dev
     command: worker
+    # The worker exits on its time and memory limits (see docker/entrypoint.sh);
+    # the restart policy starts a fresh one.
+    restart: unless-stopped
     environment:
       APP_ENV: dev
       APP_DEBUG: "1"

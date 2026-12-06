@@ -43,7 +43,9 @@ case "$1" in
         ;;
     worker)
         wait_db
-        exec php shells/standalone/bin/console messenger:consume async scheduler_default
+        # Bounded run: exit after an hour or at 128 MB, and let the restart
+        # policy start a fresh process (no leaked memory or stale state).
+        exec php shells/standalone/bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M
         ;;
     *)
         exec "$@"
