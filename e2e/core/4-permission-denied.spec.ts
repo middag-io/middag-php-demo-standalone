@@ -11,10 +11,17 @@ test('core 4: permission denied, the agent sees no supervisor surface and a dire
 
   const read = await page.request.get(route(target, '/agents/1/panel'), { headers: { Accept: 'application/json' } });
   expect(read.status()).toBe(403);
+  expect((await read.json()).error).toBe('forbidden');
 
   const save = await page.request.post(route(target, '/agents/1/panel'), {
     headers: { Accept: 'application/json', ...(await target.writeHeaders(page.request)) },
     form: { name: 'Denied rename', role: 'agent', active: '1' },
   });
   expect(save.status()).toBe(403);
+  expect((await save.json()).error).toBe('forbidden');
+
+  // The record is unchanged: the agent detail still shows the seeded name.
+  await page.goto(route(target, '/agents/1'));
+  await expect(page.getByText('Ana Souza').first()).toBeVisible();
+  await expect(page.getByText('Denied rename')).toHaveCount(0);
 });

@@ -25,9 +25,41 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The framework security guarantees (the numbered guarantees and the guarantee
- * index of the framework's API-STABILITY.md, "Security defaults") that the demo
- * exercises, one named test each, through the demo's own composition.
+ * The framework security guarantees that the demo exercises through its own
+ * composition, by their titles in the guarantee index of the framework's
+ * API-STABILITY.md ("Security defaults"):
+ *
+ * - "A route without #[Auth] requires login when an authenticator is bound":
+ *   aRouteWithoutAuthRequiresLogin.
+ * - "A declaration whose port is missing fails the boot": the passing side
+ *   only, everyDeclaredPortIsBoundAndARefusedCapabilityIs403 (every port is
+ *   bound, so the demo boots and a refusal is a 403).
+ * - "An unsafe request with a session needs a valid CSRF token":
+ *   anUnsafeRequestWithoutAValidCsrfTokenIs403.
+ * - "The session cookie is HttpOnly, SameSite=Lax and Secure over HTTPS" and
+ *   "The XSRF-TOKEN cookie is Secure on a secure request": cookiesCarryTheirFlags.
+ * - "Login regenerates the session id and the CSRF tokens" and "Logout
+ *   invalidates the session": loginRotatesTheSessionAndTheTokenAndLogoutInvalidatesIt.
+ * - "A response that used the session is Cache-Control private":
+ *   aResponseThatUsedTheSessionIsPrivate.
+ * - "A server error shows no detail outside debug":
+ *   aServerErrorShowsNoDetailOutsideDebug.
+ * - "Undeclared input fields never reach the validated data":
+ *   anUndeclaredFieldNeverReachesTheTicket.
+ *
+ * Not exercised here, because the demo cannot reach them without breaking its
+ * own composition or has no surface for them: the failing side of "A
+ * declaration whose port is missing fails the boot"; "Access is decided before
+ * the middleware, the resolver and the action" (an ordering inside the kernel);
+ * the escaping guarantees ("The Inertia page object is escaped in the HTML
+ * document", "The error page escapes the message"); the SQL guarantees ("SQL
+ * values are bound, never interpolated", "SQL identifiers outside the grammar
+ * are refused"); "The queue never unserializes a payload"; the logging
+ * guarantees ("Logged errors are redacted and carry no argument values", "The
+ * redacting logger redacts the context"); "A path outside the filesystem root
+ * is refused"; "The HTTP client refuses private destinations"; and "A replayed
+ * HMAC signature under a fresh timestamp fails" (the demo makes no outbound
+ * call and verifies no signature). The framework suite covers each of them.
  *
  * @internal
  */
@@ -38,7 +70,7 @@ final class SecurityGuaranteesTest extends DemoTestCase
 
     private const array TICKET = ['subject' => 'Guarantee probe', 'priority' => 'normal', 'channel' => 'web', 'customer_id' => 1];
 
-    /** Guarantee #1: with an authenticator bound, a route without #[Auth] requires login. */
+    /** "A route without #[Auth] requires login when an authenticator is bound". */
     #[Test]
     public function aRouteWithoutAuthRequiresLogin(): void
     {
@@ -52,7 +84,8 @@ final class SecurityGuaranteesTest extends DemoTestCase
     }
 
     /**
-     * Guarantee #2, the side the demo exercises: every declaration has its port,
+     * "A declaration whose port is missing fails the boot", the side the demo
+     * exercises: every declaration has its port,
      * so the composition boots and a capability refusal is a 403. The failing
      * side (a missing port fails the boot) is not exercised by the demo.
      */
@@ -68,7 +101,7 @@ final class SecurityGuaranteesTest extends DemoTestCase
         self::assertSame('forbidden', $this->json($response)['error']);
     }
 
-    /** Guarantee #3: an unsafe request that carries a session needs a valid CSRF token, and a refusal is 403, never 419. */
+    /** "An unsafe request with a session needs a valid CSRF token": a refusal is 403, never 419, and nothing is written. */
     #[Test]
     public function anUnsafeRequestWithoutAValidCsrfTokenIs403(): void
     {
@@ -80,9 +113,11 @@ final class SecurityGuaranteesTest extends DemoTestCase
             self::assertSame(403, $response->getStatusCode());
             self::assertSame('csrf_token_mismatch', $this->json($response)['error']);
         }
+
+        self::assertSame(0, Ticket::query()->where('subject', self::TICKET['subject'])->count(), 'no refused request created a ticket');
     }
 
-    /** Guarantee index, "A server error shows no detail outside debug". */
+    /** "A server error shows no detail outside debug". */
     #[Test]
     public function aServerErrorShowsNoDetailOutsideDebug(): void
     {
@@ -102,7 +137,7 @@ final class SecurityGuaranteesTest extends DemoTestCase
         self::assertStringNotContainsString('RuntimeException', $body);
     }
 
-    /** Guarantee index, "Undeclared input fields never reach the validated data". */
+    /** "Undeclared input fields never reach the validated data". */
     #[Test]
     public function anUndeclaredFieldNeverReachesTheTicket(): void
     {
@@ -115,7 +150,7 @@ final class SecurityGuaranteesTest extends DemoTestCase
         self::assertNull($ticket->escalated_at);
     }
 
-    /** Guarantee #8: the session and XSRF-TOKEN cookies carry their flags. */
+    /** "The session cookie is HttpOnly, SameSite=Lax and Secure over HTTPS" and "The XSRF-TOKEN cookie is Secure on a secure request". */
     #[Test]
     public function cookiesCarryTheirFlags(): void
     {
@@ -136,7 +171,7 @@ final class SecurityGuaranteesTest extends DemoTestCase
         self::assertTrue($secure->isSecure());
     }
 
-    /** Guarantee #9: login rotates the session id and the CSRF token; logout invalidates the session. */
+    /** "Login regenerates the session id and the CSRF tokens" and "Logout invalidates the session". */
     #[Test]
     public function loginRotatesTheSessionAndTheTokenAndLogoutInvalidatesIt(): void
     {
@@ -149,13 +184,27 @@ final class SecurityGuaranteesTest extends DemoTestCase
         self::assertNotSame($sessionBefore, $this->session()->getId());
         $stale = $this->handle('POST', '/api/tickets', self::TICKET, self::JSON + ['HTTP_X_CSRF_TOKEN' => $tokenBefore], [], false);
         self::assertSame(403, $stale->getStatusCode(), 'the token from before the login is refused');
+        self::assertSame('csrf_token_mismatch', $this->json($stale)['error']);
+        self::assertSame(0, Ticket::query()->where('subject', self::TICKET['subject'])->count(), 'the refused request created no ticket');
         self::assertSame(201, $this->handle('POST', '/api/tickets', self::TICKET, self::JSON)->getStatusCode());
 
         $sessionIn = $this->session()->getId();
         $this->handle('POST', '/logout');
 
         self::assertNotSame($sessionIn, $this->session()->getId());
-        self::assertSame(401, $this->handle('GET', '/tickets', [], self::JSON)->getStatusCode());
+        $after = $this->handle('GET', '/tickets', [], self::JSON);
+        self::assertSame(401, $after->getStatusCode());
+        self::assertSame('unauthorized', $this->json($after)['error']);
+    }
+
+    /** "A response that used the session is Cache-Control private". */
+    #[Test]
+    public function aResponseThatUsedTheSessionIsPrivate(): void
+    {
+        $cacheControl = (string) $this->handle('GET', '/tickets', [], self::JSON)->headers->get('Cache-Control');
+
+        self::assertStringContainsString('private', $cacheControl);
+        self::assertStringNotContainsString('public', $cacheControl);
     }
 
     protected function extraModules(): array

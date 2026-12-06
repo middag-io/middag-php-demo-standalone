@@ -60,7 +60,7 @@ final class HttpSemanticsTest extends DemoTestCase
     {
         // No demo action carries #[Cors] (DEMO-002 forbids it in domain/), so a
         // preflight is matched like any other method: 405 with Allow, never a 204.
-        $preflight = $this->handle('OPTIONS', '/api/entities/customers', [], [
+        $preflight = $this->handle('OPTIONS', '/api/entities/customers', [], self::JSON + [
             'HTTP_ORIGIN' => 'http://localhost:5173',
             'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
         ]);
@@ -68,10 +68,12 @@ final class HttpSemanticsTest extends DemoTestCase
         self::assertSame(405, $preflight->getStatusCode());
         self::assertSame('GET', $preflight->headers->get('Allow'));
         self::assertNull($preflight->headers->get('Access-Control-Allow-Methods'));
+        self::assertSame('method_not_allowed', $this->json($preflight)['error']);
 
-        $plain = $this->handle('OPTIONS', '/help');
+        $plain = $this->handle('OPTIONS', '/help', [], self::JSON);
         self::assertSame(405, $plain->getStatusCode());
         self::assertSame('GET', $plain->headers->get('Allow'));
+        self::assertSame('method_not_allowed', $this->json($plain)['error']);
     }
 
     #[Test]
@@ -104,7 +106,10 @@ final class HttpSemanticsTest extends DemoTestCase
     #[Test]
     public function anUntrustedHostIs400(): void
     {
-        self::assertSame(400, $this->handle('GET', '/help', [], ['HTTP_HOST' => 'bad host!'])->getStatusCode());
+        $response = $this->handle('GET', '/help', [], self::JSON + ['HTTP_HOST' => 'bad host!']);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame(['success' => false, 'error' => 'http_error', 'message' => 'Bad Request'], $this->json($response));
     }
 
     #[Test]
