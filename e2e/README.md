@@ -5,6 +5,53 @@ the built React bundle, driven in a browser. Playwright seeds a fresh SQLite
 database, boots `composer serve`, and exercises auth, navigation, and the core
 ticket business flows on **desktop and mobile** viewports.
 
+## Targets
+
+The same app runs on three targets (DEMO-001), and the suite runs against one
+of them per run, picked by `E2E_TARGET` (default `standalone`). An unknown name
+fails before any test runs. Only `standalone` is filled in today.
+
+```bash
+E2E_TARGET=standalone npx playwright test core/   # the core suite
+E2E_TARGET=standalone npx playwright test         # core + extended
+```
+
+### The target contract
+
+`targets/contract.ts` declares what a spec may ask of a host (DEMO-004);
+`targets/<target>.ts` fills it in:
+
+| Member | Standalone |
+|---|---|
+| `baseURL`, `routePrefix` | `http://localhost:$E2E_PORT` (default 8080), no prefix |
+| `loginPath`, `login()` | `/login`, the shell's own form |
+| `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` |
+| `superviseCapability` | `helpdesk:supervise` |
+| `writeHeaders()` | `X-CSRF-Token` from the `XSRF-TOKEN` cookie |
+| `drainQueue()` | `bin/console messenger:consume async --time-limit=3` |
+| `runScheduledTask()` | `targets/standalone/run-recurring.php <command class>`: dispatches the `#[RecurringCommand]` now, since the scheduler transport fires on the clock (test-only, never in an artifact) |
+| `scheduledDeclarations()` | the classes `bin/console debug:scheduler` lists |
+| `webServers` | the main server and the fault-mode server, each on a fresh seeded SQLite database |
+
+Specs build URLs with `route(target, path)` and never name a host.
+
+### The core suite
+
+`core/` holds one test per scenario, the same on every target: open a ticket,
+comment, close through a danger Confirmation, permission denied, CSRF (403
+`csrf_token_mismatch`), queue processed, scheduled task, flash list, and
+validation (422 `validation_failed` plus the Inertia field error). It signs in
+per test and runs serially, because the triggers drain shared host state.
+
+### The differences catalog
+
+`targets/differences.ts` lists every way a target, or a viewport, departs
+from the others in something a spec can see: id, targets, scenario, reason. A
+`test.skip`, `test.fixme` or `.skip(` must cite an id of the catalog on the same
+line; `npm run check:skips` (`scripts/check-skips.mjs`, run in CI) fails
+otherwise. The rest of the folders are the extended suite: they run on
+standalone and, on a host, wherever the catalog does not exclude them.
+
 ## Layout
 
 ```
@@ -17,6 +64,9 @@ e2e/
 ├── business/
 │   ├── agents.spec.ts     # CrudBuilder agents index: cells, sort, row link, side-panel edit
 │   └── critical-flow.spec.ts # required-field validation (i18n contract) + edit a ticket
+├── core/                  # the core suite: one spec per scenario, every target
+├── targets/               # the target contract, standalone.ts, differences.ts
+├── scripts/check-skips.mjs # every skip cites a catalog id (CI)
 ├── helpers/
 │   └── auth.ts            # login() helper + seeded credentials
 ├── fixtures/              # generated storage state (.auth/, gitignored)

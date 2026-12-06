@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 test('creates a ticket through the two-step wizard', async ({ page, isMobile }) => {
   // The wizard keeps its partial in the session, and the desktop and mobile
   // projects share one signed-in session, so one viewport runs it.
-  test.skip(isMobile, 'the wizard partial lives in the shared session');
+  test.skip(isMobile, '[mobile-shared-wizard-session] the wizard partial lives in the shared session');
   const subject = `Wizard ticket ${Date.now()}`;
 
   await page.goto('/tickets/new');

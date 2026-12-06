@@ -38,7 +38,7 @@ test('sorts the roster by name on the server', async ({ page }) => {
 });
 
 test('sorts the roster from the Name header', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'the phone card list has no column headers');
+  test.skip(isMobile, '[mobile-no-column-headers] the phone card list has no column headers');
 
   await page.goto('/agents');
 

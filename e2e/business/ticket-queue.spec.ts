@@ -63,7 +63,7 @@ test.describe('ticket queue keeps the query on every change', () => {
   });
 
   test('a sort keeps page, search, page size and filters', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'The mobile card list has no sortable column headers.');
+    test.skip(isMobile, '[mobile-no-column-headers] The mobile card list has no sortable column headers.');
     await page.goto('/tickets?search=billing&sort=subject&direction=asc&per_page=2&page=2&filter[status]=new,closed');
     await expectRows(page, [ADDRESS], [INVOICE, REFUND]);
 
