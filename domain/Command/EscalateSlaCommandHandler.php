@@ -71,9 +71,9 @@ final readonly class EscalateSlaCommandHandler
 
         try {
             return (int) $this->connection->transaction(fn (): int => $this->escalate($command));
-        } catch (TicketNotSavedException $e) {
+        } catch (TicketNotSavedException $ticketNotSavedException) {
             // The saving guard refuses the same row the same way on a retry.
-            throw new UnrecoverableMessageHandlingException($e->getMessage(), 0, $e);
+            throw new UnrecoverableMessageHandlingException($ticketNotSavedException->getMessage(), 0, $ticketNotSavedException);
         }
     }
 

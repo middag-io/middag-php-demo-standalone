@@ -128,8 +128,8 @@ final class EscalationTest extends DemoTestCase
         try {
             $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'critical', EscalateSlaCommand::REASON_BREACH));
             self::fail('a refused save throws');
-        } catch (UnrecoverableMessageHandlingException $e) {
-            self::assertInstanceOf(TicketNotSavedException::class, $e->getPrevious());
+        } catch (UnrecoverableMessageHandlingException $unrecoverableMessageHandlingException) {
+            self::assertInstanceOf(TicketNotSavedException::class, $unrecoverableMessageHandlingException->getPrevious());
         }
 
         self::assertSame(0, $this->escalationCount($ticketId), 'the comment is rolled back');
