@@ -84,6 +84,29 @@ final class TicketRepositoryTest extends DemoTestCase
     }
 
     #[Test]
+    public function storeRefusesAChangedMarkInsteadOfDroppingIt(): void
+    {
+        $id = (int) $this->tickets()->store(new Ticket(id: null, subject: 'Mark me', customerId: 1, createdAt: time()));
+        $stored = $this->tickets()->get($id);
+
+        self::assertSame($id, $this->tickets()->store($stored), 'an unchanged mark passes');
+
+        $forged = new Ticket(id: $id, subject: $stored->subject, customerId: 1, escalatedAt: 1_000, createdAt: $stored->createdAt);
+
+        try {
+            $this->tickets()->store($forged);
+            self::fail('store() must refuse a mark it cannot write');
+        } catch (LogicException $logicException) {
+            self::assertStringContainsString('cannot write "escalated_at"', $logicException->getMessage());
+        }
+
+        self::assertNull($this->tickets()->get($id)->escalatedAt, 'the row is unchanged');
+
+        $this->expectException(LogicException::class);
+        $this->tickets()->store(new Ticket(id: null, subject: 'New and breached', customerId: 1, slaBreachedAt: 1_000));
+    }
+
+    #[Test]
     public function claimMarkRefusesAColumnOutsideTheClosedList(): void
     {
         $this->expectException(InvalidArgumentException::class);

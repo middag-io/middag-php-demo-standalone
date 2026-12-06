@@ -24,6 +24,9 @@ use Middag\Framework\Persistence\Contract\EntityInterface;
  * active-record model of `helpdesk_tickets`, and TicketMapper translates the
  * model attributes. The closed lists of status and priority are the ones the
  * model's saving guard enforces.
+ *
+ * The escalation marks are read-only: the mapper sets them from the stored
+ * row, and only TicketRepository::claimMark() writes them.
  */
 final class Ticket implements EntityInterface
 {
@@ -46,8 +49,8 @@ final class Ticket implements EntityInterface
         public ?int $satisfaction = null,
         public ?int $dueAt = null,
         public ?int $resolvedAt = null,
-        public ?int $escalatedAt = null,
-        public ?int $slaBreachedAt = null,
+        public readonly ?int $escalatedAt = null,
+        public readonly ?int $slaBreachedAt = null,
         public int $createdAt = 0,
     ) {}
 
