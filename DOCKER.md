@@ -37,7 +37,7 @@ it, mount the shell's var directory:
 
 The `worker` command runs `messenger:consume async scheduler_default --time-limit=3600
 --memory-limit=128M`: the durable Doctrine `async` transport and the scheduler transport
-(the SLA sweep every 5 minutes, the hourly stale reminder). The worker exits after an
+(the SLA sweep every 5 minutes, the daily stale reminder). The worker exits after an
 hour or once it uses 128 MB, and the compose `worker` service has
 `restart: unless-stopped`, so a fresh process takes over. A plain `docker run` of the
 `worker` command needs `--restart unless-stopped` for the same behaviour. A message that fails for good (or exhausts its retries)
