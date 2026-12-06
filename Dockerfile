@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 #
 # Demo standalone — single PHP image that serves the PSR-15 app (built-in server)
-# and runs the Messenger worker. DB = SQLite file in var/ (no external DB server).
+# and runs the Messenger worker. DB = SQLite file in shells/standalone/var/.
 # The React/Vite UI (ui/) is built in the Node stage below and baked into
-# public/build, so a bare `docker run` serves the complete, styled app.
+# shells/standalone/public/build, so a bare `docker run` serves the complete, styled app.
 
 # --- UI build stage ---------------------------------------------------------
 # Pinned to BUILDPLATFORM (the runner's native arch) regardless of the target
@@ -16,7 +16,7 @@ WORKDIR /app/ui
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci
 # Source + production build. build:host (vite.config.custom.ts) writes the app
-# entry (app.js + style.css + hashed chunks) to /app/public/build.
+# entry (app.js + style.css + hashed chunks) to /app/shells/standalone/public/build.
 COPY ui/ ./
 RUN npm run build:host
 
@@ -53,9 +53,9 @@ COPY . .
 RUN composer dump-autoload --optimize
 
 # Bake the prebuilt UI bundle (from the ui stage) into the doc root so the PHP
-# built-in server serves /build/app.js + /build/style.css. public/build is
+# built-in server serves /build/app.js + /build/style.css. The build directory is
 # gitignored + dockerignored, so the `COPY . .` above never carries a stale copy.
-COPY --from=ui /app/public/build ./public/build
+COPY --from=ui /app/shells/standalone/public/build ./shells/standalone/public/build
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint

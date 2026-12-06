@@ -56,11 +56,11 @@ commit it):
 - **PSR-12 plus the `@PhpCsFixer` ruleset**, enforced by PHP-CS-Fixer. `camelCase`
   for methods/properties, `PascalCase` for classes. The Apache-2.0 header is applied
   automatically — run `composer fix`.
-- **PSR-4**: the namespace mirrors the path — `Middag\Demo\Standalone\<...>`.
+- **PSR-4**: the namespace mirrors the path — `Middag\Demo\Helpdesk\<...>` under `domain/`, `Middag\Demo\Helpdesk\Shell\Standalone\<...>` under `shells/standalone/src/`.
 - Explicit types on every signature. Target PHP `^8.2`; prefer enums, `readonly`,
   and `final` where they fit.
 - Cover new behaviour with a test. `tests/` boots the real composition root
-  (`DemoKernel`) against in-memory SQLite — no mocks — so a test failing loudly when
+  (`shells/standalone/app.php`, environment `test`) against in-memory SQLite — no mocks — so a test failing loudly when
   the framework or ui drifts is the point.
 
 ## Quality gates

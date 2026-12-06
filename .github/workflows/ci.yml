@@ -271,7 +271,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/build/style.css)" = "200"
           docker rm -f demo
 
-  # Full-stack Playwright E2E: build the React bundle into public/build, then let
+  # Full-stack Playwright E2E: build the React bundle into shells/standalone/public/build, then let
   # Playwright boot a freshly seeded PHP server (composer install:db + serve) and
   # drive real auth + navigation + business flows in Chromium (desktop + mobile).
   # GitHub-hosted runners only: the repository is public, and a self-hosted
@@ -303,14 +303,14 @@ jobs:
       - name: Install PHP dependencies (from lockfile)
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Create the runtime data dir (var/ is gitignored)
-        run: mkdir -p var
+      - name: Create the runtime data dir (shells/standalone/var/ is gitignored)
+        run: mkdir -p shells/standalone/var
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
-      - name: Build the React bundle into public/build
+      - name: Build the React bundle into shells/standalone/public/build
         working-directory: ui
         run: |
           npm ci

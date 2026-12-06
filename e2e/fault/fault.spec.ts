@@ -13,7 +13,7 @@ async function signIn(page: Page): Promise<void> {
  * The second server (DEMO_FAULT_MODE=1, its own database): an isolated module,
  * the maintenance gate and database isolation from the main server.
  */
-const FLAG = fileURLToPath(new URL('../../var/maintenance.flag', import.meta.url));
+const FLAG = fileURLToPath(new URL('../../shells/standalone/var/fault-maintenance.flag', import.meta.url));
 const MAIN = `http://localhost:${process.env.E2E_PORT ?? 8080}`;
 
 test.afterEach(() => {

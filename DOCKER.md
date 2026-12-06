@@ -14,7 +14,7 @@ open http://localhost:8080        # demo login (seeded in demo_users)
 ```
 
 Every boot of the web service: the entrypoint creates `var/`, installs vendor (if
-missing), and runs `bin/console install:db`. It is idempotent: the first boot
+missing), and runs `shells/standalone/bin/console install:db` and `seed:demo`. It is idempotent: the first boot
 creates and seeds the SQLite DB; a later boot on an existing `var/demo.sqlite`
 applies the newer schema versions and re-applies the demo users' capabilities,
 and leaves the help-desk data alone.
@@ -36,7 +36,7 @@ it, mount `./var`: `-v "$PWD/var:/app/var"`.
 ```bash
 docker compose up --build              # web + worker (default)
 docker compose run --rm app composer test          # run tests
-docker compose run --rm app php bin/console        # list console commands
+docker compose run --rm app php shells/standalone/bin/console   # list console commands
 docker compose exec app sh                         # shell into the web container
 docker compose down                                # stop
 ```
@@ -51,7 +51,7 @@ docker compose --profile ui up         # + Vite dev server (HMR) for ui/
 - **redis**: there is no Redis wiring in the demo today. The service is here only
   to experiment (point Messenger session/cache/transport at Redis).
 - **ui**: runs `npm install` and the Vite dev server in `ui/` with HMR. The
-  production bundle that the PHP shell (`DemoBootstrap::inertiaHtmlBootstrap()`)
+  production bundle that the PHP shell (the `inertia` option of `shells/standalone/app.php`)
   references is built by the image's `ui` stage into `public/build`.
 
 ## Notes
@@ -63,14 +63,12 @@ docker compose --profile ui up         # + Vite dev server (HMR) for ui/
 - **dev = bind mount.** `.:/app` in compose: editing code reflects immediately.
   `vendor` and `ui/node_modules` are anonymous volumes (so they don't shadow what
   the image installed).
-- **dev deps are runtime.** `symfony/console` (console + worker), `doctrine/dbal`
-  (Doctrine domain), and `whoops` (dev error page) are in `require-dev` but are
-  required for the app to run — so the image installs without `--no-dev`.
-- **Don't copy `.env.example`.** Its example `DB_DSN` uses `%PROJECT_ROOT%`, which
-  `DemoBootstrap` does not expand (Symfony DI treats it as a missing parameter and
-  the boot breaks). Pass `DB_DSN`/`APP_*` via the environment (the Dockerfile and
-  compose already do).
-- **Serving static assets.** `serve` uses `php -S ... public/index.php` (same as the
+- **Runtime packages.** `symfony/console`, `doctrine/dbal` and
+  `symfony/doctrine-messenger` are in `require`: the console, the database and the
+  durable queue need them.
+- **Environment.** `APP_ENV`, `APP_DEBUG` and `DATABASE_URL` come from the environment
+  (the Dockerfile and compose set them); `shells/standalone/.env.example` lists the rest.
+- **Serving static assets.** `serve` uses `php -S ... shells/standalone/public/index.php` (same as the
   composer `serve` script), which routes everything through the kernel. The image
-  serves the prebuilt bundle from `public/build`. In dev, Vite (the `ui` profile)
+  serves the prebuilt bundle from `shells/standalone/public/build`. In dev, Vite (the `ui` profile)
   serves assets with HMR.

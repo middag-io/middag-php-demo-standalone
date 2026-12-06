@@ -16,7 +16,7 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: "1"
-      DB_DSN: "sqlite:/app/var/demo.sqlite"
+      DATABASE_URL: "pdo-sqlite:////app/shells/standalone/var/demo.sqlite"
     volumes:
       - .:/app                 # edits reflect immediately (no rebuild)
       - /app/vendor            # keep the image vendor (do not shadow with host)
@@ -31,7 +31,7 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: "1"
-      DB_DSN: "sqlite:/app/var/demo.sqlite"
+      DATABASE_URL: "pdo-sqlite:////app/shells/standalone/var/demo.sqlite"
     volumes:
       - .:/app
       - /app/vendor
