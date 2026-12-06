@@ -133,12 +133,12 @@ The standalone shell has no queue receiver and no scheduler projection: its dura
 | File | Host reason | Calls | Shipped |
 |---|---|---|---|
 | `shells/standalone/app.php` | Returns the one `StandaloneApp::create()` call; the only place the options are built, the `inertia` option included: an `InertiaConfiguration` with the manifest under `public/build`, the asset base URL `/build/` and the standalone mount id (FW-025, FW-016). | `require` | yes |
-| `shells/standalone/public/index.php` | The web entry: requires `app.php` and calls `run()`. | `require` | yes |
+| `shells/standalone/public/index.php` | The web entry: requires `app.php` and calls `run()`; under the built-in server it serves an existing static file, read from `$_SERVER['REQUEST_URI']`. | `require`, `$_SERVER` | yes |
 | `shells/standalone/bin/console` | The console entry: requires `app.php` and calls `console()->run()`. | `require`, `exit` | yes |
 | `shells/standalone/bin/debug.php` | A local debugging entry: requires `app.php` and calls `handle()` for a request given on the command line. | `require`, `$_SERVER` | no |
 | `shells/standalone/config/services.php` | The explicit definitions of the standalone shell: the password hasher, the login rate limiter factory, the mail transport, the component context and the maintenance gate (FW-025, step 4). | none | yes |
 | `shells/standalone/hooks/subject-length.php` | A hookfile read by `DemoHookfileLoader`. | none | yes |
-| `shells/standalone/coverage/manifest.php`, `coverage/api.php` | The data of the coverage page; each returns an array. | none | yes |
+| `shells/standalone/coverage/manifest.php`, `coverage/api.php` | The data of the coverage page; each returns an array, and the manifest requires `api.php`. | `require` | yes |
 | `shells/standalone/composer.json`, `composer.lock` | The dependencies of the standalone artifact (DEMO-001). | none | yes |
 
 ### Host shells: what the adapter records fix
@@ -341,7 +341,7 @@ Tests under `tests/Architecture/` and `tests/Shells/Standalone/` run on plain PH
 | A class in a namespace of another target, an anonymous class, a shell without exactly one module, or a host shell without exactly one product `Kernel` fails; every callback row has the kind "user" or "system" | `tests/Architecture/ShellClassesDeclaredTest` (`namespaceMatchesTheFolder`, `noAnonymousClass`, `oneModulePerShellAndOneKernelPerHost`, `callbackKindIsStated`) | planned |
 | Every host callback is a row of the shell's callback table | `tests/Architecture/ShellClassesDeclaredTest` (`hostCallbacksAreListed`) | planned |
 | The test fails on its fixtures: an undeclared class, a row without a reason, a foreign namespace, an anonymous class | `tests/Architecture/ShellClassesDeclaredTest` (`fixturesFail`, over `tests/Architecture/Fixtures/Shell/`) | coded |
-| No shell file implements, extends, decorates or re-aliases a security port, `AccessGate` or `RouteAccessListener`; no call outside the row's "Calls"; no dynamic call; `login()` and `logout()` only in `LoginController`; no `#[Auth(login: false)]` outside it; no `#[Csrf(disabled: true)]` or `#[Cors]`; no shell listener outside rule 5 | `tests/Architecture/ShellHoldsNoSecurityCodeTest` (`noPortImplementationOrDecoration`, `callsStayInTheRowList`, `noDynamicCall`, `loginOnlyInLoginController`, `noOptOutOutsideLogin`, `shellListenersAreTheListedOnes`, `fixturesFail`) | planned |
+| No shell file implements, extends, decorates or re-aliases a security port, `AccessGate` or `RouteAccessListener`; no call outside the row's "Calls"; no dynamic call; `login()` and `logout()` only in `LoginController`; no `#[Auth(login: false)]` outside it; no `#[Csrf(disabled: true)]` or `#[Cors]`; no shell listener outside rule 5 | `tests/Architecture/ShellHoldsNoSecurityCodeTest` (`noPortImplementationOrDecoration`, `callsStayInTheRowList`, `noDynamicCall`, `loginOnlyInLoginController`, `noOptOutOutsideLogin`, `shellListenersAreTheListedOnes`, `fixturesFail`) | coded |
 | The password hasher, password functions, a password column and the `standalone_users` table appear only in `shells/standalone/` | `tests/Architecture/PasswordHasherOnlyInStandaloneTest` | coded |
 | The standalone-only tokens appear only in `shells/standalone/`, each with a fixture | `tests/Architecture/StandaloneOnlyStaysInStandaloneTest` | coded |
 | Over the compiled routes of each composition: no `default` source, no `exempt` CSRF, the public routes are exactly the listed ones, every other route is `login+capability`, every key is a definition | `tests/Architecture/DomainAccessDeclarationsTest` (`noDefaultSource`, `noCsrfExempt`, `publicRoutesAreTheListedOnes`, `everyProtectedRouteNamesACapability`, `everyCapabilityKeyIsADefinition`) | coded |

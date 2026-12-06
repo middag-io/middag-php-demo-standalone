@@ -27,12 +27,14 @@ use SplFileInfo;
 final readonly class PhpFacts
 {
     /**
-     * @param list<string>                                             $names       fully qualified class names referenced
-     * @param list<string>                                             $calls       functions called, lower-cased, without a leading backslash
-     * @param list<string>                                             $strings     string literal values
-     * @param list<array{name: string, strings: list<string>}>         $attributes  attributes, fully qualified, with their string arguments
-     * @param list<string>                                             $implements  fully qualified interfaces implemented
-     * @param list<array{class: string, method: string, static: bool}> $methodCalls method calls with a named receiver class (static) or none
+     * @param list<string>                                                     $names       fully qualified class names referenced
+     * @param list<string>                                                     $calls       functions called, lower-cased, without a leading backslash
+     * @param list<string>                                                     $strings     string literal values
+     * @param list<array{name: string, strings: list<string>, source: string}> $attributes  attributes, fully qualified, with their string arguments and source
+     * @param list<string>                                                     $implements  fully qualified interfaces implemented
+     * @param list<array{class: string, method: string, static: bool}>         $methodCalls method calls with a named receiver class (static) or none
+     * @param list<string>                                                     $extends     fully qualified classes extended
+     * @param list<string>                                                     $constructs  require, include, exit and the superglobals ($_ENV...) used
      */
     private function __construct(
         public array $names,
@@ -41,6 +43,8 @@ final readonly class PhpFacts
         public array $attributes,
         public array $implements,
         public array $methodCalls,
+        public array $extends,
+        public array $constructs,
     ) {}
 
     /**
@@ -83,6 +87,9 @@ final readonly class PhpFacts
         $attributes = [];
         $implements = [];
         $methodCalls = [];
+        $extends = [];
+        $constructs = [];
+        $functionUses = [];
         $depth = 0;
         $skipUntil = -1;
 
@@ -113,9 +120,32 @@ final readonly class PhpFacts
                     $uses[$alias] = $name;
                     $names[] = $name;
                 }
+                foreach (self::imports($tokens, $i, 'function') as $alias => $name) {
+                    $functionUses[strtolower($alias)] = $name;
+                }
                 $skipUntil = self::statementEnd($tokens, $i);
 
                 continue;
+            }
+
+            if ($token->is([T_REQUIRE, T_REQUIRE_ONCE])) {
+                $constructs[] = 'require';
+            } elseif ($token->is([T_INCLUDE, T_INCLUDE_ONCE])) {
+                $constructs[] = 'include';
+            } elseif ($token->is(T_EXIT)) {
+                $constructs[] = 'exit';
+            } elseif ($token->is(T_EVAL)) {
+                $constructs[] = 'eval';
+            } elseif ($token->is(T_VARIABLE) && preg_match('/^\$(_ENV|_SERVER|_GET|_POST|_COOKIE|_REQUEST|_FILES|_SESSION|GLOBALS)$/', $token->text) === 1) {
+                $constructs[] = $token->text;
+            }
+
+            if ($token->is(T_EXTENDS)) {
+                for ($j = $i + 1; isset($tokens[$j]) && !\in_array($tokens[$j]->text, ['{', ';'], true) && !$tokens[$j]->is(T_IMPLEMENTS); ++$j) {
+                    if ($tokens[$j]->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED])) {
+                        $extends[] = self::resolve($tokens[$j]->text, $namespace, $uses);
+                    }
+                }
             }
 
             if ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
@@ -171,7 +201,8 @@ final readonly class PhpFacts
             }
 
             if ($next?->text === '(' && !$previous?->is(T_NEW)) {
-                $calls[] = strtolower(ltrim($token->text, '\\'));
+                $called = strtolower(ltrim($token->text, '\\'));
+                $calls[] = $token->is(T_STRING) && isset($functionUses[$called]) ? strtolower($functionUses[$called]) : $called;
 
                 continue;
             }
@@ -194,6 +225,8 @@ final readonly class PhpFacts
             $attributes,
             array_values(array_unique($implements)),
             $methodCalls,
+            array_values(array_unique($extends)),
+            array_values(array_unique($constructs)),
         );
     }
 
@@ -221,7 +254,7 @@ final readonly class PhpFacts
      *
      * @return array<string, string> alias => fully qualified name
      */
-    private static function imports(array $tokens, int $index): array
+    private static function imports(array $tokens, int $index, ?string $wanted = null): array
     {
         $imports = [];
         $prefix = '';
@@ -233,7 +266,7 @@ final readonly class PhpFacts
             $token = $tokens[$j];
 
             if ($token->is([T_FUNCTION, T_CONST]) && $current === '') {
-                $kind = $token->text;
+                $kind = strtolower($token->text);
 
                 continue;
             }
@@ -248,7 +281,7 @@ final readonly class PhpFacts
                 $prefix = rtrim($current, '\\') . '\\';
                 $current = '';
             } elseif ($token->text === ',' || $token->text === '}') {
-                if ($current !== '' && $kind === null) {
+                if ($current !== '' && $kind === $wanted) {
                     $imports[$alias ?? self::shortName($current)] = $prefix . $current;
                 }
                 $current = '';
@@ -258,7 +291,7 @@ final readonly class PhpFacts
             }
         }
 
-        if ($current !== '' && $kind === null) {
+        if ($current !== '' && $kind === $wanted) {
             $imports[$alias ?? self::shortName($current)] = $prefix . $current;
         }
 
@@ -269,7 +302,7 @@ final readonly class PhpFacts
      * @param list<PhpToken>        $tokens
      * @param array<string, string> $uses
      *
-     * @return list<array{name: string, strings: list<string>}>
+     * @return list<array{name: string, strings: list<string>, source: string}>
      */
     private static function attribute(array $tokens, int $index, string $namespace, array $uses): array
     {
@@ -279,6 +312,10 @@ final readonly class PhpFacts
 
         for ($j = $index; isset($tokens[$j]); ++$j) {
             $token = $tokens[$j];
+
+            if ($current !== null && $depth >= 2) {
+                $current['source'] .= $token->text;
+            }
 
             if ($token->is(T_ATTRIBUTE) || $token->text === '[' || $token->text === '(') {
                 ++$depth;
@@ -295,7 +332,9 @@ final readonly class PhpFacts
                 if ($current !== null) {
                     $attributes[] = $current;
                 }
-                $current = ['name' => self::resolve($token->text, $namespace, $uses), 'strings' => []];
+                $current = ['name' => self::resolve($token->text, $namespace, $uses), 'strings' => [], 'source' => ''];
+
+                continue;
             } elseif ($token->is(T_CONSTANT_ENCAPSED_STRING) && $current !== null) {
                 $current['strings'][] = stripcslashes(substr($token->text, 1, -1));
             }
