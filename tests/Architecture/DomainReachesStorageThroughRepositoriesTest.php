@@ -40,8 +40,9 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  *   class named by HelpdeskModelSlotBinder; the schema attributes in
  *   domain/Schema/ are the one other exception;
  * - a file anywhere under domain/, the storage layer included, references
- *   \PDO or a class under Doctrine\DBAL\: storage goes through the
- *   framework connection adapter;
+ *   \PDO, \PDOStatement, \PDOException, a class under Pdo\ (the PHP 8.4
+ *   driver subclasses) or a class under Doctrine\DBAL\, in any letter
+ *   case: storage goes through the framework connection adapter;
  * - a class under domain/Entity/, or anywhere in domain/ outside
  *   domain/Persistence/Model/, extends Model;
  * - a class under domain/Persistence/Model/ lacks #[Exclude];
@@ -68,10 +69,17 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
     /** The folders of domain/ that form the storage layer. */
     private const array STORAGE_LAYER = ['Persistence/Repository/', 'Persistence/Model/', 'Persistence/Mapper/'];
 
-    /** Name prefixes refused anywhere in domain/, with their category. */
+    /**
+     * Names refused anywhere in domain/, lowercase, with their category: a
+     * prefix ends in a backslash, any other entry is an exact class name.
+     * Class names are case-insensitive in PHP, so the match is too.
+     */
     private const array DRIVER_NAMES = [
-        'PDO' => 'the PDO driver',
-        'Doctrine\DBAL\\' => 'Doctrine DBAL',
+        'pdo' => 'the PDO driver',
+        'pdostatement' => 'the PDO driver',
+        'pdoexception' => 'the PDO driver',
+        'pdo\\' => 'the PDO driver',
+        'doctrine\dbal\\' => 'Doctrine DBAL',
     ];
 
     /** Name prefixes refused outside the storage layer, with their category. */
@@ -157,6 +165,8 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
 
         yield 'PDO in a repository' => ['RepositoryReferencesPdo', 'Persistence/Repository/RepositoryReferencesPdo.php', 'references the PDO driver'];
 
+        yield 'Pdo\Sqlite in lower case in a repository' => ['RepositoryReferencesPdoSqlite', 'Persistence/Repository/RepositoryReferencesPdoSqlite.php', 'references the PDO driver'];
+
         yield 'Doctrine DBAL in a mapper' => ['MapperReferencesDoctrineDbal', 'Persistence/Mapper/MapperReferencesDoctrineDbal.php', 'references Doctrine DBAL'];
 
         yield 'seed outside Seed' => ['ReferencesASeeder', 'Http/ReferencesASeeder.php', 'references a seed'];
@@ -227,7 +237,7 @@ final class DomainReachesStorageThroughRepositoriesTest extends TestCase
         $inModels = str_starts_with($relative, 'Persistence/Model/');
 
         foreach ($facts->names as $name) {
-            $category = $this->category($name, self::DRIVER_NAMES);
+            $category = $this->category(strtolower(ltrim($name, '\\')), self::DRIVER_NAMES);
             if ($category !== null) {
                 $problems[] = \sprintf('%s references %s (%s)', $where, $category, $name);
             }
