@@ -70,7 +70,7 @@ final class HttpTest extends DemoTestCase
         $id = $this->createTicket('Authed ticket');
 
         // TicketController is class-level #[Auth(login: true)]; the kernel gate lets
-        // the request land because DemoTestCase logs the demo user in (H3).
+        // the request land because DemoTestCase logs the demo user in.
         self::assertSame(200, $this->handle('GET', '/tickets/' . $id, [], ['HTTP_X_INERTIA' => 'true'])->getStatusCode());
     }
 
@@ -90,7 +90,7 @@ final class HttpTest extends DemoTestCase
     public function apiRejectsUnauthenticatedWith401(): void
     {
         // Class-level #[Auth(login: true)] on TicketApiController: the kernel gate
-        // answers an unauthenticated JSON request with 401 (H3).
+        // answers an unauthenticated JSON request with 401.
         $this->service(AuthenticatorInterface::class)->logout();
 
         $response = $this->handle('POST', '/api/tickets', ['subject' => 'x', 'priority' => 'normal', 'customer_id' => 1], ['HTTP_ACCEPT' => 'application/json']);
@@ -109,7 +109,7 @@ final class HttpTest extends DemoTestCase
     #[Test]
     public function apiStoreDtoValidatesAndReturns201(): void
     {
-        // The #[ValidatedDto] typed-DTO path (TicketDto) — same create flow as
+        // The #[MapRequestPayload] typed-DTO path (TicketDto) — same create flow as
         // /api/tickets, validated through property #[Assert] attributes.
         $response = $this->handle('POST', '/api/tickets/dto', ['subject' => 'Via DTO', 'priority' => 'normal', 'channel' => 'web', 'customer_id' => 1]);
 

@@ -17,7 +17,7 @@ use Middag\Framework\Persistence\OwnsModelSlot;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * The base of the help-desk models: its own Model slot (FW-016), so the
+ * The base of the help-desk models: its own Model slot, so the
  * help-desk models never share a connection, a dispatcher or global scopes
  * with another product's models. Each composition writes the slot.
  */

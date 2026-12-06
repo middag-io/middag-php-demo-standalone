@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * Login over the framework's OSS auth primitive (H3). DemoTestCase logs in a demo
+ * Login over the framework's OSS auth primitive. DemoTestCase logs in a demo
  * user by default; these tests log out / back in to exercise the kernel's `#[Auth]`
  * gate, credential verification, and logout. Backend-only — the visual login is a
  * future custom @middag-io/react component.

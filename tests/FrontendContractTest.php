@@ -98,7 +98,7 @@ final class FrontendContractTest extends DemoTestCase
     #[Test]
     public function createFlashesSuccessOnNextVisit(): void
     {
-        // PRG (M7): the web create flashes via the framework FlashBag; the next
+        // PRG: the web create flashes via the framework FlashBag; the next
         // Inertia visit surfaces it as the `flash` SharedProp (ShareFlashMiddleware).
         $this->handle('POST', '/tickets', [
             'subject' => 'Flashed',

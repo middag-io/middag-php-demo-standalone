@@ -36,7 +36,7 @@ silently here. And never import a host API or the proprietary core: that boundar
   reads. `tests/Architecture/DomainIsHostFreeTest` refuses Moodle, WordPress, their
   adapters and the shell in `domain/`.
 - **Composition root:** `shells/standalone/app.php` holds the one
-  `StandaloneApp::create()` call of the framework (FW-025) with its options;
+  `StandaloneApp::create()` call of the framework with its options;
   `public/index.php`, `bin/console` and the tests require it.
   `shells/standalone/config/services.php` holds the explicit definitions. The domain
   module (`domain/HelpdeskModule.php`) and the shell module

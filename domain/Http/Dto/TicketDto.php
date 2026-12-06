@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Typed-DTO counterpart to CreateTicketRequest (the rules()-array style), consumed
- * by TicketApiController::storeDto via the framework's #[ValidatedDto] attribute.
+ * by TicketApiController::storeDto through #[MapRequestPayload].
  *
  * The point of the showcase: the SAME properties carry #[Field] (form schema) and
  * #[Assert] (validation) — one source of truth — and the class has no framework

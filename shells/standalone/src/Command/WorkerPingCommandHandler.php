@@ -15,10 +15,8 @@ namespace Middag\Demo\Helpdesk\Shell\Standalone\Command;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Handles WorkerPingCommand: remembers the tokens it saw. The class follows the
- * naming convention (<Command>Handler) and also declares its command with
- * #[AsCommandHandler], so both the convention locator and the attribute locator
- * find it.
+ * Handles WorkerPingCommand: remembers the tokens it saw. Registered
+ * through #[AsMessageHandler]; the __invoke() type names the command.
  */
 #[AsMessageHandler]
 final class WorkerPingCommandHandler

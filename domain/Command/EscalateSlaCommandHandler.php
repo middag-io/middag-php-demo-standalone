@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Handler for the async {@see EscalateSlaCommand}. Runs only when the CommandWorker
+ * Handler for the async {@see EscalateSlaCommand}. Runs only when the Messenger worker
  * drains the transport (proving the enqueue→route→transport→drain→handler async
  * round-trip), so the escalation happens off the create request's critical path.
  *

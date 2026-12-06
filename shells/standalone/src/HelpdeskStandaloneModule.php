@@ -20,7 +20,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 /**
  * The standalone shell module, listed after HelpdeskModule. boot() writes the
  * HelpdeskModel slot through the domain's binder (only the owner of a
- * composition writes its boot slots, FW-016) and loads the standalone
+ * composition writes its boot slots) and loads the standalone
  * hookfiles of `shells/standalone/hooks/`.
  */
 #[Exclude]

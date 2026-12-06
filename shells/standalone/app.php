@@ -26,7 +26,7 @@ use Middag\Framework\Runtime\StandaloneApp;
 use Symfony\Component\HttpFoundation\Response;
 
 /*
- * The standalone composition: the one StandaloneApp::create() call (FW-025)
+ * The standalone composition: the one StandaloneApp::create() call
  * and the only place its options are built. public/index.php, bin/console,
  * bin/debug.php and the tests require this file and call the closure.
  *
@@ -83,7 +83,7 @@ return static function (?string $environment = null, array $extraModules = []): 
         failureTransport: 'failed',
         databaseUrl: DemoEnv::get('DATABASE_URL') ?? ($test ? 'pdo-sqlite:///:memory:' : 'pdo-sqlite:///' . $root . '/var/demo.sqlite'),
         mailerDsn: DemoEnv::get('MAILER_DSN', 'null://null') ?? 'null://null',
-        // The Vite dev server origin may call the JSON API (FW-025 global CORS headers).
+        // The Vite dev server origin may call the JSON API.
         cors: new Cors(origins: ['http://localhost:5173'], methods: ['GET', 'POST'], headers: ['Content-Type', 'Accept', 'X-CSRF-Token'], maxAge: 600),
         rateLimit: $test ? null : new RateLimitPolicy((int) (DemoEnv::get('RATE_LIMIT', '600') ?? '600')),
         inertia: $inertia,

@@ -75,7 +75,7 @@ final class TicketApiController extends AbstractApiController
 
     /**
      * The same create path as store(), validated through a typed DTO instead of a
-     * rules()-array: #[ValidatedDto] hydrates + validates TicketDto via its property
+     * rules()-array: #[MapRequestPayload] hydrates + validates TicketDto via its property
      * #[Assert] attributes before the action runs. Note commandFromDto() is cast-free
      * — the DTO already carries typed properties (the rules() path casts a loose array).
      */

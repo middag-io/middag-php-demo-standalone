@@ -23,7 +23,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * Async SLA escalation: creating a high/urgent ticket fires `demo.ticket.created`,
  * whose TicketHooks listener ENQUEUES an EscalateSlaCommand (routed async, not
- * handled inline); the CommandWorker drain runs the handler, writing an internal
+ * handled inline); the Messenger worker drain runs the handler, writing an internal
  * escalation comment. low/normal tickets are left alone. Proves the
  * enqueue→route→transport→drain→handler round-trip in one process (the in-memory
  * transport's scope; cross-process outbox is out of scope this cycle).

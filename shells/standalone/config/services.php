@@ -30,7 +30,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /*
- * The explicit definitions of the standalone shell (FW-025, step 4), loaded
+ * The explicit definitions of the standalone shell, loaded
  * after discovery. No environment value is read into a parameter: a secret
  * reaches a service through ConfigResolverInterface.
  */
