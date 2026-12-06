@@ -56,6 +56,16 @@ final class SecurityTest extends DemoTestCase
     }
 
     #[Test]
+    public function responsesCarryTheSecurityHeadersOfTheComposition(): void
+    {
+        $response = $this->handle('GET', '/help');
+
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        self::assertSame("frame-ancestors 'self'", $response->headers->get('Content-Security-Policy'));
+        self::assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
+    }
+
+    #[Test]
     public function seededUserVerifiesThroughThePasswordHasher(): void
     {
         $hasher = $this->service(PasswordHasherInterface::class);
