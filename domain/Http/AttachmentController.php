@@ -34,6 +34,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -118,11 +119,10 @@ final class AttachmentController extends AbstractController
      * the maximum of attached files takes no more uploads.
      */
     #[Route('/tickets/{id}/attachments/upload', name: 'tickets.attachments.upload', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function upload(int $id): RedirectResponse
+    public function upload(int $id, #[MapUploadedFile] ?UploadedFile $file = null): RedirectResponse
     {
         Ticket::findOrFail($id);
         Attachment::purgeStale($this->files, time());
-        $file = $this->request->files->get('file');
         $error = $this->uploadError($file) ?? $this->quotaError($id);
         if ($error !== null || !$file instanceof UploadedFile) {
             $this->flash('error', $error ?? 'Choose a file to upload.');
@@ -235,7 +235,7 @@ final class AttachmentController extends AbstractController
     }
 
     /** Why the posted value is not an acceptable upload, or null when it is. */
-    private function uploadError(mixed $file): ?string
+    private function uploadError(?UploadedFile $file): ?string
     {
         if (!$file instanceof UploadedFile || !$file->isValid()) {
             return 'Choose a file to upload.';

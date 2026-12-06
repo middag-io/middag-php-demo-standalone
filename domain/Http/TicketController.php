@@ -18,6 +18,7 @@ use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
 use Middag\Demo\Helpdesk\Entity\SlaPolicy;
 use Middag\Demo\Helpdesk\Form\TicketForm;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
+use Middag\Demo\Helpdesk\Http\Dto\TicketQueueParams;
 use Middag\Demo\Helpdesk\Http\Request\CreateTicketRequest;
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Tag;
@@ -58,6 +59,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -104,7 +106,7 @@ final class TicketController extends AbstractController
     ) {}
 
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
-    public function index(): InertiaResponse
+    public function index(#[MapQueryString] TicketQueueParams $params = new TicketQueueParams()): InertiaResponse
     {
         $customerNames = $this->idLabelMap($this->customers->latest());
         $agentNames = $this->idLabelMap($this->agents->latest());
@@ -113,7 +115,7 @@ final class TicketController extends AbstractController
         // One base query, branched with clone(): the builder is mutable, so the
         // filtered page must not change the query the metric cards count.
         $base = Ticket::query();
-        $queue = TicketQueueQuery::fromQuery($this->request?->query->all() ?? []);
+        $queue = TicketQueueQuery::fromQuery($params->toQuery());
         $page = $queue->apply(clone $base)->paginate($queue->page, $queue->perPage);
 
         /** @var list<Ticket> $tickets */
