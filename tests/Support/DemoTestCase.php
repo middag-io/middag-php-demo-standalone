@@ -77,6 +77,15 @@ abstract class DemoTestCase extends TestCase
         return $factory('test', $extraModules);
     }
 
+    /** The password of the seeded logins: DEMO_USER_PASSWORD, set by tests/bootstrap.php. */
+    public static function password(): string
+    {
+        $password = getenv('DEMO_USER_PASSWORD');
+        \assert(\is_string($password) && $password !== '');
+
+        return $password;
+    }
+
     public static function projectRoot(): string
     {
         return \dirname(__DIR__, 2);

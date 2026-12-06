@@ -16,6 +16,8 @@ use Middag\Framework\Form\AbstractForm;
 use Middag\Framework\Form\FieldFactory;
 use Middag\Ui\Block\Contract\LayoutElementInterface;
 use Middag\Ui\Form\Contract\FieldInterface;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Login form — two fields declared with the Field DSL and rendered through the
@@ -26,15 +28,23 @@ use Middag\Ui\Form\Contract\FieldInterface;
  *
  * Field names must be snake_case (AbstractField rejects the reserved
  * id/submit/cancel/save/_token); `email`/`password` are allowed.
+ *
+ * The email is at most 254 characters and the password at most Symfony's
+ * bound for a plain password, counted in bytes, so a long input is a 422 and
+ * never reaches the hasher.
  */
 final class LoginForm extends AbstractForm
 {
+    public const int MAX_EMAIL_LENGTH = 254;
+
     /** @return array<int, FieldInterface|LayoutElementInterface> */
     public function schema(): array
     {
         return [
-            FieldFactory::email('email')->label('Email')->required(),
-            FieldFactory::password('password')->label('Password')->required(),
+            FieldFactory::email('email')->label('Email')->required()
+                ->rule(new Assert\Length(max: self::MAX_EMAIL_LENGTH)),
+            FieldFactory::password('password')->label('Password')->required()
+                ->rule(new Assert\Length(max: PasswordHasherInterface::MAX_PASSWORD_LENGTH, countUnit: Assert\Length::COUNT_BYTES)),
         ];
     }
 }

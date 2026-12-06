@@ -172,6 +172,34 @@ final class BuildTargetArtifactTest extends TestCase
     }
 
     #[Test]
+    public function anArtifactWithoutItsVendorFailsInsteadOfReachingOutside(): void
+    {
+        // An autoloader two levels above the artifact, where the working-tree
+        // fallback looks: the artifact must not load it.
+        $copy = self::$work . '/outside/standalone';
+        mkdir(self::$work . '/vendor', 0o755, true);
+        file_put_contents(self::$work . '/vendor/autoload.php', "<?php echo 'outside vendor loaded'; exit(0);\n");
+        foreach (self::$files as $file) {
+            if (str_starts_with($file, 'vendor/')) {
+                continue;
+            }
+            if (!is_dir(\dirname($copy . '/' . $file))) {
+                mkdir(\dirname($copy . '/' . $file), 0o755, true);
+            }
+            copy(self::$artifact . '/' . $file, $copy . '/' . $file);
+        }
+
+        foreach (['bin/console', 'public/index.php'] as $entry) {
+            $output = [];
+            exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($copy . '/' . $entry) . ' 2>&1', $output, $status);
+
+            self::assertSame(1, $status, $entry . ': ' . implode("\n", $output));
+            self::assertStringContainsString('vendor/autoload.php is missing', implode("\n", $output), $entry);
+            self::assertStringNotContainsString('outside vendor loaded', implode("\n", $output), $entry);
+        }
+    }
+
+    #[Test]
     public function buildIsReproducible(): void
     {
         [$status, $output] = self::build(self::root(), self::$work . '/second', ['--no-zip']);

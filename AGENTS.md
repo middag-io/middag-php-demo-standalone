@@ -84,7 +84,7 @@ silently here. And never import a host API or the proprietary core: that boundar
 
 ```bash
 composer install        # also wires .githooks (commit-msg)
-composer install:db     # SQLite schema + seed:demo   (login: demo@middag.io / middag)
+composer install:db     # SQLite schema + seed:demo   (login: demo@middag.io; password from DEMO_USER_PASSWORD, or generated and printed)
 composer serve          # http://localhost:8080
 composer test           # PHPUnit
 composer check          # style + rector + phpstan L6

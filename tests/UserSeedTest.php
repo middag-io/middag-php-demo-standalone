@@ -66,12 +66,12 @@ final class UserSeedTest extends DemoTestCase
         $auth = $this->service(AuthenticatorInterface::class);
 
         $auth->logout();
-        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => self::password()]);
         self::assertSame(UserSeeder::AGENT_EMAIL, $auth->user()['attributes']['email'] ?? null);
         self::assertSame([AccessCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
 
         $auth->logout();
-        $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => self::password()]);
         self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
     }
 
@@ -79,7 +79,7 @@ final class UserSeedTest extends DemoTestCase
     public function theSeededAgentIsDeniedTheSupervisorSurface(): void
     {
         $this->service(AuthenticatorInterface::class)->logout();
-        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+        $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => self::password()]);
 
         $props = $this->json($this->handle('GET', '/agents', [], ['HTTP_X_INERTIA' => 'true']))['props'];
         $table = $props['contract']['layout']['regions']['content'][0]['data'] ?? [];

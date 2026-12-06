@@ -23,6 +23,7 @@ use Middag\Framework\Http\Security\RouteAccessReport;
 use Middag\Framework\Http\Security\RouteAccessRow;
 use Middag\Framework\Persistence\Event\ModelEvent;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -157,13 +158,68 @@ final class DomainAccessDeclarationsTest extends TestCase
         self::assertSame([], $found);
     }
 
+    /**
+     * No domain #[Auth] carries a scope: not through `context` or `instanceId`,
+     * not through the `contextlevel` or `instanceid` options of a requirement,
+     * and not through the `capabilityOptions()` of a capability definition,
+     * whether the definition is named by the attribute or only declared.
+     */
     #[Test]
     public function noScopeInDomainAuth(): void
     {
+        self::assertSame([], $this->scopedTargets($this->domainClasses()));
+    }
+
+    /**
+     * @param class-string $class
+     */
+    #[Test]
+    #[DataProvider('scopedAuthFixtures')]
+    public function noScopeInDomainAuthFailsOnItsFixtures(string $class, string $expected): void
+    {
+        require_once __DIR__ . '/Fixtures/AuthScope/ScopedDefinition.php';
+
+        require_once __DIR__ . '/Fixtures/AuthScope/' . substr($class, (int) strrpos($class, '\\') + 1) . '.php';
+
+        self::assertContains($expected, $this->scopedTargets([$class]));
+    }
+
+    /**
+     * @return iterable<string, array{class-string, string}>
+     */
+    public static function scopedAuthFixtures(): iterable
+    {
+        $namespace = 'Middag\Demo\Helpdesk\Fixture\AuthScope\\';
+
+        yield 'context argument' => [$namespace . 'ScopeInAuthContext', $namespace . 'ScopeInAuthContext::show: #[Auth] context or instanceId'];
+
+        yield 'requirement options' => [$namespace . 'ScopeInRequirementOptions', $namespace . 'ScopeInRequirementOptions::show: requirement options'];
+
+        yield 'instance id alone in requirement options' => [$namespace . 'InstanceIdInRequirementOptions', $namespace . 'InstanceIdInRequirementOptions: requirement options'];
+
+        yield 'definition object' => [$namespace . 'ScopeInDefinitionObject', $namespace . 'ScopeInDefinitionObject::show: capabilityOptions()'];
+
+        yield 'definition class' => [$namespace . 'ScopeInDefinitionClass', $namespace . 'ScopeInDefinitionClass::show: capabilityOptions()'];
+
+        yield 'declared definition' => [$namespace . 'ScopedDefinition', $namespace . 'ScopedDefinition: capabilityOptions()'];
+    }
+
+    /**
+     * @param list<class-string> $classes
+     *
+     * @return list<string> each target that carries a scope, with the source of the scope
+     */
+    private function scopedTargets(array $classes): array
+    {
         $found = [];
 
-        foreach ($this->domainClasses() as $class) {
+        foreach ($classes as $class) {
             $reflection = new ReflectionClass($class);
+
+            if ($reflection->implementsInterface(CapabilityDefinitionInterface::class) && $this->definitionHasScope($class)) {
+                $found[] = $class . ': capabilityOptions()';
+            }
+
             $targets = [$class => $reflection->getAttributes(Auth::class)];
 
             foreach ($reflection->getMethods() as $method) {
@@ -174,13 +230,55 @@ final class DomainAccessDeclarationsTest extends TestCase
                 foreach ($attributes as $attribute) {
                     $arguments = $attribute->getArguments();
                     if (\array_key_exists('context', $arguments) || \array_key_exists('instanceId', $arguments) || \array_key_exists(2, $arguments) || \array_key_exists(3, $arguments)) {
-                        $found[] = $target;
+                        $found[] = $target . ': #[Auth] context or instanceId';
+                    }
+
+                    foreach ($attribute->newInstance()->requirements as $requirement) {
+                        if ($this->hasScopeKey($requirement->options)) {
+                            $found[] = $target . ': requirement options';
+                        }
+
+                        $definition = $requirement->definition ?? ($requirement->definitionClass !== null ? $this->instantiate($requirement->definitionClass) : null);
+                        if ($definition instanceof CapabilityDefinitionInterface && $this->hasScopeKey($definition->capabilityOptions())) {
+                            $found[] = $target . ': capabilityOptions()';
+                        }
                     }
                 }
             }
         }
 
-        self::assertSame([], $found);
+        return $found;
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function definitionHasScope(string $class): bool
+    {
+        $definition = $this->instantiate($class);
+
+        return $definition instanceof CapabilityDefinitionInterface && $this->hasScopeKey($definition->capabilityOptions());
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function instantiate(string $class): object
+    {
+        $reflection = new ReflectionClass($class);
+        $constructor = $reflection->getConstructor();
+
+        self::assertTrue($reflection->isInstantiable() && (!$constructor instanceof ReflectionMethod || $constructor->getNumberOfRequiredParameters() === 0), $class . ' must be built without arguments so its capabilityOptions() can be read');
+
+        return $reflection->newInstance();
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function hasScopeKey(array $options): bool
+    {
+        return \array_key_exists('contextlevel', $options) || \array_key_exists('instanceid', $options);
     }
 
     /**

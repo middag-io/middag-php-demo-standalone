@@ -73,7 +73,7 @@ final class SecurityTest extends DemoTestCase
 
         $user = $this->service(UserRepository::class)->findByEmail(UserSeeder::SUPERVISOR_EMAIL);
         self::assertInstanceOf(User::class, $user);
-        self::assertTrue($hasher->verify($user->passwordHash, UserSeeder::DEFAULT_PASSWORD));
+        self::assertTrue($hasher->verify($user->passwordHash, self::password()));
         self::assertFalse($hasher->verify($user->passwordHash, 'wrong'));
         self::assertFalse($hasher->needsRehash($user->passwordHash));
     }

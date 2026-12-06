@@ -23,3 +23,11 @@ if (is_dir($cache)) {
 }
 
 require __DIR__ . '/../vendor/autoload.php';
+
+// The seeded logins read their password from DEMO_USER_PASSWORD; no password
+// is a constant, so the suite generates one per run unless the caller set it.
+if (!is_string(getenv('DEMO_USER_PASSWORD')) || getenv('DEMO_USER_PASSWORD') === '') {
+    $password = bin2hex(random_bytes(12));
+    putenv('DEMO_USER_PASSWORD=' . $password);
+    $_ENV['DEMO_USER_PASSWORD'] = $_SERVER['DEMO_USER_PASSWORD'] = $password;
+}

@@ -270,7 +270,7 @@ Generated from `middag-io/framework` v2.0.0-rc.12 and `middag-io/ui` v2.0.0-rc.8
 | Symbol | Status | Artifact or reason | Tests | E2E |
 |---|---|---|---|---|
 | `Kernel\Bootstrap\BootIsolateFailurePolicy` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
-| `Kernel\Bootstrap\EnvConfigResolver` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher` | — |
+| `Kernel\Bootstrap\EnvConfigResolver` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher`<br>`SecurityTest::webhookIsSignedSentAndRetriedOnce` | — |
 | `Kernel\Bootstrap\NullMaintenanceGate` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Kernel\Conformance\BootstrapConformanceTestCase` | host | A host-adapter contract or conformance kit; the moodle and wordpress adapters implement and run it in their own suites. | — | — |
 | `Kernel\Conformance\ConfigResolverConformanceTestCase` | host | A host-adapter contract or conformance kit; the moodle and wordpress adapters implement and run it in their own suites. | — | — |
@@ -417,8 +417,8 @@ Generated from `middag-io/framework` v2.0.0-rc.12 and `middag-io/ui` v2.0.0-rc.8
 | Symbol | Status | Artifact or reason | Tests | E2E |
 |---|---|---|---|---|
 | `Security\Contract\SignatureVerifierInterface` | covered | `domain/Notification/TicketWebhookNotifier.php` | `SecurityTest::webhookIsSignedSentAndRetriedOnce` | — |
-| `Security\Enum\SignatureEncoding` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher` | — |
-| `Security\HmacSignatureVerifier` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher` | — |
+| `Security\Enum\SignatureEncoding` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher`<br>`SecurityTest::base64EncodingSignsTheSamePayloadDifferently` | — |
+| `Security\HmacSignatureVerifier` | covered | `tests/SecurityTest.php` | `SecurityTest::seededUserVerifiesThroughThePasswordHasher`<br>`SecurityTest::base64EncodingSignsTheSamePayloadDifferently` | — |
 
 ### Shared — 12 `@api`: 12 covered, 0 host, 0 gap
 

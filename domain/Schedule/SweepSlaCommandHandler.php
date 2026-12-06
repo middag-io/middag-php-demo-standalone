@@ -20,9 +20,11 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Dispatches EscalateSlaCommand for each open high or urgent ticket whose due
- * time has passed and that was not escalated yet, and returns how many it
- * dispatched. The escalation handler marks the ticket (`escalated_at`), so a
- * later sweep skips it.
+ * time has passed and that was not escalated for the breach yet, and returns
+ * how many it dispatched. The escalation handler marks the ticket
+ * (`sla_breached_at`), so a later sweep skips it. The mark of the escalation on
+ * creation (`escalated_at`) is a different one: a ticket escalated when it was
+ * created is still escalated once when its SLA breaches.
  */
 #[AsMessageHandler]
 final readonly class SweepSlaCommandHandler
@@ -39,11 +41,11 @@ final readonly class SweepSlaCommandHandler
             ->whereNotIn('status', ['resolved', 'closed'])
             ->whereNotNull('due_at')
             ->where('due_at', '<', time())
-            ->whereNull('escalated_at')
+            ->whereNull('sla_breached_at')
             ->get();
 
         foreach ($breached as $ticket) {
-            $this->bus->dispatch(new EscalateSlaCommand((int) $ticket->id, (string) $ticket->priority));
+            $this->bus->dispatch(new EscalateSlaCommand((int) $ticket->id, (string) $ticket->priority, EscalateSlaCommand::REASON_BREACH));
         }
 
         $this->logger->info('SLA sweep ran', ['breached' => $breached->count()]);

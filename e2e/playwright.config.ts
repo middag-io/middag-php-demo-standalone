@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -12,6 +13,13 @@ const FAULT_PORT = Number(process.env.E2E_FAULT_PORT ?? PORT + 1);
 const BASE_URL = `http://localhost:${PORT}`;
 const FAULT_URL = `http://localhost:${FAULT_PORT}`;
 const STORAGE = 'fixtures/.auth/user.json';
+
+// The seeded logins read their password from DEMO_USER_PASSWORD and no password
+// is a constant: one is generated per run unless the caller set it. The worker
+// processes and the web servers inherit it from this process. seed:demo runs
+// only with debug on, so debug is set for that one command and the servers
+// run as configured.
+process.env.DEMO_USER_PASSWORD ||= randomBytes(12).toString('hex');
 
 export default defineConfig({
   testDir: '.',
@@ -72,7 +80,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `cd .. && rm -f shells/standalone/var/demo.sqlite && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${PORT} -t shells/standalone/public shells/standalone/public/index.php`,
+      command: `cd .. && rm -f shells/standalone/var/demo.sqlite && php shells/standalone/bin/console install:db && APP_DEBUG=1 php shells/standalone/bin/console seed:demo && php -S localhost:${PORT} -t shells/standalone/public shells/standalone/public/index.php`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -82,7 +90,7 @@ export default defineConfig({
     {
       // The variables reach the PHP process environment; DemoEnv reads them even
       // when variables_order leaves $_ENV empty.
-      command: `cd .. && rm -f shells/standalone/var/fault.sqlite && php shells/standalone/bin/console install:db && php shells/standalone/bin/console seed:demo && php -S localhost:${FAULT_PORT} -t shells/standalone/public shells/standalone/public/index.php`,
+      command: `cd .. && rm -f shells/standalone/var/fault.sqlite && php shells/standalone/bin/console install:db && APP_DEBUG=1 php shells/standalone/bin/console seed:demo && php -S localhost:${FAULT_PORT} -t shells/standalone/public shells/standalone/public/index.php`,
       url: `${FAULT_URL}/login`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

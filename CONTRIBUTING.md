@@ -34,7 +34,7 @@ what belongs here:
 
 ```bash
 composer install
-composer install:db    # create + seed the SQLite schema (login: demo@middag.io / middag)
+composer install:db    # create + seed the SQLite schema (login: demo@middag.io; password from DEMO_USER_PASSWORD, or the one seed:demo printed)
 composer serve         # http://localhost:8080
 composer test          # PHPUnit — boots the real stack against in-memory SQLite, no mocks
 ```

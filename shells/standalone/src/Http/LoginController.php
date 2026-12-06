@@ -44,6 +44,11 @@ use Symfony\Contracts\Cache\CacheInterface;
  * The login screen is emitted as a contract-driven form_panel; rendering it
  * needs a CUSTOM @middag-io/react login component (the lib ships none), which is
  * future `ui/` work — the backend (this controller + the contract) is complete.
+ *
+ * Throttling follows Symfony's DefaultLoginRateLimiter: the IP limiter is
+ * consumed first, then the email|IP one. Known exception, kept for parity with
+ * Symfony: a successful login resets both limiters, the IP one included, so a
+ * client that knows one valid password can clear its own IP budget.
  */
 #[Auth(login: false)]
 final class LoginController extends AbstractController
@@ -52,11 +57,6 @@ final class LoginController extends AbstractController
 
     /** The cache key of the dummy hash an unknown email is verified against. */
     public const string DUMMY_HASH_CACHE_KEY = 'login.dummy_hash';
-
-    /** Symfony's own bound for a plain password. */
-    private const int MAX_PASSWORD_BYTES = PasswordHasherInterface::MAX_PASSWORD_LENGTH;
-
-    private const int MAX_EMAIL_LENGTH = 254;
 
     public function __construct(
         private readonly AuthenticatorInterface $auth,
@@ -118,11 +118,20 @@ final class LoginController extends AbstractController
         $password = (string) $payload->get('password', '');
         $ip = (string) $this->request->getClientIp();
 
-        // Login throttling as Symfony's: email plus client IP, and client IP
-        // alone, so nobody locks a known account out from another address.
+        // The login form bounds the email and the password (in bytes): a long
+        // input is a 422 and never reaches the repository or the hasher.
+        $this->form->hydrate(['email' => $email, 'password' => $password]);
+        $this->form->validate();
+        if (!$this->form->isSubmittedAndValid()) {
+            return new Response('Invalid email or password format.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Login throttling as Symfony's DefaultLoginRateLimiter: client IP
+        // first, then email plus client IP, so nobody locks a known account out
+        // from another address and a refused IP never touches the email limiter.
         // Each attempt is debited before the password is checked (the limiter
         // factories hold a lock), so parallel requests cannot pass the limit.
-        $limiters = [$this->emailIpLimiter->create($email . '|' . $ip), $this->ipLimiter->create($ip)];
+        $limiters = [$this->ipLimiter->create($ip), $this->emailIpLimiter->create($email . '|' . $ip)];
         foreach ($limiters as $limiter) {
             $limit = $limiter->consume(1);
             if (!$limit->isAccepted()) {
@@ -132,14 +141,12 @@ final class LoginController extends AbstractController
             }
         }
 
-        $user = mb_strlen($email) <= self::MAX_EMAIL_LENGTH && \strlen($password) <= self::MAX_PASSWORD_BYTES
-            ? $this->users->findByEmail($email)
-            : null;
+        $user = $this->users->findByEmail($email);
 
         // An unknown email costs the same single verify() as a known one: it
         // runs against a dummy hash kept in the app cache, never made per request.
         $hash = $user instanceof User ? $user->passwordHash : $this->dummyHash();
-        $valid = \strlen($password) <= self::MAX_PASSWORD_BYTES && $this->hasher->verify($hash, $password);
+        $valid = $this->hasher->verify($hash, $password);
 
         if (!$user instanceof User || !$valid) {
             $this->flash('error', 'Invalid credentials.');

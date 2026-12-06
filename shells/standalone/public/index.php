@@ -22,9 +22,22 @@ if (PHP_SAPI === 'cli-server') {
     }
 }
 
-// The artifact carries its own vendor/; the working tree uses the root one.
-require is_file(__DIR__ . '/../vendor/autoload.php') ? __DIR__ . '/../vendor/autoload.php' : dirname(__DIR__, 3) . '/vendor/autoload.php';
+// The artifact carries its own vendor/ and must not reach outside itself; only
+// the working tree (this folder is shells/standalone of the repository) uses
+// the root vendor/.
+$middagShell = dirname(__DIR__);
+$middagRoot = dirname($middagShell, 2);
+if (is_file($middagShell . '/vendor/autoload.php')) {
+    require $middagShell . '/vendor/autoload.php';
+} elseif (realpath($middagRoot . '/shells/standalone') === realpath($middagShell) && is_file($middagRoot . '/vendor/autoload.php')) {
+    require $middagRoot . '/vendor/autoload.php';
+} else {
+    fwrite(STDERR, 'vendor/autoload.php is missing: run composer install in ' . $middagShell . PHP_EOL);
+
+    exit(1);
+}
+unset($middagShell, $middagRoot);
 
 /** @var Closure(): StandaloneApp $app */
 $app = require __DIR__ . '/../app.php';
-$app()->run(Request::createFromGlobals());
+$app->__invoke()->run(Request::createFromGlobals());
