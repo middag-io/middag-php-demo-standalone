@@ -167,7 +167,7 @@ final class LicensePerFolderTest extends TestCase
         self::assertMatchesRegularExpression('/shells\/standalone\/\s*\|\s*Apache-2\.0/', $notice);
         self::assertMatchesRegularExpression('/shells\/moodle\/\s*\|\s*GPL-3\.0-or-later/', $notice);
         self::assertMatchesRegularExpression('/shells\/wordpress\/\s*\|\s*GPL-2\.0-or-later/', $notice);
-        self::assertMatchesRegularExpression('/bundle domain\/ under Apache-2\.0 and are\s+distributed under the GNU GPL version 3/', $notice);
+        self::assertMatchesRegularExpression('/bundle domain\/ under Apache-2\.0 and be\s+distributed under the GNU GPL version 3/', $notice);
     }
 
     #[Test]
@@ -245,6 +245,27 @@ final class LicensePerFolderTest extends TestCase
         self::assertFalse(LicenseRules::isCovered('ui/dist/assets/app.js', ''));
         self::assertTrue(LicenseRules::isCovered('shells/standalone/bin/console', "#!/usr/bin/env php\n<?php"));
         self::assertFalse(LicenseRules::isCovered('Makefile', 'all:'));
+    }
+
+    /**
+     * A folder or file type quietly dropped from the rules would still leave
+     * the total above its floor, so each one the repository holds is named.
+     */
+    #[Test]
+    public function everyOwnedFolderAndFileTypeIsCovered(): void
+    {
+        foreach (['domain/X.php', 'shells/standalone/src/X.php', 'tests/XTest.php', 'bin/tool.php', 'ui/src/x.ts', 'ui/src/x.tsx', 'e2e/core/x.spec.ts', 'e2e/scripts/x.mjs', 'bin/run.sh'] as $path) {
+            self::assertTrue(LicenseRules::isCovered($path, ''), $path . ' is covered');
+        }
+
+        $folders = [];
+        foreach (array_keys($this->covered()) as $path) {
+            $folders[explode('/', $path, 2)[0]] = true;
+        }
+
+        foreach (['domain', 'shells', 'tests', 'bin', 'ui', 'e2e'] as $folder) {
+            self::assertArrayHasKey($folder, $folders, $folder . '/ has covered files');
+        }
     }
 
     /**
