@@ -37,16 +37,21 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
  *
  * The comment, the mark of the reason (`escalated_at` on creation,
  * `sla_breached_at` for a breached SLA) and the hook run in one transaction: a
- * failed attempt leaves nothing behind, so a retry writes one comment. A ticket
- * already marked for the reason is skipped, so a duplicate message escalates
- * nothing. A ticket the saving guard refuses throws TicketNotSavedException,
- * which rolls the comment back and reaches Messenger as
+ * failed attempt leaves nothing behind, so a retry writes one comment. The mark
+ * is claimed by a conditional update (`... WHERE <mark> IS NULL`): a duplicate
+ * message, or a second worker handling the same escalation at the same time,
+ * changes no row and leaves without writing. A ticket the saving guard refuses
+ * throws TicketNotSavedException, which rolls the claim back and reaches
+ * Messenger as
  * UnrecoverableMessageHandlingException: the guard refuses a retry the same
  * way, so the message goes to the failure transport.
  */
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
 {
+    /** The mark columns a command may name; the claim interpolates only these. */
+    private const array MARK_COLUMNS = ['escalated_at', 'sla_breached_at'];
+
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
@@ -79,25 +84,42 @@ final readonly class EscalateSlaCommandHandler
 
     private function escalate(EscalateSlaCommand $command): int
     {
-        // Read the mark again inside the transaction: a message handled by
-        // another worker since the read above has set it. On SQLite the
-        // second writer then waits for the first to commit; excluding a
-        // concurrent worker on every database needs the affected row count of
-        // a conditional update, which the framework provides in its next
-        // release candidate (DEMO-001, "Tests that prove it").
-        // The mark is written on this fresh read, never on the row read before
-        // the transaction: save() writes every column, so writing the earlier
-        // copy would undo a change made in between (a status set by an agent,
-        // the mark of the other reason).
+        $column = $command->markColumn();
+        if (!\in_array($column, self::MARK_COLUMNS, true)) {
+            throw new UnrecoverableMessageHandlingException(sprintf('Unknown escalation mark column "%s".', $column));
+        }
+
+        // Claim the mark with a conditional update: of two workers handling
+        // the same escalation at the same time, only the one whose update
+        // changes the row goes on; the other leaves without writing.
+        $now = time();
+        $claimed = $this->connection->execute(
+            sprintf('UPDATE helpdesk_tickets SET %s = ? WHERE id = ? AND %s IS NULL', $column, $column),
+            [$now, $command->ticketId],
+        );
+        if (1 !== $claimed) {
+            if (!Ticket::find($command->ticketId) instanceof Ticket) {
+                throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
+            }
+
+            $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId, 'reason' => $command->reason]);
+
+            return 0;
+        }
+
+        // Read the row after the claim, which holds its write lock, and save
+        // it through the model so the saving guard still validates it. The
+        // copy read before the transaction is never written: save() writes
+        // every column, so it would undo a change made in between (a status
+        // set by an agent, the mark of the other reason).
         $ticket = Ticket::find($command->ticketId);
         if (!$ticket instanceof Ticket) {
             throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
         }
 
-        if (null !== $ticket->getAttribute($command->markColumn())) {
-            $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId, 'reason' => $command->reason]);
-
-            return 0;
+        // A refused write throws, so the transaction rolls the claim back.
+        if (!$ticket->save()) {
+            throw TicketNotSavedException::refused('escalation', $command->ticketId);
         }
 
         $comment = new Comment([
@@ -115,15 +137,9 @@ final readonly class EscalateSlaCommandHandler
                     (string) $ticket->subject,
                 ),
             'is_internal' => true,
-            'created_at' => time(),
+            'created_at' => $now,
         ]);
         $comment->save();
-
-        $ticket->setAttribute($command->markColumn(), time());
-        // A refused write throws, so the transaction rolls the comment back.
-        if (!$ticket->save()) {
-            throw TicketNotSavedException::refused('escalation', $command->ticketId);
-        }
 
         $commentId = (int) $comment->getKey();
         $this->logger->info('SLA escalation notified', [

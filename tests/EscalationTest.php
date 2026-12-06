@@ -186,6 +186,24 @@ final class EscalationTest extends DemoTestCase
     }
 
     #[Test]
+    public function twoWorkersHandlingTheSameEscalationWriteItOnce(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $command = new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH);
+        $first = $this->service(EscalateSlaCommandHandler::class);
+        $firstResult = null;
+        // The second worker has read the unmarked row; the first worker then
+        // escalates the ticket before the second one claims the mark.
+        $second = $this->handlerWithWorkBeforeTheTransaction(static function () use ($first, $command, &$firstResult): void {
+            $firstResult = $first($command);
+        });
+
+        self::assertSame(0, $second($command), 'the second claim changes no row');
+        self::assertGreaterThan(0, $firstResult);
+        self::assertSame(1, $this->breachCount($ticketId), 'one comment for the two workers');
+    }
+
+    #[Test]
     public function aTicketTheGuardRefusesGoesToTheFailureTransport(): void
     {
         $ticketId = $this->breachedTicket();
@@ -207,12 +225,28 @@ final class EscalationTest extends DemoTestCase
     private function handlerWithAWriteBeforeTheTransaction(string $sql, array $params): EscalateSlaCommandHandler
     {
         $real = $this->service(ConnectionAdapterInterface::class);
-        $connection = $this->createMock(ConnectionAdapterInterface::class);
-        $connection->method('transaction')->willReturnCallback(static function (callable $work) use ($real, $sql, $params): mixed {
+
+        return $this->handlerWithWorkBeforeTheTransaction(static function () use ($real, $sql, $params): void {
             $real->execute($sql, $params);
+        });
+    }
+
+    /**
+     * A handler whose transaction first runs $before, as another worker would
+     * between the handler's first read and its transaction.
+     *
+     * @param callable(): void $before
+     */
+    private function handlerWithWorkBeforeTheTransaction(callable $before): EscalateSlaCommandHandler
+    {
+        $real = $this->service(ConnectionAdapterInterface::class);
+        $connection = $this->createMock(ConnectionAdapterInterface::class);
+        $connection->method('transaction')->willReturnCallback(static function (callable $work) use ($real, $before): mixed {
+            $before();
 
             return $real->transaction($work);
         });
+        $connection->method('execute')->willReturnCallback(static fn (string $sql, array $params = []): int => $real->execute($sql, $params));
 
         return new EscalateSlaCommandHandler(
             $this->service(LoggerInterface::class),
