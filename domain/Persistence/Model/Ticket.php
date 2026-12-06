@@ -16,6 +16,7 @@ use Middag\Framework\Persistence\Attribute\EntityType;
 use Middag\Framework\Persistence\Relation\BelongsToMany;
 use Middag\Framework\Persistence\Relation\HasMany;
 use Middag\Framework\Persistence\Relation\HasOne;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * Active-Record ticket — the Laravel-Eloquent-style experience.
@@ -43,6 +44,7 @@ use Middag\Framework\Persistence\Relation\HasOne;
  * @property null|int    $sla_breached_at unix timestamp of the escalation for a breached SLA
  * @property int         $created_at      unix timestamp
  */
+#[Exclude]
 #[EntityType(key: 'ticket', label: 'Ticket')]
 final class Ticket extends HelpdeskModel
 {
