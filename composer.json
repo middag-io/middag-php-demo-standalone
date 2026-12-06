@@ -50,6 +50,7 @@
       "Middag\\Demo\\Helpdesk\\Tests\\": "tests/"
     }
   },
+  "minimum-stability": "stable",
   "prefer-stable": true,
   "config": {
     "platform": {
