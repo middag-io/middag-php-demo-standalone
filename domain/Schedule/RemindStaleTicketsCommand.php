@@ -20,7 +20,7 @@ use Middag\Framework\Bus\Contract\CommandInterface;
  * help desk of the tickets left `pending` for longer than
  * RemindStaleTicketsCommandHandler::STALE_AFTER.
  */
-#[RecurringCommand(every: '1 hour')]
+#[RecurringCommand(every: '1 day')]
 final readonly class RemindStaleTicketsCommand implements CommandInterface
 {
     public function toPayload(): array

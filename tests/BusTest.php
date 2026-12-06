@@ -101,12 +101,12 @@ final class BusTest extends DemoTestCase
     {
         $attributes = (new ReflectionClass(RemindStaleTicketsCommand::class))->getAttributes(RecurringCommand::class);
         self::assertCount(1, $attributes);
-        self::assertSame('1 hour', $attributes[0]->newInstance()->every);
+        self::assertSame('1 day', $attributes[0]->newInstance()->every);
 
         [$code, $output] = $this->console('debug:scheduler');
         self::assertSame(0, $code, $output);
         self::assertStringContainsString('*/5 * * * *', $output);
-        self::assertStringContainsString('every 1 hour', $output, 'the scheduler lists the hourly stale reminder');
+        self::assertStringContainsString('every 1 day', $output, 'the scheduler lists the daily stale reminder');
     }
 
     #[Test]
