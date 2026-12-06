@@ -35,7 +35,9 @@ final readonly class TransitionTicketCommandHandler
         $ticket = Ticket::findOrFail($command->id);
         $ticket->status = $command->toStatus;
         $ticket->resolved_at = in_array($command->toStatus, ['resolved', 'closed'], true) ? time() : null;
-        $ticket->save();
+        if (!$ticket->save()) {
+            throw TicketNotSavedException::refused('transition', $command->id);
+        }
 
         $this->logger->info('TransitionTicketCommand handled', ['id' => $command->id, 'to' => $command->toStatus]);
         $this->hooks->doAction('demo.ticket.transitioned', $command->id, $command->toStatus);

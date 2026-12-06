@@ -42,7 +42,10 @@ final readonly class UpdateTicketCommandHandler
         $ticket->sla_policy_id = $command->slaPolicyId;
         $ticket->tags = $command->tags;
         $ticket->satisfaction = $command->satisfaction;
-        $ticket->save();
+        if (!$ticket->save()) {
+            throw TicketNotSavedException::refused('update', $command->id);
+        }
+
         Tag::syncTicket($command->id, $ticket->tags);
 
         $this->logger->info('UpdateTicketCommand handled', ['id' => $command->id]);
