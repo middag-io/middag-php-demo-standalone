@@ -10,29 +10,27 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Helpdesk\Tests\Support\Security;
+namespace Middag\Demo\Helpdesk\Tests\Support\Login;
 
 use Middag\Framework\Kernel\Module\AbstractModule;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 /**
- * Test-only module: decorates the composition's password hasher with
- * CountingPasswordHasher. Only the security defaults test lists it.
+ * Test-only module: binds {@see SpyPasswordHasher} as the password hasher, so
+ * a login test reads the calls the controller made.
  */
 #[Exclude]
-final class CountingHasherModule extends AbstractModule
+final class LoginSpyModule extends AbstractModule
 {
-    protected const MODULE_IDNUMBER = 'test_counting_hasher';
+    protected const MODULE_IDNUMBER = 'test_login_spy';
 
     protected const REQUIRES = ['helpdesk_standalone'];
 
     public function build(ContainerBuilder $container): void
     {
-        $container->register(CountingPasswordHasher::class, CountingPasswordHasher::class)
-            ->setDecoratedService(PasswordHasherInterface::class)
-            ->setArguments([new Reference(CountingPasswordHasher::class . '.inner')]);
+        $container->register(SpyPasswordHasher::class, SpyPasswordHasher::class)->setPublic(true);
+        $container->setAlias(PasswordHasherInterface::class, SpyPasswordHasher::class)->setPublic(true);
     }
 }

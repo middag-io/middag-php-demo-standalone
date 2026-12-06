@@ -64,7 +64,7 @@ final class ComposerNoLocalRepositoryTest extends TestCase
     #[Test]
     public function shellLocksAgreeWithTheRootLock(): void
     {
-        $root = $this->versions($this->json($this->root() . '/composer.lock'));
+        $root = $this->versions($this->committedRootLock());
         $problems = [];
 
         foreach ($this->manifests() as $path) {
@@ -212,6 +212,29 @@ final class ComposerNoLocalRepositoryTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    /**
+     * The root lock as committed: the highest and lowest CI jobs resolve the
+     * root manifest again, so the working copy of composer.lock is not the
+     * one the shell lock is pinned to.
+     *
+     * @return array<string, mixed>
+     */
+    private function committedRootLock(): array
+    {
+        $output = [];
+        $status = 1;
+        exec('git -C ' . escapeshellarg($this->root()) . ' show HEAD:composer.lock 2>/dev/null', $output, $status);
+
+        if (0 !== $status) {
+            return $this->json($this->root() . '/composer.lock');
+        }
+
+        $data = json_decode(implode("\n", $output), true);
+        self::assertIsArray($data, 'HEAD:composer.lock');
+
+        return $data;
+    }
+
     private function json(string $path): array
     {
         $data = json_decode((string) file_get_contents($path), true);

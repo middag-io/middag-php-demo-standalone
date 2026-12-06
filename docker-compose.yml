@@ -21,7 +21,7 @@ services:
       - .:/app                 # edits reflect immediately (no rebuild)
       - /app/vendor            # keep the image vendor (do not shadow with host)
       - /app/ui/node_modules
-    # SQLite + logs persist on the host under ./var (bind mount above).
+    # SQLite + logs persist on the host under ./shells/standalone/var (bind mount above).
 
   worker:
     build:

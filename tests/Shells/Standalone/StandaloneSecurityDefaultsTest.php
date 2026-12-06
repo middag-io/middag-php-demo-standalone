@@ -16,12 +16,13 @@ use FilesystemIterator;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Demo\Helpdesk\Shell\Standalone\Entity\User;
+use Middag\Demo\Helpdesk\Shell\Standalone\Http\LoginController;
 use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Schema\DemoMigrationRunner;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use Middag\Demo\Helpdesk\Tests\Support\Security\CountingHasherModule;
-use Middag\Demo\Helpdesk\Tests\Support\Security\CountingPasswordHasher;
+use Middag\Demo\Helpdesk\Tests\Support\Login\LoginSpyModule;
+use Middag\Demo\Helpdesk\Tests\Support\Login\SpyPasswordHasher;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Auth\CapabilityRequirement;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
@@ -41,12 +42,14 @@ use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The security defaults of the standalone shell, over the compiled
  * composition: login is required by default, the login and logout posts need
  * a token, the login answers the same for an unknown user and a wrong
- * password at the cost of one verify(), throttles, bounds its input, rehashes
+ * password at the cost of one verify() and no hash(), debits the throttle
+ * before the password check, bounds its input, rehashes
  * and puts only name, email and capabilities on the session; the capability
  * keys come from the session and change at the next login; the install
  * creates no login, the seed needs debug, no password is a constant and no
@@ -60,7 +63,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        CountingPasswordHasher::reset();
+        $this->spy()->reset();
     }
 
     #[Test]
@@ -98,16 +101,21 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     #[Test]
     public function passwordVerifyOrder(): void
     {
-        $hasher = $this->service(PasswordHasherInterface::class);
+        $hasher = $this->spy();
         $hash = $hasher->hash('s3cret-pass');
 
         self::assertTrue($hasher->verify($hash, 's3cret-pass'));
         self::assertFalse($hasher->verify('s3cret-pass', $hash), 'hash and password swapped never verify');
 
-        $this->login(UserSeeder::AGENT_EMAIL, self::password());
+        $stored = $this->user(UserSeeder::AGENT_EMAIL)->passwordHash;
+        $hasher->reset();
+        $response = $this->login(UserSeeder::AGENT_EMAIL, self::password());
+
+        self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
+        self::assertSame('/', $response->headers->get('Location'));
         self::assertTrue($this->auth()->check());
-        self::assertSame($this->user(UserSeeder::AGENT_EMAIL)->passwordHash, CountingPasswordHasher::$lastVerify[0] ?? null, 'the login passes the stored hash first');
-        self::assertSame(self::password(), CountingPasswordHasher::$lastVerify[1] ?? null);
+        self::assertSame('verify', $hasher->calls[0][0] ?? null, 'verify() is the first hasher call');
+        self::assertSame([$stored, self::password()], $hasher->calls[0][1], 'the login passes the stored hash first');
     }
 
     #[Test]
@@ -127,24 +135,46 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     #[Test]
     public function unknownUserStillRunsOneVerify(): void
     {
-        $this->login('nobody@middag.io', 'whatever-pass');
-        self::assertSame(1, CountingPasswordHasher::$verifies);
+        $hasher = $this->spy();
+        $dummy = $hasher->hash('dummy-password');
+        $cache = $this->service(CacheInterface::class);
+        $cache->delete(LoginController::DUMMY_HASH_CACHE_KEY);
+        $cache->get(LoginController::DUMMY_HASH_CACHE_KEY, static fn (): string => $dummy);
+
+        $hasher->reset();
+        self::assertSame(Response::HTTP_SEE_OTHER, $this->login('nobody@middag.io', 'whatever-pass')->getStatusCode());
+        self::assertNotContains('hash', $hasher->names(), 'the dummy hash comes from the app cache, never per request');
+        self::assertSame(1, $this->verifies());
+        self::assertSame([$dummy, 'whatever-pass'], $hasher->calls[array_search('verify', $hasher->names(), true)][1]);
 
         $this->login(UserSeeder::SUPERVISOR_EMAIL, 'whatever-pass');
-        self::assertSame(2, CountingPasswordHasher::$verifies, 'a wrong password costs the same one verify()');
+        self::assertSame(2, $this->verifies(), 'a wrong password costs the same one verify()');
     }
 
     #[Test]
     public function repeatedFailuresAre429(): void
     {
+        $hasher = $this->spy();
+
+        // Inside verify(), the attempt under check is already debited.
+        $limiter = $this->service('helpdesk.login_limiter.email_ip')->create(UserSeeder::AGENT_EMAIL . '|127.0.0.1');
+        $remaining = [];
+        $hasher->onVerify = static function () use ($limiter, &$remaining): void {
+            $remaining[] = $limiter->consume(0)->getRemainingTokens();
+        };
+
         for ($attempt = 0; $attempt < 5; ++$attempt) {
             self::assertSame(Response::HTTP_SEE_OTHER, $this->login(UserSeeder::AGENT_EMAIL, 'wrong-pass')->getStatusCode());
         }
+        self::assertSame([4, 3, 2, 1, 0], $remaining, 'each attempt is debited before the password check');
 
-        $blocked = $this->login(UserSeeder::AGENT_EMAIL, self::password());
-
-        self::assertSame(Response::HTTP_TOO_MANY_REQUESTS, $blocked->getStatusCode());
-        self::assertGreaterThan(0, (int) $blocked->headers->get('Retry-After'));
+        $hasher->reset();
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            $blocked = $this->login(UserSeeder::AGENT_EMAIL, self::password());
+            self::assertSame(Response::HTTP_TOO_MANY_REQUESTS, $blocked->getStatusCode());
+            self::assertGreaterThan(0, (int) $blocked->headers->get('Retry-After'));
+        }
+        self::assertSame([], $hasher->names(), 'a refused attempt never reaches verify()');
         self::assertFalse($this->auth()->check());
     }
 
@@ -156,7 +186,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         self::assertLessThanOrEqual(PasswordHasherInterface::MAX_PASSWORD_LENGTH, mb_strlen($password));
 
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $this->login(UserSeeder::AGENT_EMAIL, $password)->getStatusCode());
-        self::assertSame(0, CountingPasswordHasher::$verifies, 'an over-long password never reaches the hasher');
+        self::assertSame(0, $this->verifies(), 'an over-long password never reaches the hasher');
         self::assertFalse($this->auth()->check());
     }
 
@@ -166,7 +196,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         $email = str_repeat('a', 250) . '@middag.io';
 
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $this->login($email, self::password())->getStatusCode());
-        self::assertSame(0, CountingPasswordHasher::$verifies);
+        self::assertSame(0, $this->verifies());
         self::assertFalse($this->auth()->check());
     }
 
@@ -363,7 +393,20 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
 
     protected function extraModules(): array
     {
-        return [CountingHasherModule::class];
+        return [LoginSpyModule::class];
+    }
+
+    private function spy(): SpyPasswordHasher
+    {
+        $hasher = $this->service(PasswordHasherInterface::class);
+        self::assertInstanceOf(SpyPasswordHasher::class, $hasher);
+
+        return $hasher;
+    }
+
+    private function verifies(): int
+    {
+        return \count(array_keys($this->spy()->names(), 'verify', true));
     }
 
     private function login(string $email, string $password): Response

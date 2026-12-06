@@ -140,11 +140,16 @@ final class BusTest extends DemoTestCase
         self::assertGreaterThan(0, $due);
     }
 
+    /**
+     * A ticket written straight to the table: the create command would queue
+     * its own escalation, and an escalated ticket is out of the sweep.
+     */
     private function ticket(string $subject, string $priority, int $dueAt): int
     {
-        $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: $subject, priority: $priority, customerId: 1, dueAt: $dueAt));
+        $ticket = new Ticket(['subject' => $subject, 'status' => 'open', 'priority' => $priority, 'channel' => 'web', 'customer_id' => 1, 'due_at' => $dueAt, 'created_at' => time()]);
+        $ticket->save();
 
-        return (int) $envelope->last(HandledStamp::class)?->getResult();
+        return (int) $ticket->getKey();
     }
 
     private function bus(): MessageBusInterface

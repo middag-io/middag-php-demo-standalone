@@ -41,6 +41,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[Column('satisfaction', 'bigint')]
 #[Column('due_at', 'bigint')]
 #[Column('resolved_at', 'bigint')]
+#[Column('escalated_at', 'bigint')]
 #[Column('created_at', 'bigint', notnull: true, default: 0)]
 #[Index('idx_helpdesk_tickets_status', ['status'])]
 #[Index('idx_helpdesk_tickets_agent', ['agent_id'])]
