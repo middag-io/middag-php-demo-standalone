@@ -15,11 +15,12 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
+use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Http\Concerns\MapsEntityLabels;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
@@ -51,6 +52,7 @@ final class DashboardController extends AbstractController
     public function __construct(
         private readonly CustomerRepository $customers,
         private readonly AgentRepository $agents,
+        private readonly TicketRepository $tickets,
     ) {}
 
     #[Route('/', name: 'dashboard.index', methods: ['GET'])]
@@ -59,8 +61,7 @@ final class DashboardController extends AbstractController
         $customerNames = $this->idLabelMap($this->customers->latest());
         $agentNames = $this->idLabelMap($this->agents->latest());
 
-        /** @var list<Ticket> $tickets */
-        $tickets = Ticket::query()->orderBy('created_at', 'desc')->get()->all();
+        $tickets = $this->tickets->latest();
 
         $open = array_values(array_filter(
             $tickets,
@@ -96,13 +97,13 @@ final class DashboardController extends AbstractController
 
         $rows = array_map(
             static fn (Ticket $t): array => [
-                'id' => (int) $t->id,
+                'id' => (int) $t->getId(),
                 'subject' => (string) $t->subject,
                 'status' => (string) $t->status,
                 'priority' => (string) $t->priority,
-                'customer' => $customerNames[(int) $t->customer_id] ?? '—',
-                'agent' => $t->agent_id !== null ? ($agentNames[(int) $t->agent_id] ?? '—') : 'Unassigned',
-                'created' => $t->created_at ? date('Y-m-d', (int) $t->created_at) : '',
+                'customer' => $customerNames[(int) $t->customerId] ?? '—',
+                'agent' => $t->agentId !== null ? ($agentNames[(int) $t->agentId] ?? '—') : 'Unassigned',
+                'created' => $t->createdAt ? date('Y-m-d', (int) $t->createdAt) : '',
             ],
             $open,
         );
@@ -164,7 +165,7 @@ final class DashboardController extends AbstractController
         }
 
         foreach ($tickets as $t) {
-            $day = date('Y-m-d', (int) $t->created_at);
+            $day = date('Y-m-d', (int) $t->createdAt);
             if (isset($counts[$day])) {
                 ++$counts[$day];
             }

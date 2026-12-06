@@ -16,15 +16,11 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Seed;
 
 use Middag\Demo\Helpdesk\Entity\Agent;
+use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\Customer;
 use Middag\Demo\Helpdesk\Entity\SlaPolicy;
-use Middag\Demo\Helpdesk\Persistence\Model\Comment;
-use Middag\Demo\Helpdesk\Persistence\Model\Tag;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
-use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
-use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
-use Middag\Demo\Helpdesk\Persistence\Repository\SlaPolicyRepository;
-use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
 use Middag\Framework\Shared\Dto\SyncResult;
 use Middag\Framework\Shared\ValueObject\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
@@ -33,22 +29,22 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * Idempotent seeder for the help-desk demo dataset.
  *
  * Seeds the data-mapper reference tables (agents/customers/sla policies) through
- * their repositories, then the active-record tickets + comment feed through the
- * process-wide Eloquent Model connection — proving both ORM paradigms write to
- * the same SQLite engine. Re-running install:db is a no-op once agents exist.
+ * their repositories, then the tickets, tags and comment feed through the
+ * repositories that run the active-record models — both repository shapes
+ * write to the same engine. Re-running install:db is a no-op once agents exist.
  */
 #[Exclude]
 final class HelpdeskSeeder
 {
-    public static function seed(ConnectionAdapterInterface $adapter): SyncResult
+    public static function seed(HelpdeskRepositories $repositories): SyncResult
     {
-        $agents = new AgentRepository($adapter);
+        $agents = $repositories->agents;
         if ($agents->findAll() !== []) {
             return new SyncResult(0, 0); // already seeded
         }
 
-        $sla = new SlaPolicyRepository($adapter);
-        $customers = new CustomerRepository($adapter);
+        $sla = $repositories->slaPolicies;
+        $customers = $repositories->customers;
         $now = time();
 
         foreach ([
@@ -127,42 +123,43 @@ final class HelpdeskSeeder
             $agentId = $agentIds[$i % count($agentIds)];
             $customerId = (int) $custIds[$i % count($custIds)];
 
-            $ticket = new Ticket([
-                'ref' => (string) Uuid::v7(),
-                'subject' => $subject,
-                'body' => $subject . ' — reported via ' . $channel . '. Steps and context provided by the customer.',
-                'status' => $status,
-                'priority' => $priority,
-                'channel' => $channel,
-                'customer_id' => $customerId,
-                'agent_id' => $status === 'new' ? null : $agentId,
-                'sla_policy_id' => $slaByPriority[$priority] ?? null,
-                'tags' => $tags,
-                'satisfaction' => $csat,
-                'due_at' => $createdAt + 86400,
-                'resolved_at' => $resolvedAt,
-                'created_at' => $createdAt,
-            ]);
-            $ticket->save();
-            $ticketId = (int) $ticket->getKey();
-            Tag::syncTicket($ticketId, $tags);
+            $ticketId = (int) $repositories->tickets->store(new Ticket(
+                id: null,
+                subject: $subject,
+                ref: (string) Uuid::v7(),
+                body: $subject . ' — reported via ' . $channel . '. Steps and context provided by the customer.',
+                status: $status,
+                priority: $priority,
+                channel: $channel,
+                customerId: $customerId,
+                agentId: $status === 'new' ? null : $agentId,
+                slaPolicyId: $slaByPriority[$priority] ?? null,
+                tags: $tags,
+                satisfaction: $csat,
+                dueAt: $createdAt + 86400,
+                resolvedAt: $resolvedAt,
+                createdAt: $createdAt,
+            ));
+            $repositories->tags->syncTicket($ticketId, $tags);
 
-            (new Comment([
-                'ticket_id' => $ticketId,
-                'author' => $custNames[$customerId] ?? 'Customer',
-                'body' => 'Opening this ticket. ' . $subject . '.',
-                'is_internal' => false,
-                'created_at' => $createdAt + 60,
-            ]))->save();
+            $repositories->comments->save(new Comment(
+                id: null,
+                ticketId: $ticketId,
+                author: $custNames[$customerId] ?? 'Customer',
+                body: 'Opening this ticket. ' . $subject . '.',
+                isInternal: false,
+                createdAt: $createdAt + 60,
+            ));
 
             if ($status !== 'new') {
-                (new Comment([
-                    'ticket_id' => $ticketId,
-                    'author' => $agentNames[(int) $agentId] ?? 'Agent',
-                    'body' => 'Picked this up — investigating now.',
-                    'is_internal' => true,
-                    'created_at' => $createdAt + 3600,
-                ]))->save();
+                $repositories->comments->save(new Comment(
+                    id: null,
+                    ticketId: $ticketId,
+                    author: $agentNames[(int) $agentId] ?? 'Agent',
+                    body: 'Picked this up — investigating now.',
+                    isInternal: true,
+                    createdAt: $createdAt + 3600,
+                ));
             }
 
             ++$i;

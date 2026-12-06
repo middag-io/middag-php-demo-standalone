@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests;
 
+use Middag\Demo\Helpdesk\Entity\Attachment as AttachmentEntity;
 use Middag\Demo\Helpdesk\Persistence\Model\Attachment;
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Tag;
@@ -56,9 +57,9 @@ final class ModelParityTest extends DemoTestCase
     {
         $ticket = $this->ticket();
         $ticket->save();
-        $this->upload((int) $ticket->getKey(), Attachment::PENDING, time());
-        $this->upload((int) $ticket->getKey(), Attachment::PENDING, time() - Attachment::PENDING_TTL - 60);
-        $this->upload((int) $ticket->getKey(), Attachment::ATTACHED, time() - Attachment::PENDING_TTL - 60);
+        $this->upload((int) $ticket->getKey(), AttachmentEntity::PENDING, time());
+        $this->upload((int) $ticket->getKey(), AttachmentEntity::PENDING, time() - AttachmentEntity::PENDING_TTL - 60);
+        $this->upload((int) $ticket->getKey(), AttachmentEntity::ATTACHED, time() - AttachmentEntity::PENDING_TTL - 60);
 
         self::assertSame(2, Attachment::query()->count());
         self::assertSame(3, Attachment::query()->withoutGlobalScope(UnexpiredUploadScope::class)->count());
@@ -95,7 +96,7 @@ final class ModelParityTest extends DemoTestCase
         $ticket = $this->ticket(['satisfaction' => 5]);
         $ticket->save();
 
-        $attachment = $this->upload((int) $ticket->getKey(), Attachment::ATTACHED, time());
+        $attachment = $this->upload((int) $ticket->getKey(), AttachmentEntity::ATTACHED, time());
 
         self::assertArrayNotHasKey('satisfaction', $ticket->toArray());
         self::assertSame(5, $ticket->satisfaction);

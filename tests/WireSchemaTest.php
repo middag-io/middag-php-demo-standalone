@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests;
 
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
 use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
@@ -77,7 +78,7 @@ final class WireSchemaTest extends DemoTestCase
     {
         parent::setUp();
 
-        HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+        HelpdeskSeeder::seed(HelpdeskRepositories::on($this->service(ConnectionAdapterInterface::class)));
         // /coverage needs helpdesk:supervise.
         $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
     }

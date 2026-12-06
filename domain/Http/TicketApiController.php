@@ -16,11 +16,12 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http;
 
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Http\Dto\CreatedTicketResource;
 use Middag\Demo\Helpdesk\Http\Dto\TicketDto;
 use Middag\Demo\Helpdesk\Http\Middleware\ApiRequestIdMiddleware;
 use Middag\Demo\Helpdesk\Http\Request\CreateTicketRequest;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Framework\Form\EntitySourceRegistry;
 use Middag\Framework\Http\Attribute\Auth;
@@ -50,6 +51,7 @@ final class TicketApiController extends AbstractApiController
     public function __construct(
         private readonly MessageBusInterface $bus,
         private readonly EntitySourceRegistry $sources,
+        private readonly TicketRepository $tickets,
     ) {}
 
     #[Route('/api/entities/customers', name: 'api.entities.customers', methods: ['GET'])]
@@ -127,7 +129,7 @@ final class TicketApiController extends AbstractApiController
      */
     private function resource(int $id): array
     {
-        $ticket = Ticket::find($id);
+        $ticket = $this->tickets->find($id);
 
         return (new CreatedTicketResource($id, $ticket instanceof Ticket ? $ticket->ref : null))->toArray();
     }

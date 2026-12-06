@@ -87,8 +87,8 @@ final class BuildTargetLicenseTest extends TestCase
     {
         $ids = [];
         foreach ($this->shippedSources() as $contents) {
-            if (preg_match('/^(?:\/\/|#) ' . preg_quote(LicenseRules::ID_TAG, '/') . ' (\S+)$/m', $contents, $match) === 1) {
-                $ids[$match[1]] = true;
+            foreach (LicenseRules::identifiers($contents) as $id) {
+                $ids[$id] = true;
             }
         }
 

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Shell\Standalone\Console;
 
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
 use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
@@ -57,7 +58,7 @@ final class SeedDemoCommand extends Command
             $output->writeln(sprintf('<info>password:</info> %s (generated; set DEMO_USER_PASSWORD to choose one)', $this->users->generatedPassword()));
         }
 
-        $seeded = HelpdeskSeeder::seed($this->connection);
+        $seeded = HelpdeskSeeder::seed(HelpdeskRepositories::on($this->connection));
         $output->writeln(sprintf(
             '<info>help-desk:</info> %d ticket(s) seeded with agents, customers, SLA and comments%s',
             $seeded->successCount,

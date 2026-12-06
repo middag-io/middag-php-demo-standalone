@@ -17,6 +17,8 @@ namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\HelpdeskRepositories;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
 use Middag\Demo\Helpdesk\Shell\Standalone\Mail\CaptureMailTransport;
 use Middag\Demo\Helpdesk\Shell\Standalone\Schema\UserTable;
@@ -74,7 +76,7 @@ final class MailFilesSchemaTest extends DemoTestCase
         $id = (int) $ticket->getKey();
         $transport = new CaptureMailTransport(new NullTransport(), $this->dir . '/mail', false, 'test');
 
-        (new TicketCreatedNotifier(new Mailer($transport), $files))->notify($id);
+        (new TicketCreatedNotifier(new Mailer($transport), $files, $this->service(TicketRepository::class)))->notify($id);
 
         self::assertTrue($files->exists('tickets/' . $id . '/summary.txt'));
         self::assertStringContainsString('VPN drops', $files->read('tickets/' . $id . '/summary.txt'));
@@ -138,11 +140,11 @@ final class MailFilesSchemaTest extends DemoTestCase
     #[Test]
     public function seedReportsWhatItWroteAsASyncResult(): void
     {
-        $first = HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+        $first = HelpdeskSeeder::seed(HelpdeskRepositories::on($this->service(ConnectionAdapterInterface::class)));
         self::assertTrue($first->isFullSuccess());
         self::assertSame(12, $first->successCount);
 
-        $again = HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+        $again = HelpdeskSeeder::seed(HelpdeskRepositories::on($this->service(ConnectionAdapterInterface::class)));
         self::assertSame(0, $again->successCount, 'seeding is idempotent');
     }
 }

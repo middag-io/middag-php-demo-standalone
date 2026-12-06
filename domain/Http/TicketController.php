@@ -20,7 +20,10 @@ use Middag\Demo\Helpdesk\Command\AddCommentCommand;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\TransitionTicketCommand;
 use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
+use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\SlaPolicy;
+use Middag\Demo\Helpdesk\Entity\Tag;
+use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Form\CommentForm;
 use Middag\Demo\Helpdesk\Form\TicketForm;
 use Middag\Demo\Helpdesk\Hook\TicketHooks;
@@ -28,12 +31,10 @@ use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Http\Dto\TicketQueueParams;
 use Middag\Demo\Helpdesk\Http\Request\AddCommentRequest;
 use Middag\Demo\Helpdesk\Http\Request\CreateTicketRequest;
-use Middag\Demo\Helpdesk\Persistence\Model\Comment;
-use Middag\Demo\Helpdesk\Persistence\Model\Tag;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\SlaPolicyRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Demo\Helpdesk\Translation\HelpdeskMessages;
 use Middag\Framework\Form\Renderer\RendererRegistry;
@@ -116,6 +117,7 @@ final class TicketController extends AbstractController
         private readonly HelpdeskMessages $messages,
         private readonly AuthenticatorInterface $auth,
         private readonly CommentForm $commentForm,
+        private readonly TicketRepository $tickets,
     ) {}
 
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
@@ -125,17 +127,10 @@ final class TicketController extends AbstractController
         $agentNames = $this->idLabelMap($this->agents->latest());
 
         // The metric cards count the whole queue; the table shows one server page.
-        // One base query, branched with clone(): the builder is mutable, so the
-        // filtered page must not change the query the metric cards count.
-        $base = Ticket::query();
         $queue = TicketQueueQuery::fromQuery($params->toQuery());
-        $page = $queue->apply(clone $base)->paginate($queue->page, $queue->perPage);
-
-        /** @var list<Ticket> $tickets */
-        $tickets = $base->get()->all();
-
-        /** @var list<Ticket> $pageTickets */
-        $pageTickets = $page->items();
+        $page = $this->tickets->queuePage($queue->filters, $queue->search, $queue->sortColumn(), $queue->direction, $queue->page, $queue->perPage);
+        $tickets = $this->tickets->findAll();
+        $pageTickets = $page['tickets'];
 
         // The queue table is the cell-renderer showcase: each column's `variant`
         // selects the React cell, so the row VALUES are shaped per cell — a plain
@@ -147,7 +142,7 @@ final class TicketController extends AbstractController
                 $tags = $t->tags !== null && $t->tags !== '' ? explode(',', (string) $t->tags) : [];
 
                 return [
-                    'id' => (int) $t->id,
+                    'id' => (int) $t->getId(),
                     'subject' => (string) $t->subject,
                     'status' => (string) $t->status,
                     'priority' => [
@@ -156,10 +151,10 @@ final class TicketController extends AbstractController
                         'icon' => self::priorityIcon((string) $t->priority),
                     ],
                     'channel' => (string) $t->channel,
-                    'customer' => $customerNames[(int) $t->customer_id] ?? '—',
+                    'customer' => $customerNames[(int) $t->customerId] ?? '—',
                     'assignee' => [
-                        'text' => $t->agent_id !== null ? ($agentNames[(int) $t->agent_id] ?? '—') : 'Unassigned',
-                        'sublabel' => $t->agent_id !== null ? 'assigned' : 'unassigned',
+                        'text' => $t->agentId !== null ? ($agentNames[(int) $t->agentId] ?? '—') : 'Unassigned',
+                        'sublabel' => $t->agentId !== null ? 'assigned' : 'unassigned',
                     ],
                     // the custom tag_chips cell renders each {label, href} as a
                     // labelled pill that links to the list filtered by that tag.
@@ -170,7 +165,7 @@ final class TicketController extends AbstractController
                         ],
                         $tags,
                     ),
-                    'created' => (int) $t->created_at,
+                    'created' => (int) $t->createdAt,
                 ];
             },
             $pageTickets,
@@ -214,7 +209,7 @@ final class TicketController extends AbstractController
                     // Server mode: the table sends page, per_page, sort, direction,
                     // search and filter[...] back as query parameters, and
                     // TicketQueueQuery answers with one filtered, sorted page.
-                    'pagination' => $queue->pagination($page->total())->jsonSerialize(),
+                    'pagination' => $queue->pagination($page['total'])->jsonSerialize(),
                     'sort' => ['column' => $queue->sort, 'direction' => $queue->direction],
                     'filters' => [
                         'available' => array_map(
@@ -248,20 +243,17 @@ final class TicketController extends AbstractController
     #[Route('/tickets/{id}', name: 'tickets.show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(int $id): InertiaResponse
     {
-        $ticket = Ticket::findOrFail($id);
+        $ticket = $this->tickets->get($id);
 
         $customerNames = $this->idLabelMap($this->customers->latest());
         $agentNames = $this->idLabelMap($this->agents->latest());
 
-        /** @var list<Comment> $comments */
-        $comments = $ticket->comments()->getQuery()->orderBy('created_at', 'asc')->get()->all();
+        $comments = $this->tickets->comments($id);
+        $tags = $this->tickets->tags($id);
+        $opening = $this->tickets->openingComment($id);
 
-        /** @var list<Tag> $tags */
-        $tags = $ticket->tagModels()->getResults()->all();
-        $opening = $ticket->openingComment()->getResults();
-
-        $customer = $customerNames[(int) $ticket->customer_id] ?? '—';
-        $assignee = $ticket->agent_id !== null ? ($agentNames[(int) $ticket->agent_id] ?? '—') : 'Unassigned';
+        $customer = $customerNames[(int) $ticket->customerId] ?? '—';
+        $assignee = $ticket->agentId !== null ? ($agentNames[(int) $ticket->agentId] ?? '—') : 'Unassigned';
 
         // detail_panel: one section of scalar fields (value is string|number|null).
         $section = [
@@ -275,10 +267,10 @@ final class TicketController extends AbstractController
                 ['key' => 'channel', 'label' => 'Channel', 'value' => (string) $ticket->channel],
                 ['key' => 'customer', 'label' => 'Reporter', 'value' => $customer],
                 ['key' => 'agent', 'label' => 'Assignee', 'value' => $assignee],
-                ['key' => 'tags', 'label' => 'Tags', 'value' => $tags !== [] ? implode(', ', array_map(static fn (Tag $tag): string => (string) $tag->name, $tags)) : null],
-                ['key' => 'opened_by', 'label' => 'Opened by', 'value' => $opening instanceof Comment ? (string) $opening->author : null],
-                ['key' => 'created', 'label' => 'Created', 'value' => $ticket->created_at ? date('Y-m-d H:i', (int) $ticket->created_at) : null],
-                ['key' => 'resolved', 'label' => 'Resolved', 'value' => $ticket->resolved_at ? date('Y-m-d H:i', (int) $ticket->resolved_at) : null],
+                ['key' => 'tags', 'label' => 'Tags', 'value' => $tags !== [] ? implode(', ', array_map(static fn (Tag $tag): string => $tag->name, $tags)) : null],
+                ['key' => 'opened_by', 'label' => 'Opened by', 'value' => $opening instanceof Comment ? $opening->author : null],
+                ['key' => 'created', 'label' => 'Created', 'value' => $ticket->createdAt ? date('Y-m-d H:i', (int) $ticket->createdAt) : null],
+                ['key' => 'resolved', 'label' => 'Resolved', 'value' => $ticket->resolvedAt ? date('Y-m-d H:i', (int) $ticket->resolvedAt) : null],
                 ['key' => 'satisfaction', 'label' => 'CSAT', 'value' => $ticket->satisfaction !== null ? (int) $ticket->satisfaction : null],
             ],
         ];
@@ -287,17 +279,17 @@ final class TicketController extends AbstractController
         // renders actor + action + timestamp, not `detail`). timestamp = unix seconds.
         $entries = array_map(
             static fn (Comment $c): array => [
-                'id' => (string) $c->id,
+                'id' => (string) $c->getId(),
                 'actor' => (string) $c->author,
-                'action' => ($c->is_internal ? '🔒 ' : '') . $c->body,
-                'icon' => $c->is_internal ? 'lock' : 'message-circle',
-                'tone' => $c->is_internal ? 'warning' : 'info',
-                'timestamp' => (int) $c->created_at,
+                'action' => ($c->isInternal ? '🔒 ' : '') . $c->body,
+                'icon' => $c->isInternal ? 'lock' : 'message-circle',
+                'tone' => $c->isInternal ? 'warning' : 'info',
+                'timestamp' => (int) $c->createdAt,
             ],
             $comments,
         );
 
-        $sla = $ticket->sla_policy_id !== null ? $this->slas->find((int) $ticket->sla_policy_id) : null;
+        $sla = $ticket->slaPolicyId !== null ? $this->slas->find((int) $ticket->slaPolicyId) : null;
         $commentSchema = $this->renderers->get(RenderTarget::Props)->render($this->commentForm)->props['schema'] ?? [];
 
         $contract = PageBuilder::page('demo.tickets.show')
@@ -464,7 +456,7 @@ final class TicketController extends AbstractController
     #[Route('/tickets/{id}/edit', name: 'tickets.edit', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function edit(int $id): InertiaResponse
     {
-        $ticket = Ticket::findOrFail($id);
+        $ticket = $this->tickets->get($id);
         $form = $this->renderers->get(RenderTarget::Props)->render($this->form)->props;
 
         // Inject the selected entity labels so the async entity_picker renders the
@@ -480,13 +472,13 @@ final class TicketController extends AbstractController
                 $props = $node->props;
                 if ($node->key === 'customer_id') {
                     $props['initialOption'] = [
-                        'value' => (string) $ticket->customer_id,
-                        'label' => $customerNames[(int) $ticket->customer_id] ?? ('#' . $ticket->customer_id),
+                        'value' => (string) $ticket->customerId,
+                        'label' => $customerNames[(int) $ticket->customerId] ?? ('#' . $ticket->customerId),
                     ];
-                } elseif ($node->key === 'agent_id' && $ticket->agent_id !== null) {
+                } elseif ($node->key === 'agent_id' && $ticket->agentId !== null) {
                     $props['initialOption'] = [
-                        'value' => (string) $ticket->agent_id,
-                        'label' => $agentNames[(int) $ticket->agent_id] ?? ('#' . $ticket->agent_id),
+                        'value' => (string) $ticket->agentId,
+                        'label' => $agentNames[(int) $ticket->agentId] ?? ('#' . $ticket->agentId),
                     ];
                 }
 
@@ -501,11 +493,11 @@ final class TicketController extends AbstractController
             'body' => $ticket->body !== null ? (string) $ticket->body : null,
             'channel' => (string) $ticket->channel,
             'priority' => (string) $ticket->priority,
-            'customer_id' => (string) $ticket->customer_id,
-            'agent_id' => $ticket->agent_id !== null ? (string) $ticket->agent_id : '',
-            'sla_policy_id' => $ticket->sla_policy_id !== null ? (string) $ticket->sla_policy_id : '',
+            'customer_id' => (string) $ticket->customerId,
+            'agent_id' => $ticket->agentId !== null ? (string) $ticket->agentId : '',
+            'sla_policy_id' => $ticket->slaPolicyId !== null ? (string) $ticket->slaPolicyId : '',
             'tags' => $ticket->tags !== null ? (string) $ticket->tags : null,
-            'due_at' => $ticket->due_at ? date('Y-m-d', (int) $ticket->due_at) : null,
+            'due_at' => $ticket->dueAt ? date('Y-m-d', (int) $ticket->dueAt) : null,
         ]);
 
         $contract = PageBuilder::page('demo.tickets.edit')
@@ -557,7 +549,7 @@ final class TicketController extends AbstractController
     #[Route('/tickets/{id}/close', name: 'tickets.close', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function close(int $id): Response
     {
-        Ticket::findOrFail($id);
+        $this->tickets->get($id);
         $this->bus->dispatch(new TransitionTicketCommand($id, 'closed'));
 
         if (in_array('application/json', $this->request->getAcceptableContentTypes(), true)) {
@@ -582,7 +574,7 @@ final class TicketController extends AbstractController
     #[Route('/tickets/{id}/comments', name: 'tickets.comments.store', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function comment(int $id, AddCommentRequest $request): RedirectResponse
     {
-        Ticket::findOrFail($id);
+        $this->tickets->get($id);
         $record = $this->auth->user();
         $attributes = \is_array($record) && \is_array($record['attributes'] ?? null) ? $record['attributes'] : [];
         $author = (string) ($attributes['name'] ?? '');
@@ -656,8 +648,8 @@ final class TicketController extends AbstractController
 
     private function slaMarkdown(Ticket $ticket, ?SlaPolicy $sla): string
     {
-        $due = $ticket->due_at ? date('Y-m-d H:i', (int) $ticket->due_at) : '—';
-        $resolved = $ticket->resolved_at ? date('Y-m-d H:i', (int) $ticket->resolved_at) : 'not yet';
+        $due = $ticket->dueAt ? date('Y-m-d H:i', (int) $ticket->dueAt) : '—';
+        $resolved = $ticket->resolvedAt ? date('Y-m-d H:i', (int) $ticket->resolvedAt) : 'not yet';
 
         if (!$sla instanceof SlaPolicy) {
             return "### SLA\n\nNo SLA policy assigned.\n\n- **Due:** {$due}\n- **Resolved:** {$resolved}";

@@ -21,9 +21,13 @@ use Middag\Demo\Helpdesk\Command\EscalateSlaCommandHandler;
 use Middag\Demo\Helpdesk\Command\TicketNotSavedException;
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
+use Middag\Framework\Database\Contract\SqlDialectInterface;
+use Middag\Framework\Database\Enum\Capability;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -270,11 +274,16 @@ final class EscalationTest extends DemoTestCase
             return $real->transaction($work);
         });
         $connection->method('execute')->willReturnCallback(static fn (string $sql, array $params = []): int => $real->execute($sql, $params));
+        $connection->method('fetch')->willReturnCallback(static fn (string $sql, array $params = []): ?array => $real->fetch($sql, $params));
+        $connection->method('fetchAll')->willReturnCallback(static fn (string $sql, array $params = []): array => $real->fetchAll($sql, $params));
+        $connection->method('dialect')->willReturnCallback(static fn (): SqlDialectInterface => $real->dialect());
+        $connection->method('supports')->willReturnCallback(static fn (Capability $feature): bool => $real->supports($feature));
 
         return new EscalateSlaCommandHandler(
             $this->service(LoggerInterface::class),
             $this->service(HookManagerInterface::class),
-            $connection,
+            new TicketRepository($connection),
+            $this->service(CommentRepository::class),
         );
     }
 

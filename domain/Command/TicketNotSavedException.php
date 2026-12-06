@@ -16,10 +16,9 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Command;
 
 use DomainException;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 
 /**
- * The cancelable `saving` guard of {@see Ticket} refused the write (a status
+ * The cancelable `saving` guard of the ticket model refused the write (a status
  * or priority outside the allowed values). A command handler throws it before
  * any tag, hook or event runs, so a refused ticket has no side effect.
  */

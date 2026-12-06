@@ -16,10 +16,11 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http;
 
 use Middag\Demo\Helpdesk\Entity\Agent;
+use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Form\AgentPanelForm;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Framework\Exception\MiddagNotFoundException;
@@ -83,6 +84,7 @@ final class AgentController extends AbstractController
         private readonly CapabilityCheckerInterface $capabilities,
         private readonly RendererRegistry $renderers,
         private readonly AgentPanelForm $panelForm,
+        private readonly TicketRepository $tickets,
     ) {}
 
     #[Route('/agents', name: 'agents.index', methods: ['GET'])]
@@ -261,8 +263,7 @@ final class AgentController extends AbstractController
     {
         $d = $this->findAgent($id)->toArray();
 
-        /** @var list<Ticket> $assigned */
-        $assigned = Ticket::query()->where('agent_id', $id)->orderBy('created_at', 'desc')->get()->all();
+        $assigned = $this->tickets->assignedTo($id);
         $open = array_values(array_filter(
             $assigned,
             static fn (Ticket $t): bool => !in_array((string) $t->status, ['resolved', 'closed'], true),
@@ -281,8 +282,8 @@ final class AgentController extends AbstractController
 
         $links = array_map(
             static fn (Ticket $t): array => [
-                'label' => '#' . (int) $t->id . ' ' . $t->subject,
-                'href' => '/tickets/' . (int) $t->id,
+                'label' => '#' . (int) $t->getId() . ' ' . $t->subject,
+                'href' => '/tickets/' . (int) $t->getId(),
                 'description' => ucfirst((string) $t->status) . ' · ' . ucfirst((string) $t->priority),
             ],
             $open,
@@ -372,17 +373,16 @@ final class AgentController extends AbstractController
      */
     private function openCountByAgent(): array
     {
-        /** @var list<Ticket> $tickets */
-        $tickets = Ticket::query()->get()->all();
+        $tickets = $this->tickets->findAll();
         $counts = [];
         foreach ($tickets as $t) {
-            if ($t->agent_id === null) {
+            if ($t->agentId === null) {
                 continue;
             }
             if (in_array((string) $t->status, ['resolved', 'closed'], true)) {
                 continue;
             }
-            $counts[(int) $t->agent_id] = ($counts[(int) $t->agent_id] ?? 0) + 1;
+            $counts[(int) $t->agentId] = ($counts[(int) $t->agentId] ?? 0) + 1;
         }
 
         return $counts;
@@ -420,16 +420,15 @@ final class AgentController extends AbstractController
     {
         $today = (int) (floor(time() / 86400) * 86400);
 
-        /** @var list<Ticket> $tickets */
-        $tickets = Ticket::query()->get()->all();
+        $tickets = $this->tickets->findAll();
         $buckets = [];
         foreach ($tickets as $t) {
-            if ($t->agent_id === null) {
+            if ($t->agentId === null) {
                 continue;
             }
-            $aid = (int) $t->agent_id;
+            $aid = (int) $t->agentId;
             $buckets[$aid] ??= array_fill(0, $days, 0);
-            $dayStart = (int) (floor((int) $t->created_at / 86400) * 86400);
+            $dayStart = (int) (floor((int) $t->createdAt / 86400) * 86400);
             $offset = (int) (($today - $dayStart) / 86400);
             if ($offset >= 0 && $offset < $days) {
                 ++$buckets[$aid][$days - 1 - $offset];

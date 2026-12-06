@@ -15,10 +15,6 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
-use Middag\Framework\Persistence\ModelQuery;
-use Middag\Framework\Persistence\Query\QueryBuilder;
-use Middag\Framework\Shared\Enum\Operator;
 use Middag\Ui\Shared\Enum\FilterType;
 use Middag\Ui\Table\FilterDefinition;
 use Middag\Ui\Table\Pagination;
@@ -83,22 +79,10 @@ final readonly class TicketQueueQuery
         );
     }
 
-    /**
-     * @param ModelQuery<Ticket> $query
-     *
-     * @return ModelQuery<Ticket>
-     */
-    public function apply(ModelQuery $query): ModelQuery
+    /** The ticket column the sort key names; TicketRepository orders by it, then by id. */
+    public function sortColumn(): string
     {
-        foreach ($this->filters as $key => $values) {
-            $query->whereIn($key, $values);
-        }
-        if ($this->search !== '') {
-            $like = '%' . $this->search . '%';
-            $query->where(static fn (QueryBuilder $q): QueryBuilder => $q->where('subject', Operator::Like, $like)->orWhere('tags', Operator::Like, $like));
-        }
-
-        return $query->orderBy(self::SORTABLE[$this->sort], $this->direction)->orderBy('id', $this->direction);
+        return self::SORTABLE[$this->sort];
     }
 
     public function pagination(int $total): Pagination

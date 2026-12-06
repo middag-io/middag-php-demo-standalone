@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Schedule;
 
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -34,6 +34,7 @@ final readonly class RemindStaleTicketsCommandHandler
     public function __construct(
         private HookManagerInterface $hooks,
         private LoggerInterface $logger,
+        private TicketRepository $tickets,
     ) {}
 
     /**
@@ -41,14 +42,7 @@ final readonly class RemindStaleTicketsCommandHandler
      */
     public function __invoke(RemindStaleTicketsCommand $command): array
     {
-        $stale = Ticket::query()
-            ->where('status', 'pending')
-            ->where('created_at', '<', time() - self::STALE_AFTER)
-            ->orderBy('id')
-            ->get();
-
-        /** @var list<int> $ids */
-        $ids = $stale->map(static fn (Ticket $ticket): int => (int) $ticket->id)->values()->all();
+        $ids = $this->tickets->pendingIdsCreatedBefore(time() - self::STALE_AFTER);
 
         foreach ($ids as $id) {
             $this->hooks->doAction('demo.ticket.stale', $id);

@@ -16,7 +16,9 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Doctrine\DBAL\DriverManager;
+use Middag\Demo\Helpdesk\Entity\Attachment as AttachmentEntity;
 use Middag\Demo\Helpdesk\Persistence\Model\Attachment;
+use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
@@ -79,14 +81,14 @@ final class SchemaTest extends DemoTestCase
         $token = str_repeat('a', 32);
         $connection->execute(
             'INSERT INTO helpdesk_attachments (ticket_id, token, name, type, size, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [1, $token, 'old.txt', 'text/plain', 3, Attachment::PENDING, time()],
+            [1, $token, 'old.txt', 'text/plain', 3, AttachmentEntity::PENDING, time()],
         );
 
         (new DemoMigrationRunner($builder, $adapter, new MysqlVersionTracker($connection, 'demo_schema_test')))->upgrade(2026111601);
 
         self::assertTrue($adapter->columnExists('helpdesk_attachments', 'user_id'));
         self::assertSame(0, Attachment::query()->where('token', $token)->first()?->user_id);
-        self::assertNull(Attachment::findPending(1, 1, $token), 'a pending upload from before the column has no owner');
+        self::assertNull($this->service(AttachmentRepository::class)->findPending(1, 1, $token), 'a pending upload from before the column has no owner');
     }
 
     #[Test]

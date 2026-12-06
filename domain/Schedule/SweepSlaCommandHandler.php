@@ -16,7 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Schedule;
 
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -35,24 +35,19 @@ final readonly class SweepSlaCommandHandler
     public function __construct(
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private TicketRepository $tickets,
     ) {}
 
     public function __invoke(SweepSlaCommand $command): int
     {
-        $breached = Ticket::query()
-            ->whereIn('priority', ['high', 'urgent'])
-            ->whereNotIn('status', ['resolved', 'closed'])
-            ->whereNotNull('due_at')
-            ->where('due_at', '<', time())
-            ->whereNull('sla_breached_at')
-            ->get();
+        $breached = $this->tickets->breachedSla(time());
 
         foreach ($breached as $ticket) {
-            $this->bus->dispatch(new EscalateSlaCommand((int) $ticket->id, (string) $ticket->priority, EscalateSlaCommand::REASON_BREACH));
+            $this->bus->dispatch(new EscalateSlaCommand((int) $ticket->getId(), $ticket->priority, EscalateSlaCommand::REASON_BREACH));
         }
 
-        $this->logger->info('SLA sweep ran', ['breached' => $breached->count()]);
+        $this->logger->info('SLA sweep ran', ['breached' => \count($breached)]);
 
-        return $breached->count();
+        return \count($breached);
     }
 }

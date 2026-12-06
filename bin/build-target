@@ -36,6 +36,12 @@ declare(strict_types=1);
  * shells.
  */
 
+use Middag\Demo\Helpdesk\Tests\Build\LicenseRules;
+
+// The id parsing is shared with the license tests, so the build and the tests
+// read a header the same way.
+require_once dirname(__DIR__) . '/tests/Build/LicenseRules.php';
+
 /** Files of each target that DEMO-002 marks "Shipped: no", relative to the shell folder. */
 const NOT_SHIPPED = [
     'standalone' => [
@@ -196,18 +202,17 @@ copyFile($root . '/NOTICE', $out . '/NOTICE');
 
 $ids = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($out, FilesystemIterator::SKIP_DOTS)) as $entry) {
-    if ($entry instanceof SplFileInfo && $entry->isFile() && preg_match_all('/^(?:\/\/|#) SPDX-License-Identifier\x3A (\S+)$/m', (string) file_get_contents($entry->getPathname()), $found) > 0) {
-        foreach ($found[1] as $id) {
-            $ids[$id] = true;
-        }
+    if ($entry instanceof SplFileInfo && $entry->isFile()) {
+        array_push($ids, ...LicenseRules::identifiers((string) file_get_contents($entry->getPathname())));
     }
 }
 
-foreach (array_keys($ids) as $id) {
-    if (!is_file($root . '/LICENSES/' . $id . '.txt')) {
-        fail('no text in LICENSES/ for the identifier ' . $id);
-    }
+$missing = LicenseRules::missingTexts($ids, $root);
+if ($missing !== []) {
+    fail(implode('; ', $missing));
+}
 
+foreach (array_unique($ids) as $id) {
     copyFile($root . '/LICENSES/' . $id . '.txt', $out . '/LICENSES/' . $id . '.txt');
 }
 

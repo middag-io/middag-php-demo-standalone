@@ -15,10 +15,11 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http;
 
+use Middag\Demo\Helpdesk\Entity\Attachment;
 use Middag\Demo\Helpdesk\Form\AttachmentForm;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
-use Middag\Demo\Helpdesk\Persistence\Model\Attachment;
-use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Framework\Exception\MiddagNotFoundException;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
@@ -61,6 +62,8 @@ final class AttachmentController extends AbstractController
         private readonly AttachmentForm $form,
         private readonly FilesystemInterface $files,
         private readonly AuthenticatorInterface $auth,
+        private readonly TicketRepository $tickets,
+        private readonly AttachmentRepository $attachments,
     ) {}
 
     /**
@@ -70,8 +73,8 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments', name: 'tickets.attachments', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function index(int $id): InertiaResponse
     {
-        $ticket = Ticket::findOrFail($id);
-        $pending = Attachment::findPending($id, $this->userId(), (string) $this->request->query->get('token', ''));
+        $ticket = $this->tickets->get($id);
+        $pending = $this->attachments->findPending($id, $this->userId(), (string) $this->request->query->get('token', ''));
 
         $schema = $this->renderers->get(RenderTarget::Props)->render($this->form)->props['schema'] ?? [];
         $values = $pending instanceof Attachment ? ['file' => $this->fileValue($pending)] : [];
@@ -84,7 +87,7 @@ final class AttachmentController extends AbstractController
                 // A plain anchor: Inertia would try to render the file as a page.
                 'external' => true,
             ],
-            Attachment::attachedTo($id),
+            $this->attachments->attachedTo($id),
         );
 
         $contract = PageBuilder::page('demo.tickets.attachments')
@@ -124,8 +127,8 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments/upload', name: 'tickets.attachments.upload', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function upload(int $id, #[MapUploadedFile] ?UploadedFile $file = null): RedirectResponse
     {
-        Ticket::findOrFail($id);
-        Attachment::purgeStale($this->files, time());
+        $this->tickets->get($id);
+        $this->attachments->purgeStale($this->files, time());
         $error = $this->uploadError($file) ?? $this->quotaError($id);
         if ($error !== null || !$file instanceof UploadedFile) {
             $this->flash('error', $error ?? 'Choose a file to upload.');
@@ -140,18 +143,19 @@ final class AttachmentController extends AbstractController
             return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
         }
 
-        $attachment = new Attachment([
-            'ticket_id' => $id,
-            'user_id' => $this->userId(),
-            'token' => bin2hex(random_bytes(16)),
-            'name' => $this->displayName($file->getClientOriginalName()),
-            'type' => AttachmentForm::TYPES[strtolower($file->getClientOriginalExtension())],
-            'size' => strlen($contents),
-            'status' => Attachment::PENDING,
-            'created_at' => time(),
-        ]);
+        $attachment = new Attachment(
+            id: null,
+            ticketId: $id,
+            userId: $this->userId(),
+            token: bin2hex(random_bytes(16)),
+            name: $this->displayName($file->getClientOriginalName()),
+            type: AttachmentForm::TYPES[strtolower($file->getClientOriginalExtension())],
+            size: strlen($contents),
+            status: Attachment::PENDING,
+            createdAt: time(),
+        );
         $this->files->write($attachment->path(), $contents);
-        $attachment->save();
+        $this->attachments->save($attachment);
         $this->flash('info', 'Uploaded. Attach the file to keep it on the ticket.');
 
         return $this->redirect('/tickets/' . $id . '/attachments?token=' . $attachment->token, Response::HTTP_SEE_OTHER);
@@ -164,10 +168,10 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments', name: 'tickets.attachments.attach', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function attach(int $id): RedirectResponse
     {
-        Ticket::findOrFail($id);
+        $this->tickets->get($id);
         $value = $this->request->getPayload()->all()['file'] ?? null;
         $token = is_array($value) && is_string($value['uploadToken'] ?? null) ? $value['uploadToken'] : '';
-        $attachment = Attachment::findPending($id, $this->userId(), $token);
+        $attachment = $this->attachments->findPending($id, $this->userId(), $token);
 
         if (!$attachment instanceof Attachment) {
             $this->flash('error', 'Upload a file first.');
@@ -176,14 +180,14 @@ final class AttachmentController extends AbstractController
         }
 
         // Pending uploads made before the ticket filled up must not pass the cap.
-        if (Attachment::attachedCount($id) >= Attachment::MAX_ATTACHED_PER_TICKET) {
+        if ($this->attachments->attachedCount($id) >= Attachment::MAX_ATTACHED_PER_TICKET) {
             $this->flash('error', $this->ticketFullMessage());
 
             return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
         }
 
         $attachment->status = Attachment::ATTACHED;
-        $attachment->save();
+        $this->attachments->save($attachment);
         $this->flash('success', 'File attached.');
 
         return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
@@ -197,9 +201,9 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments/{attachment}', name: 'tickets.attachments.download', requirements: ['id' => '\d+', 'attachment' => '\d+'], methods: ['GET'])]
     public function download(int $id, int $attachment): Response
     {
-        $file = Attachment::query()->where('id', $attachment)->first();
+        $file = $this->attachments->find($attachment);
         if (!$file instanceof Attachment
-            || $file->ticket_id !== $id
+            || $file->ticketId !== $id
             || !$file->isDownloadableBy($this->userId())
             || !$this->files->exists($file->path())) {
             throw new MiddagNotFoundException('Attachment not found.');
@@ -232,7 +236,7 @@ final class AttachmentController extends AbstractController
             name: $attachment->name,
             size: $attachment->size,
             type: $attachment->type,
-            id: (string) $attachment->id,
+            id: (string) $attachment->getId(),
             uploadToken: $attachment->token,
         );
     }
@@ -256,10 +260,10 @@ final class AttachmentController extends AbstractController
     /** Why the session user may not upload another file to this ticket now, or null. */
     private function quotaError(int $ticketId): ?string
     {
-        if (Attachment::attachedCount($ticketId) >= Attachment::MAX_ATTACHED_PER_TICKET) {
+        if ($this->attachments->attachedCount($ticketId) >= Attachment::MAX_ATTACHED_PER_TICKET) {
             return $this->ticketFullMessage();
         }
-        if (Attachment::pendingCount($this->userId()) >= Attachment::MAX_PENDING_PER_USER) {
+        if ($this->attachments->pendingCount($this->userId()) >= Attachment::MAX_PENDING_PER_USER) {
             return sprintf('You already have %d uploads waiting: attach them or try again later.', Attachment::MAX_PENDING_PER_USER);
         }
 
