@@ -53,8 +53,6 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 final readonly class EscalateSlaCommandHandler
 {
     /** The mark columns a command may name; the claim interpolates only these. */
-    private const array MARK_COLUMNS = ['escalated_at', 'sla_breached_at'];
-
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
@@ -88,7 +86,7 @@ final readonly class EscalateSlaCommandHandler
     private function escalate(EscalateSlaCommand $command): int
     {
         $column = $command->markColumn();
-        if (!\in_array($column, self::MARK_COLUMNS, true)) {
+        if (!\in_array($column, Ticket::MARK_COLUMNS, true)) {
             throw new UnrecoverableMessageHandlingException(sprintf('Unknown escalation mark column "%s".', $column));
         }
 
@@ -96,10 +94,7 @@ final readonly class EscalateSlaCommandHandler
         // the same escalation at the same time, only the one whose update
         // changes the row goes on; the other leaves without writing.
         $now = time();
-        $claimed = $this->connection->execute(
-            sprintf('UPDATE helpdesk_tickets SET %s = ? WHERE id = ? AND %s IS NULL', $column, $column),
-            [$now, $command->ticketId],
-        );
+        $claimed = Ticket::claimMark($command->ticketId, $column, $now);
         if (1 !== $claimed) {
             if (!Ticket::find($command->ticketId) instanceof Ticket) {
                 throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));

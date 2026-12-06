@@ -54,8 +54,7 @@ use Symfony\Component\HttpFoundation\Response;
  * own composition or has no surface for them: the failing side of "A
  * declaration whose port is missing fails the boot"; "Access is decided before
  * the middleware, the resolver and the action" (an ordering inside the kernel);
- * the escaping guarantees ("The Inertia page object is escaped in the HTML
- * document", "The error page escapes the message"); the SQL guarantees ("SQL
+ * the SQL guarantees ("SQL
  * values are bound, never interpolated", "SQL identifiers outside the grammar
  * are refused"); "The queue never unserializes a payload"; the logging
  * guarantees ("Logged errors are redacted and carry no argument values", "The
@@ -63,6 +62,12 @@ use Symfony\Component\HttpFoundation\Response;
  * is refused"; "The HTTP client refuses private destinations"; and "A replayed
  * HMAC signature under a fresh timestamp fails" (the demo makes no outbound
  * call and verifies no signature). The framework suite covers each of them.
+ *
+ * The escaping guarantees ("The Inertia page object is escaped in the HTML
+ * document", "The error page escapes the message") have a surface here: every
+ * page is an Inertia document and errors render through the error page. The
+ * escaping is the framework's own and the demo adds none, so the framework
+ * suite proves it with hostile input; this class does not repeat it.
  *
  * @internal
  */
