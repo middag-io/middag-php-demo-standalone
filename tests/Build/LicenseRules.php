@@ -36,7 +36,7 @@ final class LicenseRules
     public const string COPYRIGHT_TAG = 'SPDX-FileCopyrightText:';
 
     /** Covered extensions; a file with no extension is covered when it starts with `#!`. */
-    private const array EXTENSIONS = ['php', 'ts', 'tsx', 'js', 'mjs', 'cjs', 'sh'];
+    private const array EXTENSIONS = ['php', 'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'sh'];
 
     /** Identifiers refused anywhere in the tree. */
     private const string REFUSED = '/^(GPL-2\.0-only|GPL-3\.0-only|GPL-2\.0|GPL-3\.0|AGPL-.*)$|\s(OR|AND|WITH)\s/';
@@ -133,9 +133,48 @@ final class LicenseRules
     }
 
     /**
+     * Every SPDX license identifier written on a header line (`//`, `#`, or
+     * ` * ` inside a block comment such as the WordPress plugin header),
+     * trimmed: a trailing space or a CRLF line end does not hide an id, and a
+     * tag with no id gives an empty string, so a caller can refuse it.
+     *
+     * @return list<string>
+     */
+    public static function identifiers(string $contents): array
+    {
+        preg_match_all('/^(?:\/\/|#|[ \t]*\*)[ \t]*' . preg_quote(self::ID_TAG, '/') . '[ \t]*([^\r\n]*)\r?$/m', $contents, $matches);
+
+        return array_values(array_map(trim(...), $matches[1]));
+    }
+
+    /**
+     * What keeps the build from shipping a text for each identifier: an
+     * identifier tag with no id, or an id with no `LICENSES/<id>.txt` under
+     * $root.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    public static function missingTexts(array $ids, string $root): array
+    {
+        $problems = [];
+        foreach (array_unique($ids) as $id) {
+            if ($id === '') {
+                $problems[] = 'an SPDX license identifier line names no identifier';
+            } elseif (preg_match('/^[A-Za-z0-9.+-]+$/', $id) !== 1 || !is_file($root . '/LICENSES/' . $id . '.txt')) {
+                $problems[] = 'no text in LICENSES/ for the identifier ' . $id;
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
      * The leading comment lines, with the comment marker stripped: after the
-     * shebang and, in PHP, after `<?php` and blank lines; up to the first line
-     * that is not a line comment.
+     * shebang and, in PHP, after `<?php` and blank lines. Either a first block
+     * comment, or the line comments up to the first line that is neither a
+     * line comment nor a blank line between two of them.
      */
     private static function leadingComment(string $path, string $contents): string
     {
@@ -154,15 +193,33 @@ final class LicenseRules
             }
 
             array_shift($lines);
-
-            while ($lines !== [] && trim($lines[0]) === '') {
-                array_shift($lines);
-            }
         }
 
+        $lines = self::skipBlankLines($lines);
+
+        // A first block comment (the WordPress plugin header) is the leading
+        // comment: its lines, without the `/**`, `*` and `*/` markers.
+        if ($lines !== [] && str_starts_with(ltrim($lines[0]), '/*')) {
+            $comment = [];
+            foreach ($lines as $line) {
+                $comment[] = trim((string) preg_replace('#^\s*(/\*+|\*/|\*(?!/))?#', '', str_replace('*/', '', $line)));
+                if (str_contains($line, '*/')) {
+                    break;
+                }
+            }
+
+            return implode("\n", $comment);
+        }
+
+        // Line comments, where a blank line may separate a boilerplate (the
+        // Moodle one) from the SPDX lines that follow it.
         $comment = [];
 
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
+            if (trim($line) === '' && str_starts_with($lines[$index + 1] ?? '', $marker)) {
+                continue;
+            }
+
             if (!str_starts_with($line, $marker)) {
                 break;
             }
@@ -171,5 +228,19 @@ final class LicenseRules
         }
 
         return implode("\n", $comment);
+    }
+
+    /**
+     * @param list<string> $lines
+     *
+     * @return list<string>
+     */
+    private static function skipBlankLines(array $lines): array
+    {
+        while ($lines !== [] && trim($lines[0]) === '') {
+            array_shift($lines);
+        }
+
+        return $lines;
     }
 }

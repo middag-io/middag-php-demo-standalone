@@ -235,6 +235,33 @@ final class LicensePerFolderTest extends TestCase
         yield 'GPL-3.0-or-later in the Moodle shell' => ['gpl3-header.php.fixture', 'shells/moodle/lib.php'];
 
         yield 'GPL-2.0-or-later in the WordPress shell' => ['gpl2-header.php.fixture', 'shells/wordpress/plugin.php'];
+
+        yield 'the license lines inside the WordPress plugin header' => ['wordpress-plugin-header.php.fixture', 'shells/wordpress/middag-helpdesk.php'];
+
+        yield 'a blank line after the Moodle boilerplate' => ['moodle-boilerplate.php.fixture', 'shells/moodle/lib.php'];
+    }
+
+    #[Test]
+    public function identifiersSurviveATrailingSpaceAndACrlf(): void
+    {
+        $tag = LicenseRules::ID_TAG;
+
+        self::assertSame(['Apache-2.0'], LicenseRules::identifiers("<?php\r\n\r\n// {$tag} Apache-2.0\r\n"));
+        self::assertSame(['GPL-3.0-or-later'], LicenseRules::identifiers("// {$tag} GPL-3.0-or-later \n"));
+        self::assertSame(['Apache-2.0'], LicenseRules::identifiers("#!/bin/sh\n# {$tag}\tApache-2.0\t\n"));
+        self::assertSame(['GPL-2.0-or-later'], LicenseRules::identifiers("<?php\n/**\n * Plugin Name: Example\n * {$tag} GPL-2.0-or-later\n */\n"));
+        self::assertSame([''], LicenseRules::identifiers("// {$tag}\n"));
+    }
+
+    #[Test]
+    public function theBuildRefusesAnIdentifierWithNoText(): void
+    {
+        $root = \dirname(__DIR__, 2);
+
+        self::assertSame([], LicenseRules::missingTexts(['Apache-2.0', 'Apache-2.0'], $root));
+        self::assertSame(['no text in LICENSES/ for the identifier MIT'], LicenseRules::missingTexts(['MIT'], $root));
+        self::assertSame(['an SPDX license identifier line names no identifier'], LicenseRules::missingTexts([''], $root));
+        self::assertSame(['no text in LICENSES/ for the identifier ../LICENSE'], LicenseRules::missingTexts(['../LICENSE'], $root));
     }
 
     #[Test]
@@ -254,7 +281,7 @@ final class LicensePerFolderTest extends TestCase
     #[Test]
     public function everyOwnedFolderAndFileTypeIsCovered(): void
     {
-        foreach (['domain/X.php', 'shells/standalone/src/X.php', 'tests/XTest.php', 'bin/tool.php', 'ui/src/x.ts', 'ui/src/x.tsx', 'e2e/core/x.spec.ts', 'e2e/scripts/x.mjs', 'bin/run.sh'] as $path) {
+        foreach (['domain/X.php', 'shells/standalone/src/X.php', 'tests/XTest.php', 'bin/tool.php', 'ui/src/x.ts', 'ui/src/x.tsx', 'ui/src/x.jsx', 'ui/x.config.mts', 'ui/x.config.cts', 'e2e/core/x.spec.ts', 'e2e/scripts/x.mjs', 'bin/run.sh'] as $path) {
             self::assertTrue(LicenseRules::isCovered($path, ''), $path . ' is covered');
         }
 
