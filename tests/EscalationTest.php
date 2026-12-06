@@ -10,16 +10,14 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Command\CommandWorker;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
-use Middag\Framework\Bus\Transport\InMemoryTransport;
-use PDO;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -38,8 +36,7 @@ final class EscalationTest extends DemoTestCase
     #[Test]
     public function urgentTicketEnqueuesSlaEscalationThenDrainWritesInternalComment(): void
     {
-        $transport = $this->container->get(InMemoryTransport::class);
-        self::assertCount(0, $transport->get());
+        self::assertSame(0, $this->queued());
 
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(
             subject: 'Production outage',
@@ -50,18 +47,17 @@ final class EscalationTest extends DemoTestCase
         self::assertGreaterThan(0, $ticketId);
 
         // Routed async by the SendersLocator — queued, not handled inline.
-        self::assertCount(1, $transport->get(), 'escalation queued, not handled inline');
+        self::assertSame(1, $this->queued(), 'escalation queued, not handled inline');
         self::assertSame(0, $this->escalationCount($ticketId), 'no escalation comment before drain');
 
-        self::assertSame(1, $this->container->get(CommandWorker::class)->drain());
+        $this->drain();
+        self::assertSame(0, $this->queued());
         self::assertSame(1, $this->escalationCount($ticketId), 'escalation comment written on drain');
     }
 
     #[Test]
     public function normalTicketDoesNotEscalate(): void
     {
-        $transport = $this->container->get(InMemoryTransport::class);
-
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(
             subject: 'Minor typo',
             priority: 'normal',
@@ -69,20 +65,20 @@ final class EscalationTest extends DemoTestCase
         ));
         $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
 
-        self::assertCount(0, $transport->get(), 'normal priority enqueues no escalation');
-        self::assertSame(0, $this->container->get(CommandWorker::class)->drain());
+        self::assertSame(0, $this->queued(), 'normal priority enqueues no escalation');
         self::assertSame(0, $this->escalationCount($ticketId));
     }
 
     private function bus(): MessageBusInterface
     {
-        return $this->container->get(MessageBusInterface::class);
+        return $this->service(MessageBusInterface::class);
     }
 
     private function escalationCount(int $ticketId): int
     {
-        return (int) $this->container->get(PDO::class)
-            ->query(sprintf("SELECT COUNT(*) FROM demo_comments WHERE ticket_id = %d AND author = 'SLA monitor'", $ticketId))
-            ->fetchColumn();
+        $row = $this->service(ConnectionAdapterInterface::class)
+            ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor'", [$ticketId]);
+
+        return (int) ($row['n'] ?? 0);
     }
 }

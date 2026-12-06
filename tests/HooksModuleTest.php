@@ -10,10 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Kernel\Module\DemoModule;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\HelpdeskModule;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Middag\Framework\Kernel\Manager\HookManager;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -50,20 +50,21 @@ final class HooksModuleTest extends DemoTestCase
     }
 
     #[Test]
-    public function moduleBootRegisteredItsActionThroughTheFacade(): void
+    public function theStandaloneHookfileAddsItsFilterAtBoot(): void
     {
-        // DemoModule::boot() ran during DemoKernel::boot and added this action.
-        self::assertTrue($this->hooks()->hasAction('demo.module.booted'));
+        // shells/standalone/hooks/subject-length.php caps the subject at 200 characters (priority 20).
+        self::assertSame(200, mb_strlen((string) $this->hooks()->applyFilters('demo.ticket.subject', str_repeat('x', 300))));
     }
 
     #[Test]
     public function moduleExposesLifecycleMetadata(): void
     {
-        $module = new DemoModule();
-        self::assertSame('demo', $module->getName());
-        self::assertSame('0.4.0', $module->getVersion());
+        $module = new HelpdeskModule();
+        self::assertSame('helpdesk', $module->getName());
+        self::assertSame('0.5.0', $module->getVersion());
         self::assertTrue($module->isEnabled());
         self::assertSame([], $module->getDependencies());
+        self::assertSame(self::projectRoot() . '/domain', $module->getPath(), 'the module directory is the domain folder, the discovery resource');
     }
 
     #[Test]
@@ -80,6 +81,6 @@ final class HooksModuleTest extends DemoTestCase
 
     private function hooks(): HookManagerInterface
     {
-        return $this->container->get(HookManagerInterface::class);
+        return $this->service(HookManagerInterface::class);
     }
 }

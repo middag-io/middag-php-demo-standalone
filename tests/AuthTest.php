@@ -10,10 +10,10 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\User;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -56,12 +56,12 @@ final class AuthTest extends DemoTestCase
     {
         $this->auth()->logout();
 
-        $response = $this->handle('POST', '/login', ['email' => User::DEMO_EMAIL, 'password' => User::DEMO_PASSWORD]);
+        $response = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
 
         self::assertSame(303, $response->getStatusCode());
         self::assertSame('/', $response->headers->get('Location'));
         self::assertTrue($this->auth()->check());
-        self::assertSame(User::DEMO_EMAIL, $this->auth()->user()['attributes']['email'] ?? null);
+        self::assertSame(UserSeeder::SUPERVISOR_EMAIL, $this->auth()->user()['attributes']['email'] ?? null);
     }
 
     #[Test]
@@ -69,10 +69,39 @@ final class AuthTest extends DemoTestCase
     {
         $this->auth()->logout();
 
-        $response = $this->handle('POST', '/login', ['email' => User::DEMO_EMAIL, 'password' => 'wrong-password']);
+        $response = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => 'wrong-password']);
 
         self::assertSame(303, $response->getStatusCode());
         self::assertStringContainsString('/login', (string) $response->headers->get('Location'));
+        self::assertFalse($this->auth()->check());
+    }
+
+    #[Test]
+    public function anUnknownEmailGetsTheSameAnswerAsAWrongPassword(): void
+    {
+        $this->auth()->logout();
+
+        $unknown = $this->handle('POST', '/login', ['email' => 'nobody@middag.io', 'password' => 'whatever']);
+        $wrong = $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => 'whatever']);
+
+        self::assertSame($wrong->getStatusCode(), $unknown->getStatusCode());
+        self::assertSame($wrong->headers->get('Location'), $unknown->headers->get('Location'));
+        self::assertFalse($this->auth()->check());
+    }
+
+    #[Test]
+    public function repeatedFailuresAreThrottledWith429(): void
+    {
+        $this->auth()->logout();
+
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            self::assertSame(303, $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => 'wrong'])->getStatusCode());
+        }
+
+        $blocked = $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => UserSeeder::DEFAULT_PASSWORD]);
+
+        self::assertSame(429, $blocked->getStatusCode());
+        self::assertNotNull($blocked->headers->get('Retry-After'));
         self::assertFalse($this->auth()->check());
     }
 
@@ -90,6 +119,6 @@ final class AuthTest extends DemoTestCase
 
     private function auth(): AuthenticatorInterface
     {
-        return $this->container->get(AuthenticatorInterface::class);
+        return $this->service(AuthenticatorInterface::class);
     }
 }

@@ -10,11 +10,11 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Database\Contract\ConnectionInterface;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Exception\MiddagAuthenticationException;
 use Middag\Framework\Exception\MiddagAuthorizationException;
 use Middag\Framework\Exception\MiddagDomainException;
@@ -76,6 +76,6 @@ final class ExceptionsTest extends DemoTestCase
     public function badSqlThrowsPersistenceException(): void
     {
         $this->expectException(MiddagPersistenceException::class);
-        $this->container->get(ConnectionInterface::class)->fetchAll('SELECT * FROM does_not_exist_xyz');
+        $this->service(ConnectionAdapterInterface::class)->fetchAll('SELECT * FROM does_not_exist_xyz');
     }
 }

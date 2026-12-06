@@ -10,14 +10,14 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
 use InvalidArgumentException;
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Navigation\DemoNavigationRegistry;
-use Middag\Demo\Standalone\Page\HelpPage;
-use Middag\Demo\Standalone\Schema\HelpdeskSeeder;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Page\HelpdeskNavigationRegistry;
+use Middag\Demo\Helpdesk\Page\HelpPage;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Ui\Navigation\Contract\NavigationRegistryInterface;
 use Middag\Ui\Page\PageContract;
@@ -44,7 +44,7 @@ final class UiSeamsTest extends DemoTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        HelpdeskSeeder::seed($this->container->get(ConnectionAdapterInterface::class));
+        HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
     }
 
     #[Test]
@@ -105,10 +105,10 @@ final class UiSeamsTest extends DemoTestCase
         $payload = $this->json($this->handle('GET', '/', [], ['HTTP_X_INERTIA' => 'true']));
         $auth = $payload['props']['auth'] ?? [];
 
-        self::assertSame('Test User', $auth['name'] ?? null, 'the user DemoTestCase signs in');
+        self::assertSame('Agent User', $auth['name'] ?? null, 'the user DemoTestCase signs in');
         self::assertIsString($auth['id'] ?? null, 'the identity id is a string');
         self::assertNotSame('', $auth['id']);
-        self::assertSame([], $auth['capabilities'] ?? null, 'the default test user holds no capability');
+        self::assertSame(['helpdesk:access'], $auth['capabilities'] ?? null, 'the default test user holds helpdesk:access only');
         self::assertSame('/logout', $auth['logoutUrl'] ?? null);
 
         self::assertArrayNotHasKey('resources', $payload['props']['contract'], 'the page contract has no resources slot');
@@ -120,14 +120,14 @@ final class UiSeamsTest extends DemoTestCase
         $payload = $this->json($this->handle('GET', '/tickets', [], ['HTTP_X_INERTIA' => 'true']));
         $navigation = $payload['props']['navigation'];
 
-        self::assertSame(['dashboard', 'tickets', 'agents', 'customers', 'parity', 'coverage', 'help'], array_column($navigation['tree'], 'key'));
+        self::assertSame(['dashboard', 'tickets', 'agents', 'customers', 'parity', 'help'], array_column($navigation['tree'], 'key'), 'the coverage item needs helpdesk:supervise');
         self::assertSame('/tickets', $navigation['tree'][1]['href']);
     }
 
     #[Test]
     public function registryNestsGatesAndBadgesNodes(): void
     {
-        $registry = (new DemoNavigationRegistry(static fn (string $route, array $params): string => '/' . $route . ($params === [] ? '' : '/' . implode('/', $params)), ['helpdesk:supervise']))
+        $registry = (new HelpdeskNavigationRegistry(static fn (string $route, array $params): string => '/' . $route . ($params === [] ? '' : '/' . implode('/', $params)), ['helpdesk:supervise']))
             ->group('desk', 'Help desk', 'inbox', 10)
             ->item('desk.queue', 'Queue', 'queue', [], 'list', 10)
             ->item('desk.ticket', 'Ticket 7', 'ticket', ['id' => 7], null, 20)
@@ -151,7 +151,7 @@ final class UiSeamsTest extends DemoTestCase
     public function registryCarriesTranslatableLabelsStylingAndExternalLinks(): void
     {
         $urls = [];
-        $registry = (new DemoNavigationRegistry(static function (string $route, array $params) use (&$urls): string {
+        $registry = (new HelpdeskNavigationRegistry(static function (string $route, array $params) use (&$urls): string {
             $urls[] = $route;
 
             return '/' . $route;
@@ -187,7 +187,7 @@ final class UiSeamsTest extends DemoTestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new DemoNavigationRegistry(static fn (string $route): string => '/' . $route))
+        (new HelpdeskNavigationRegistry(static fn (string $route): string => '/' . $route))
             ->item('help.docs', 'Docs', $route, $routeParams, href: $href);
     }
 
@@ -231,7 +231,7 @@ final class UiSeamsTest extends DemoTestCase
             (new ReflectionMethod($class, $method))->getParameters(),
         );
 
-        self::assertSame($signature(NavigationRegistryInterface::class), $signature(DemoNavigationRegistry::class), 'named arguments bind to the implementation, so its names must match the interface');
+        self::assertSame($signature(NavigationRegistryInterface::class), $signature(HelpdeskNavigationRegistry::class), 'named arguments bind to the implementation, so its names must match the interface');
     }
 
     /**

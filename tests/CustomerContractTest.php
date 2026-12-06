@@ -10,11 +10,11 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Doctrine\Customer;
-use Middag\Demo\Standalone\Domain\Doctrine\CustomerRepository;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Entity\Customer;
+use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,7 +31,7 @@ final class CustomerContractTest extends DemoTestCase
     #[Test]
     public function customersRenderAsCardGridWithEmptyStateFallback(): void
     {
-        $repo = new CustomerRepository($this->container->get(ConnectionAdapterInterface::class));
+        $repo = new CustomerRepository($this->service(ConnectionAdapterInterface::class));
         $repo->save(new Customer(null, 'Acme Corp Contact', 'ops@acme.example', '+55 11 0000-0000', 'Acme Corp', time()));
 
         $blocks = $this->contentBlocks('/customers');

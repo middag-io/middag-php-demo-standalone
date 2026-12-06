@@ -10,10 +10,11 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Schema\HelpdeskSeeder;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Seed\HelpdeskSeeder;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
@@ -73,7 +74,9 @@ final class WireSchemaTest extends DemoTestCase
     {
         parent::setUp();
 
-        HelpdeskSeeder::seed($this->container->get(ConnectionAdapterInterface::class));
+        HelpdeskSeeder::seed($this->service(ConnectionAdapterInterface::class));
+        // /coverage needs helpdesk:supervise.
+        $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
     }
 
     #[Test]
@@ -104,7 +107,7 @@ final class WireSchemaTest extends DemoTestCase
     #[DataProvider('inertiaRoutes')]
     public function pagePropsMatchThePublishedSchema(string $route): void
     {
-        $this->container->get(AuthenticatorInterface::class)->login(1, ['name' => 'Supervisor', 'capabilities' => ['helpdesk:supervise']]);
+        $this->service(AuthenticatorInterface::class)->login(1, ['name' => 'Supervisor', 'capabilities' => ['helpdesk:access', 'helpdesk:supervise']]);
 
         $props = $this->json($this->handle('GET', $route, [], ['HTTP_X_INERTIA' => 'true']))['props'];
 
@@ -227,7 +230,7 @@ final class WireSchemaTest extends DemoTestCase
         self::assertContains('select', $components, 'option fields (OptionFieldProps) are covered');
         self::assertContains('entity_picker', $components);
         self::assertNotEmpty(array_filter($fields, static fn (array $node): bool => isset($node['props']['validation'])), 'FormFieldValidation is covered');
-        self::assertNotEmpty(array_filter($fields, static fn (array $node): bool => isset($node['props']['required_when']) || isset($node['props']['visible_when'])), 'FormCondition is covered');
+        self::assertNotEmpty(array_filter($fields, static fn (array $node): bool => isset($node['props']['requiredWhen']) || isset($node['props']['visibleWhen'])), 'FormCondition is covered');
     }
 
     #[Test]
@@ -250,7 +253,7 @@ final class WireSchemaTest extends DemoTestCase
     #[Test]
     public function agentEditablePanelMatchesTheSchema(): void
     {
-        $this->container->get(AuthenticatorInterface::class)->login(1, ['name' => 'Supervisor', 'capabilities' => ['helpdesk:supervise']]);
+        $this->service(AuthenticatorInterface::class)->login(1, ['name' => 'Supervisor', 'capabilities' => ['helpdesk:access', 'helpdesk:supervise']]);
 
         // The page config the agents page ships next to its contract.
         $props = $this->json($this->handle('GET', '/agents', [], ['HTTP_X_INERTIA' => 'true']))['props'];
@@ -283,7 +286,7 @@ final class WireSchemaTest extends DemoTestCase
         $this->assertValid($value, self::SCHEMA_ID . '#/$defs/FileValue', 'pending upload file value');
 
         $path = 'attachments/' . $value['uploadToken'];
-        $files = $this->container->get(FilesystemInterface::class);
+        $files = $this->service(FilesystemInterface::class);
         if ($files->exists($path)) {
             $files->delete($path);
         }
@@ -292,7 +295,7 @@ final class WireSchemaTest extends DemoTestCase
     #[Test]
     public function flashedFieldErrorsMatchTheSharedPropsSchema(): void
     {
-        $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => '/tickets/new']);
+        $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => 'http://localhost/tickets/new']);
         $errors = $this->sharedErrorsOf('/tickets/new');
 
         $this->assertValid($errors, self::SCHEMA_ID . '#/$defs/SharedProps/properties/errors', 'flashed errors');
@@ -306,7 +309,7 @@ final class WireSchemaTest extends DemoTestCase
     #[Test]
     public function flashedErrorsInANamedBagMatchTheFormErrorBagsSchema(): void
     {
-        $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => '/tickets/new', 'HTTP_X_INERTIA_ERROR_BAG' => 'ticket']);
+        $this->handle('POST', '/tickets', ['priority' => 'high'], ['HTTP_REFERER' => 'http://localhost/tickets/new', 'HTTP_X_INERTIA_ERROR_BAG' => 'ticket']);
         $errors = $this->sharedErrorsOf('/tickets/new');
 
         self::assertSame(['ticket'], array_keys($errors), 'the field map is nested under the bag the request named');

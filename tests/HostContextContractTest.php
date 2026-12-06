@@ -10,22 +10,18 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Kernel\Bootstrap\DemoBootstrap;
-use Middag\Demo\Standalone\Kernel\Bootstrap\DemoComponentContext;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Http\Inertia\InertiaVersionManager;
+use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoComponentContext;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
-use Middag\Framework\Kernel\HostContext;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * Proves the standalone composition root adopts the framework host-context seam:
- * DemoBootstrap::wireRuntime() registers a DemoComponentContext through
- * HostContext, and the Inertia asset version is read from that context rather
- * than a hard-coded literal.
+ * The standalone component context: config/services.php binds
+ * HostComponentContextInterface to DemoComponentContext, and its asset version
+ * is the Inertia version the composition sends.
  *
  * @internal
  */
@@ -33,60 +29,30 @@ use PHPUnit\Framework\Attributes\Test;
 final class HostContextContractTest extends DemoTestCase
 {
     #[Test]
-    public function runtimeWiringRegistersDemoHostContext(): void
+    public function theContainerBindsTheDemoComponentContext(): void
     {
-        // setUp() boots DemoKernel, which runs DemoBootstrap::wireRuntime().
-        $context = HostContext::get();
+        $context = $this->service(HostComponentContextInterface::class);
 
-        self::assertInstanceOf(HostComponentContextInterface::class, $context);
         self::assertInstanceOf(DemoComponentContext::class, $context);
         self::assertSame('demo-standalone', $context->componentName());
         self::assertSame(DemoComponentContext::VERSION, $context->assetVersion());
-        self::assertSame($this->projectRoot(), $context->basePath());
+        self::assertSame(self::projectRoot() . '/shells/standalone', $context->basePath());
     }
 
     #[Test]
-    public function inertiaAssetVersionResolvesFromHostContext(): void
+    public function theInertiaVersionIsTheComponentAssetVersion(): void
     {
-        // A sentinel context whose version differs from the demo fallback proves
-        // the resolver reads the registered host context rather than a hard-coded
-        // literal: a revert to a literal could not surface this value.
-        $sentinel = new class implements HostComponentContextInterface {
-            public function componentName(): string
-            {
-                return 'sentinel-component';
-            }
+        $page = $this->json($this->handle('GET', '/help', [], ['HTTP_X_INERTIA' => 'true']));
 
-            public function assetVersion(): string
-            {
-                return 'sentinel-9f3c';
-            }
-
-            public function basePath(): ?string
-            {
-                return null;
-            }
-        };
-
-        HostContext::set($sentinel);
-        self::assertSame('sentinel-9f3c', DemoBootstrap::inertiaAssetVersion());
-
-        // With no host registered, it degrades to the demo's own version.
-        HostContext::reset();
-        self::assertSame(DemoComponentContext::VERSION, DemoBootstrap::inertiaAssetVersion());
+        self::assertSame(DemoComponentContext::VERSION, $page['version']);
     }
 
     #[Test]
-    public function bootPipesHostContextVersionIntoInertia(): void
+    public function aStaleClientVersionGetsAFullReload(): void
     {
-        // setUp() booted DemoKernel -> wireRuntime() registered the demo context
-        // and piped its version into InertiaVersionManager via inertiaAssetVersion().
-        // The wire tracks the registered context: change the context version and
-        // the Inertia version follows (no duplicated literal between the two).
-        self::assertSame(
-            HostContext::get()?->assetVersion(),
-            InertiaVersionManager::getVersion(),
-        );
-        self::assertSame(DemoComponentContext::VERSION, InertiaVersionManager::getVersion());
+        $response = $this->handle('GET', '/help', [], ['HTTP_X_INERTIA' => 'true', 'HTTP_X_INERTIA_VERSION' => 'stale']);
+
+        self::assertSame(409, $response->getStatusCode());
+        self::assertNotNull($response->headers->get('X-Inertia-Location'));
     }
 }

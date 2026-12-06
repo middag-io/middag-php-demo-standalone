@@ -10,12 +10,12 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\Doctrine\Customer;
-use Middag\Demo\Standalone\Domain\Doctrine\CustomerRepository;
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Entity\Customer;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Persistence\Query\Page;
 use Middag\Framework\Persistence\Query\QueryBuilder;
@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\Test;
  * Model + ModelQuery) on the write-heavy Ticket, and Data Mapper (Doctrine-style
  * Entity + Mapper + Repository + QueryBuilder + Page) on the reference Customer.
  * Plus paradigm parity — a ticket written the active-record way, read back through
- * the data-mapper QueryBuilder over the same `demo_tickets` table.
+ * the data-mapper QueryBuilder over the same `helpdesk_tickets` table.
  *
  * @internal
  */
@@ -64,7 +64,7 @@ final class PersistenceTest extends DemoTestCase
         self::assertSame(2, Ticket::where('status', 'open')->count());
         self::assertSame('b', Ticket::query()->where('status', '=', 'pending')->first()->subject);
 
-        $subjects = array_map(static fn (Ticket $t): string => (string) $t->subject, Ticket::query()->orderBy('subject', 'asc')->get());
+        $subjects = array_map(static fn (Ticket $t): string => (string) $t->subject, Ticket::query()->orderBy('subject', 'asc')->get()->all());
         self::assertSame(['a', 'b', 'c'], $subjects);
     }
 
@@ -117,7 +117,7 @@ final class PersistenceTest extends DemoTestCase
         $id = (int) $ticket->getKey();
 
         // ...read it back through the data-mapper QueryBuilder over the same table.
-        $row = QueryBuilder::on($this->container->get(ConnectionAdapterInterface::class), 'demo_tickets')
+        $row = QueryBuilder::on($this->service(ConnectionAdapterInterface::class), 'helpdesk_tickets')
             ->where('id', Operator::Eq, $id)
             ->first();
 
@@ -128,6 +128,6 @@ final class PersistenceTest extends DemoTestCase
 
     private function repository(): CustomerRepository
     {
-        return $this->container->get(CustomerRepository::class);
+        return $this->service(CustomerRepository::class);
     }
 }

@@ -10,30 +10,32 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommandHandler;
-use Middag\Demo\Standalone\Domain\Doctrine\CustomerRepository;
-use Middag\Demo\Standalone\Http\TicketController;
-use Middag\Demo\Standalone\Kernel\Bootstrap\DemoBootstrap;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommandHandler;
+use Middag\Demo\Helpdesk\Http\TicketController;
+use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Console\InstallCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
-use Middag\Framework\Database\Contract\ConnectionInterface;
-use Middag\Framework\Http\Contract\HttpKernelInterface;
-use Middag\Framework\Kernel\ContainerFactory;
+use Middag\Framework\Http\Auth\SessionAuthenticator;
+use Middag\Framework\Http\Auth\SessionCapabilityChecker;
+use Middag\Framework\Http\Contract\AuthenticatorInterface;
+use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
-use Middag\Framework\Kernel\Module\AbstractModule;
-use Middag\Framework\Translation\Contract\TranslatorInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
-use RuntimeException;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Translation\Translator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Kernel / DI / extensions: composition root builds, contracts resolve to OSS
- * defaults, ServiceProvider suffix auto-discovery worked, env config + i18n
- * defaults behave, and the default boot-failure policy rethrows.
+ * The compiled container of the standalone composition: one discovery over
+ * the shell's `src/` and the domain module's directory, private services by
+ * default, the framework's security bindings.
  *
  * @internal
  */
@@ -43,26 +45,37 @@ final class KernelContainerTest extends DemoTestCase
     #[Test]
     public function containerResolvesFrameworkContractsToOssDefaults(): void
     {
-        self::assertInstanceOf(MessageBusInterface::class, $this->container->get(MessageBusInterface::class));
-        self::assertInstanceOf(HttpKernelInterface::class, $this->container->get(HttpKernelInterface::class));
-        self::assertInstanceOf(HookManagerInterface::class, $this->container->get(HookManagerInterface::class));
-        // ConnectionInterface is aliased to the PDO adapter, which is a ConnectionAdapter.
-        self::assertInstanceOf(ConnectionAdapterInterface::class, $this->container->get(ConnectionInterface::class));
+        self::assertInstanceOf(MessageBusInterface::class, $this->service(MessageBusInterface::class));
+        self::assertInstanceOf(HttpKernelInterface::class, $this->container->get('http_kernel'));
+        self::assertInstanceOf(HookManagerInterface::class, $this->service(HookManagerInterface::class));
+        self::assertInstanceOf(ConnectionAdapterInterface::class, $this->service(ConnectionAdapterInterface::class));
     }
 
     #[Test]
-    public function serviceProviderAutoDiscoveredDemoServices(): void
+    public function securityPortsAreTheFrameworkClasses(): void
     {
-        self::assertTrue($this->container->has(CreateTicketCommandHandler::class), 'command handler auto-discovered');
-        self::assertTrue($this->container->has(TicketController::class), 'controller auto-discovered');
-        self::assertTrue($this->container->has(CustomerRepository::class), 'Doctrine repository auto-discovered');
+        self::assertInstanceOf(SessionAuthenticator::class, $this->service(AuthenticatorInterface::class));
+        self::assertInstanceOf(SessionCapabilityChecker::class, $this->service(CapabilityCheckerInterface::class));
+    }
+
+    #[Test]
+    public function discoveryRegistersTheDomainAndTheShellAsPrivateServices(): void
+    {
+        $locator = $this->container->get('test.private_services');
+        self::assertInstanceOf(ContainerInterface::class, $locator);
+
+        self::assertTrue($locator->has(CreateTicketCommandHandler::class), 'domain handler discovered');
+        self::assertTrue($locator->has(CustomerRepository::class), 'domain repository discovered');
+        self::assertTrue($locator->has(InstallCommand::class), 'shell console command discovered');
+        self::assertFalse($this->container->has(CustomerRepository::class), 'services are private by default');
+        self::assertTrue($this->container->has(TicketController::class), 'controllers are public for the controller resolver');
     }
 
     #[Test]
     public function envConfigResolverReadsUppercasedEnv(): void
     {
         $_ENV['DEMO_THING'] = 'xyz';
-        $resolver = $this->container->get(ConfigResolverInterface::class);
+        $resolver = $this->service(ConfigResolverInterface::class);
 
         self::assertSame('xyz', $resolver->get('demo_thing'));
         self::assertSame('fallback', $resolver->get('totally_missing', null, 'fallback'));
@@ -71,34 +84,11 @@ final class KernelContainerTest extends DemoTestCase
     }
 
     #[Test]
-    public function identityTranslatorPassesThroughWithPlaceholders(): void
+    public function theTranslatorIsSymfonysAndPassesUnknownIdsThrough(): void
     {
-        $translator = $this->container->get(TranslatorInterface::class);
+        $translator = $this->service(TranslatorInterface::class);
 
-        self::assertSame('hello world', $translator->get('hello world'));
-        self::assertSame('hi bob', $translator->get('hi %name%', '', ['%name%' => 'bob']));
-        // FallbackTranslator has no catalogue, so has() is honestly false even
-        // though get() still echoes the key back.
-        self::assertFalse($translator->has('anything'));
-    }
-
-    #[Test]
-    public function defaultBootFailurePolicyRethrows(): void
-    {
-        $factory = new ContainerFactory();
-        $container = $factory->build(new DemoBootstrap($this->projectRoot()));
-
-        $module = new class extends AbstractModule {
-            protected const MODULE_IDNUMBER = 'boom';
-
-            public function boot(): void
-            {
-                throw new RuntimeException('module boot failed');
-            }
-        };
-        $module->register($container);
-
-        $this->expectException(RuntimeException::class);
-        $factory->bootModules([$module]);
+        self::assertInstanceOf(Translator::class, $translator);
+        self::assertSame('hi bob', $translator->trans('hi %name%', ['%name%' => 'bob']));
     }
 }

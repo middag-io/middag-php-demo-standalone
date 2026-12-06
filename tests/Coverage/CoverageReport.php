@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests\Coverage;
+namespace Middag\Demo\Helpdesk\Tests\Coverage;
 
 /**
  * Renders COVERAGE.md from the coverage manifest and the installed `@api` inventory.

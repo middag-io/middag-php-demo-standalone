@@ -10,30 +10,26 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Command\CreateTicketCommand;
-use Middag\Demo\Standalone\Command\EscalateSlaCommand;
-use Middag\Demo\Standalone\Domain\Ticket;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Bus\Attribute\Schedule;
+use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
+use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Bus\Attribute\RecurringCommand;
 use Middag\Framework\Bus\Command\CommandSerializer;
-use Middag\Framework\Bus\Command\CommandWorker;
-use Middag\Framework\Bus\Contract\MessageBusInterface;
-use Middag\Framework\Bus\Transport\InMemoryTransport;
-use Middag\Framework\Logging\CleanLogsCommand;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * Converged Symfony Messenger bus over the help-desk commands: sync dispatch +
- * the {Command}Handler convention, async routing to the in-memory transport +
- * CommandWorker drain, command serialization round-trip, and the declarative
- * #[Schedule] attribute. (The ticket created -> escalation async side effect is
- * proved end-to-end in EscalationTest.).
+ * The converged Symfony Messenger bus of the composition: handlers declared
+ * with `#[AsMessageHandler]`, synchronous by default, asynchronous when the
+ * message carries `#[AsMessage(transport:)]`, drained by `messenger:consume`.
  *
  * @internal
  */
@@ -50,6 +46,7 @@ final class BusTest extends DemoTestCase
         self::assertGreaterThan(0, $id);
 
         $ticket = Ticket::find($id);
+        self::assertInstanceOf(Ticket::class, $ticket);
         self::assertSame('Buy milk', $ticket->subject);
         self::assertSame('high', $ticket->priority);
     }
@@ -57,20 +54,18 @@ final class BusTest extends DemoTestCase
     #[Test]
     public function directAsyncDispatchIsQueuedNotHandledInline(): void
     {
-        $transport = $this->container->get(InMemoryTransport::class);
-
         // A `normal` ticket does not auto-escalate, so the transport starts empty.
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: 'Quiet', priority: 'normal', customerId: 1));
         $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
-        self::assertCount(0, $transport->get(), 'normal ticket does not enqueue an escalation');
+        self::assertSame(0, $this->queued(), 'normal ticket does not enqueue an escalation');
 
-        // EscalateSlaCommand is in the SendersLocator -> routed to the transport,
-        // queued not handled inline.
-        $this->bus()->dispatch(new EscalateSlaCommand($ticketId, 'high'));
-        self::assertCount(1, $transport->get(), 'routed to transport, not handled inline');
+        // #[AsMessage(transport: 'async')] routes it to the durable transport.
+        $sent = $this->bus()->dispatch(new EscalateSlaCommand($ticketId, 'high'));
+        self::assertNull($sent->last(HandledStamp::class), 'queued, not handled inline');
+        self::assertSame(1, $this->queued());
 
-        self::assertSame(1, $this->container->get(CommandWorker::class)->drain());
-        self::assertCount(0, $transport->get());
+        $this->drain();
+        self::assertSame(0, $this->queued());
     }
 
     #[Test]
@@ -79,7 +74,6 @@ final class BusTest extends DemoTestCase
         $serializer = new CommandSerializer();
 
         $encoded = $serializer->encode(new Envelope(new CreateTicketCommand(subject: 'Hello', body: 'note', priority: 'high', customerId: 1)));
-        self::assertSame(CreateTicketCommand::class, $encoded['headers']['type']);
 
         $decoded = $serializer->decode($encoded)->getMessage();
         self::assertInstanceOf(CreateTicketCommand::class, $decoded);
@@ -89,18 +83,43 @@ final class BusTest extends DemoTestCase
     }
 
     #[Test]
-    public function scheduleAttributeIsDeclaredOnCleanLogsCommand(): void
+    public function theSlaSweepIsARecurringCommandEveryFiveMinutes(): void
     {
-        $attributes = (new ReflectionClass(CleanLogsCommand::class))->getAttributes(Schedule::class);
+        $attributes = (new ReflectionClass(SweepSlaCommand::class))->getAttributes(RecurringCommand::class);
         self::assertCount(1, $attributes);
+        self::assertSame('*/5 * * * *', $attributes[0]->newInstance()->cron);
 
-        $schedule = $attributes[0]->newInstance();
-        self::assertSame('0', $schedule->minute);
-        self::assertSame('4', $schedule->hour);
+        [$code, $output] = $this->console('debug:scheduler');
+        self::assertSame(0, $code, $output);
+        self::assertStringContainsString('*/5 * * * *', $output, 'the scheduler lists the recurring SLA sweep');
+    }
+
+    #[Test]
+    public function theSweepEscalatesOnlyOpenHighOrUrgentTicketsPastTheirDueTime(): void
+    {
+        $due = $this->ticket('Late urgent', 'urgent', time() - 60);
+        $this->ticket('Late normal', 'normal', time() - 60);
+        $this->ticket('Urgent, not due', 'urgent', time() + 3600);
+        $this->drain();
+
+        $count = $this->bus()->dispatch(new SweepSlaCommand())->last(HandledStamp::class)?->getResult();
+
+        self::assertSame(1, $count);
+        self::assertSame(1, $this->queued());
+        $this->drain();
+        self::assertSame(0, $this->queued());
+        self::assertGreaterThan(0, $due);
+    }
+
+    private function ticket(string $subject, string $priority, int $dueAt): int
+    {
+        $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: $subject, priority: $priority, customerId: 1, dueAt: $dueAt));
+
+        return (int) $envelope->last(HandledStamp::class)?->getResult();
     }
 
     private function bus(): MessageBusInterface
     {
-        return $this->container->get(MessageBusInterface::class);
+        return $this->service(MessageBusInterface::class);
     }
 }

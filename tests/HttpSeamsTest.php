@@ -10,29 +10,30 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Http\AgentController;
-use Middag\Demo\Standalone\Http\ErrorPageRenderer;
-use Middag\Demo\Standalone\Http\Middleware\ApiRequestIdMiddleware;
-use Middag\Demo\Standalone\Http\TicketApiController;
-use Middag\Demo\Standalone\Security\SuperviseCapability;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
+use Middag\Demo\Helpdesk\Http\AgentController;
+use Middag\Demo\Helpdesk\Http\Middleware\ApiRequestIdMiddleware;
+use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Demo\Helpdesk\Security\SuperviseCapability;
+use Middag\Demo\Helpdesk\Shell\Standalone\Http\ErrorPageRenderer;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Auth\SessionAuthenticator;
 use Middag\Framework\Http\Contract\ExceptionRendererInterface;
 use Middag\Framework\Http\DefaultExceptionRenderer;
 use Middag\Framework\Http\FatalErrorHandler;
-use Middag\Framework\Http\Session\ArraySession;
-use Middag\Framework\Observability\Contract\ErrorReporterInterface;
-use Middag\Framework\Observability\NullErrorReporter;
+use Middag\Framework\Http\Security\SessionCsrfTokenStorage;
 use Middag\Framework\Shared\ValueObject\Uuid;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
+use ReflectionMethod;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
-use Throwable;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
  * The framework HTTP seams the demo wires: CORS and route middleware declared by
@@ -47,9 +48,8 @@ final class HttpSeamsTest extends DemoTestCase
     #[Test]
     public function corsAnswersOnlyTheAllowedOrigin(): void
     {
-        $allowed = $this->handle('GET', '/api/entities/customers', [], ['HTTP_ORIGIN' => TicketApiController::DEV_ORIGIN, 'HTTP_ACCEPT' => 'application/json']);
-        self::assertSame(TicketApiController::DEV_ORIGIN, $allowed->headers->get('Access-Control-Allow-Origin'));
-        self::assertSame('600', $allowed->headers->get('Access-Control-Max-Age'));
+        $allowed = $this->handle('GET', '/api/entities/customers', [], ['HTTP_ORIGIN' => 'http://localhost:5173', 'HTTP_ACCEPT' => 'application/json']);
+        self::assertSame('http://localhost:5173', $allowed->headers->get('Access-Control-Allow-Origin'));
 
         $other = $this->handle('GET', '/api/entities/customers', [], ['HTTP_ORIGIN' => 'https://elsewhere.example', 'HTTP_ACCEPT' => 'application/json']);
         self::assertNull($other->headers->get('Access-Control-Allow-Origin'));
@@ -79,12 +79,13 @@ final class HttpSeamsTest extends DemoTestCase
     }
 
     #[Test]
-    public function supervisorGateIsARichCapabilityRequirement(): void
+    public function theAgentRoutesNameDomainCapabilities(): void
     {
-        $auth = (new ReflectionClass(AgentController::class))->getAttributes(Auth::class)[0]->newInstance();
+        $class = (new ReflectionClass(AgentController::class))->getAttributes(Auth::class)[0]->newInstance();
+        $panel = (new ReflectionMethod(AgentController::class, 'panel'))->getAttributes(Auth::class)[0]->newInstance();
 
-        self::assertCount(1, $auth->requirements);
-        self::assertSame(SuperviseCapability::class, $auth->requirements[0]->definitionClass);
+        self::assertSame([AccessCapability::KEY], $class->capabilities);
+        self::assertSame([SuperviseCapability::KEY], $panel->capabilities);
         self::assertSame(SuperviseCapability::KEY, (new SuperviseCapability())->capabilityReference()->key);
     }
 
@@ -101,9 +102,8 @@ final class HttpSeamsTest extends DemoTestCase
     #[Test]
     public function unknownRouteRendersTheNotFoundPage(): void
     {
-        self::assertInstanceOf(ErrorPageRenderer::class, $this->container->get(ExceptionRendererInterface::class));
-        self::assertInstanceOf(DefaultExceptionRenderer::class, $this->container->get(ExceptionRendererInterface::class));
-        self::assertInstanceOf(NullErrorReporter::class, $this->container->get(ErrorReporterInterface::class));
+        self::assertInstanceOf(ErrorPageRenderer::class, $this->service(ExceptionRendererInterface::class));
+        self::assertInstanceOf(DefaultExceptionRenderer::class, $this->service(ExceptionRendererInterface::class));
 
         $response = $this->handle('GET', '/no-such-page');
 
@@ -113,34 +113,24 @@ final class HttpSeamsTest extends DemoTestCase
     }
 
     #[Test]
-    public function faultRoutesDoNotExistOutsideFaultMode(): void
+    public function faultRoutesAnswer404OutsideFaultMode(): void
     {
+        $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
+
         self::assertSame(404, $this->handle('GET', '/_test/crash')->getStatusCode());
         self::assertSame(404, $this->handle('GET', '/_test/outbox')->getStatusCode());
     }
 
     #[Test]
-    public function serverErrorsAreReportedAndClientErrorsAreNot(): void
+    public function aServerErrorCarriesNoDetailOutsideDebug(): void
     {
-        $reporter = new class implements ErrorReporterInterface {
-            /** @var list<Throwable> */
-            public array $reported = [];
-
-            public function report(Throwable $throwable, array $context = []): void
-            {
-                $this->reported[] = $throwable;
-            }
-        };
-        $renderer = new ErrorPageRenderer($reporter);
+        $renderer = new ErrorPageRenderer(false);
         $request = Request::create('/api/tickets', 'POST');
 
-        $server = $renderer->render(new RuntimeException('boom'), $request, 500, 'internal_error', 'Internal Server Error', true);
-        $renderer->render(new RuntimeException('missing'), $request, 404, 'not_found', 'Not Found', true);
+        $server = $renderer->render(new RuntimeException('secret detail'), $request, 500, 'server_error', 'secret detail', true);
 
         self::assertSame(500, $server->getStatusCode());
-        self::assertCount(1, $reporter->reported);
-        self::assertSame('boom', $reporter->reported[0]->getMessage());
-        (new NullErrorReporter())->report(new RuntimeException('ignored'));
+        self::assertStringNotContainsString('secret detail', (string) $server->getContent());
     }
 
     #[Test]
@@ -157,15 +147,18 @@ final class HttpSeamsTest extends DemoTestCase
     }
 
     #[Test]
-    public function arraySessionBacksTheSessionAuthenticator(): void
+    public function theSessionAuthenticatorMigratesTheSessionAtLogin(): void
     {
-        $session = new ArraySession();
-        $authenticator = new SessionAuthenticator($session);
+        $session = new Session(new MockArraySessionStorage());
+        $authenticator = new SessionAuthenticator($session, new SessionCsrfTokenStorage($session));
+        $session->start();
+        $before = $session->getId();
 
         $authenticator->login(7, ['name' => 'Ana']);
 
         self::assertTrue($authenticator->check());
         self::assertSame(7, $authenticator->id());
+        self::assertNotSame($before, $session->getId(), 'the login migrates the session id');
         $authenticator->logout();
         self::assertFalse($authenticator->check());
     }

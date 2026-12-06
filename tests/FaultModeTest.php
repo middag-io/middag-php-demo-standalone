@@ -10,17 +10,18 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Standalone\Tests;
+namespace Middag\Demo\Helpdesk\Tests;
 
-use Middag\Demo\Standalone\Domain\ModuleHealthService;
-use Middag\Demo\Standalone\Kernel\Bootstrap\FlagFileMaintenanceGate;
-use Middag\Demo\Standalone\Tests\Support\DemoTestCase;
-use Middag\Framework\Kernel\Contract\FailedModuleRegistryInterface;
+use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
+use Middag\Demo\Helpdesk\Tests\Support\Container\FaultyModule;
+use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
-use Middag\Framework\Mail\Contract\MailerInterface;
-use Middag\Framework\Mail\Mail;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Email;
 
 /**
  * DEMO_FAULT_MODE=1: the faulty module is isolated by the boot failure policy and
@@ -33,22 +34,17 @@ final class FaultModeTest extends DemoTestCase
 {
     private string $flag = '';
 
-    private false|string $errorLog = false;
-
     protected function setUp(): void
     {
-        // The isolate policy logs the faulty module through error_log; keep it
-        // out of the test output.
-        $this->errorLog = ini_set('error_log', '/dev/null');
         $_ENV['DEMO_FAULT_MODE'] = '1';
         parent::setUp();
-        $this->flag = $this->projectRoot() . '/var/maintenance.flag';
+        $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
+        $this->flag = self::projectRoot() . '/shells/standalone/var/maintenance.flag';
     }
 
     protected function tearDown(): void
     {
         unset($_ENV['DEMO_FAULT_MODE']);
-        ini_set('error_log', (string) $this->errorLog);
         if (is_file($this->flag)) {
             unlink($this->flag);
         }
@@ -56,23 +52,18 @@ final class FaultModeTest extends DemoTestCase
     }
 
     #[Test]
-    public function faultyModuleIsIsolatedAndTheDashboardStillRenders(): void
+    public function aModuleThatFailsToBootStopsTheApplication(): void
     {
-        $registry = $this->container->get(FailedModuleRegistryInterface::class);
-        self::assertTrue($registry->has('faulty'));
-        self::assertSame('The faulty module refuses to boot.', $registry->all()['faulty']['exception']->getMessage());
-        self::assertSame(['faulty'], $this->container->get(ModuleHealthService::class)->isolatedModules());
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The faulty module refuses to boot.');
 
-        $payload = $this->json($this->handle('GET', '/', [], ['HTTP_X_INERTIA' => 'true']));
-        $titles = array_column($payload['props']['contract']['notifications'] ?? [], 'title');
-
-        self::assertContains('Module isolated', $titles);
+        self::compose([FaultyModule::class]);
     }
 
     #[Test]
     public function maintenanceFlagClosesTheApplication(): void
     {
-        self::assertInstanceOf(FlagFileMaintenanceGate::class, $this->container->get(MaintenanceGateInterface::class));
+        self::assertInstanceOf(FlagFileMaintenanceGate::class, $this->service(MaintenanceGateInterface::class));
         self::assertSame(200, $this->handle('GET', '/help')->getStatusCode());
 
         touch($this->flag);
@@ -98,7 +89,7 @@ final class FaultModeTest extends DemoTestCase
     public function outboxRouteListsTheCapturedMail(): void
     {
         $subject = 'Outbox probe ' . bin2hex(random_bytes(4));
-        $this->container->get(MailerInterface::class)->send(new Mail(['probe@middag.io'], $subject, 'Body.'));
+        $this->service(MailerInterface::class)->send((new Email())->from('noreply@middag.io')->to('probe@middag.io')->subject($subject)->text('Body.'));
 
         $response = $this->handle('GET', '/_test/outbox', [], ['HTTP_ACCEPT' => 'application/json']);
 
