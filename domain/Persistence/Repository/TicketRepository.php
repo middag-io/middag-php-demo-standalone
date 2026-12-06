@@ -101,16 +101,20 @@ final class TicketRepository extends ModelRepository
     }
 
     /**
-     * How many tickets hold the status, read through the model (hydrating
-     * each ticket) or through the query builder (one aggregate): the two read
-     * paths of the parity page, one method.
+     * How many tickets hold the status, read through the model, hydrating
+     * each ticket: the active-record read path of the parity page.
      */
-    public function countByStatus(string $status, bool $throughModel): int
+    public function countByStatusThroughModel(string $status): int
     {
-        if ($throughModel) {
-            return \count($this->modelQuery()->where('status', $status)->get()->all());
-        }
+        return \count($this->modelQuery()->where('status', $status)->get()->all());
+    }
 
+    /**
+     * How many tickets hold the status, read through the query builder in one
+     * aggregate: the data-mapper read path of the parity page.
+     */
+    public function countByStatusThroughQueryBuilder(string $status): int
+    {
         return $this->query()->where('status', Operator::Eq, $status)->count();
     }
 
@@ -217,7 +221,9 @@ final class TicketRepository extends ModelRepository
 
     /**
      * Run $work in one transaction of the connection and return its result;
-     * an exception rolls every write of $work back.
+     * an exception rolls every write of $work back. The transaction lives on
+     * the repository because the demo keeps the domain off the framework
+     * persistence ports except through its repositories.
      *
      * @template R
      *

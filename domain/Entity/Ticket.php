@@ -24,12 +24,23 @@ use Middag\Framework\Persistence\Contract\EntityInterface;
  * active-record model of `helpdesk_tickets`, and TicketMapper translates the
  * model attributes. The closed lists of status and priority are the ones the
  * model's saving guard enforces.
+ *
+ * The escalation marks are read-only: the mapper sets them from the stored
+ * row, and only TicketRepository::claimMark() writes them.
  */
 final class Ticket implements EntityInterface
 {
     public const array STATUSES = ['new', 'open', 'pending', 'resolved', 'closed'];
 
     public const array PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+
+    /**
+     * The fields toArray() carries for the mapper and jsonSerialize() leaves
+     * out: the satisfaction score is the customer's private answer (agents
+     * read it on the ticket page), the escalation marks are internal
+     * bookkeeping of the SLA sweep.
+     */
+    public const array HIDDEN = ['satisfaction', 'escalated_at', 'sla_breached_at'];
 
     public function __construct(
         private readonly ?int $id,
@@ -46,8 +57,8 @@ final class Ticket implements EntityInterface
         public ?int $satisfaction = null,
         public ?int $dueAt = null,
         public ?int $resolvedAt = null,
-        public ?int $escalatedAt = null,
-        public ?int $slaBreachedAt = null,
+        public readonly ?int $escalatedAt = null,
+        public readonly ?int $slaBreachedAt = null,
         public int $createdAt = 0,
     ) {}
 
@@ -96,8 +107,9 @@ final class Ticket implements EntityInterface
         ];
     }
 
-    public function jsonSerialize(): mixed
+    /** @return array<string, mixed> every field of {@see toArray()} except the HIDDEN ones */
+    public function jsonSerialize(): array
     {
-        return $this->toArray();
+        return array_diff_key($this->toArray(), array_flip(self::HIDDEN));
     }
 }

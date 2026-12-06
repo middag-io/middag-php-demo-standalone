@@ -84,6 +84,54 @@ final class TicketRepositoryTest extends DemoTestCase
     }
 
     #[Test]
+    public function storeRefusesAChangedMarkInsteadOfDroppingIt(): void
+    {
+        $id = (int) $this->tickets()->store(new Ticket(id: null, subject: 'Mark me', customerId: 1, createdAt: time()));
+        $stored = $this->tickets()->get($id);
+
+        self::assertSame($id, $this->tickets()->store($stored), 'an unchanged mark passes');
+
+        $forged = new Ticket(id: $id, subject: $stored->subject, customerId: 1, escalatedAt: 1_000, createdAt: $stored->createdAt);
+
+        try {
+            $this->tickets()->store($forged);
+            self::fail('store() must refuse a mark it cannot write');
+        } catch (LogicException $logicException) {
+            self::assertStringContainsString('cannot write "escalated_at"', $logicException->getMessage());
+        }
+
+        self::assertNull($this->tickets()->get($id)->escalatedAt, 'the row is unchanged');
+
+        $this->expectException(LogicException::class);
+        $this->tickets()->store(new Ticket(id: null, subject: 'New and breached', customerId: 1, slaBreachedAt: 1_000));
+    }
+
+    #[Test]
+    public function storeKeepsAMarkClaimedBetweenGetAndStore(): void
+    {
+        $id = (int) $this->tickets()->store(new Ticket(id: null, subject: 'Race me', priority: 'urgent', customerId: 1, createdAt: time()));
+        $read = $this->tickets()->get($id);
+        self::assertNull($read->escalatedAt);
+
+        // The escalation worker and the SLA sweep commit their marks after the read.
+        self::assertSame(1, $this->tickets()->claimMark($id, 'escalated_at', 1_000));
+        self::assertSame(1, $this->tickets()->claimMark($id, 'sla_breached_at', 2_000));
+
+        $read->status = 'open';
+        self::assertSame($id, $this->tickets()->store($read), 'a stale null is not a write');
+
+        $after = $this->tickets()->get($id);
+        self::assertSame('open', $after->status);
+        self::assertSame(1_000, $after->escalatedAt, 'the claimed mark is kept');
+        self::assertSame(2_000, $after->slaBreachedAt, 'the claimed mark is kept');
+
+        $forged = $this->tickets()->get($id);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('cannot write "escalated_at"');
+        $this->tickets()->store(new Ticket(id: $id, subject: $forged->subject, status: $forged->status, priority: $forged->priority, customerId: 1, escalatedAt: 3_000, slaBreachedAt: 2_000, createdAt: $forged->createdAt));
+    }
+
+    #[Test]
     public function claimMarkRefusesAColumnOutsideTheClosedList(): void
     {
         $this->expectException(InvalidArgumentException::class);

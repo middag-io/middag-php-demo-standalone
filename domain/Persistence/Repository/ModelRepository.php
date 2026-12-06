@@ -78,7 +78,16 @@ abstract class ModelRepository extends AbstractRepository
      * entity (no id) is inserted; an existing one is updated with its
      * fillable attributes only.
      *
+     * A field the model cannot fill (neither fillable nor the primary key) is
+     * refused when it carries a non-null value other than the stored one,
+     * instead of being dropped while the id still comes back: such a column
+     * has a dedicated write path on the repository. A null in the entity is
+     * never a write: the entity may have been read before that path set the
+     * column, and the stored value is kept.
+     *
      * @param T $entity
+     *
+     * @throws LogicException when the entity changed a field the model cannot fill
      */
     public function store(EntityInterface $entity): ?int
     {
@@ -89,6 +98,7 @@ abstract class ModelRepository extends AbstractRepository
             throw new MiddagNotFoundException(\sprintf('%s not found for the given key.', $this->newModel()::class));
         }
 
+        $this->refuseUnfillableChanges($model, $record, $id === null);
         $model->fill($record);
 
         return $model->save() ? (int) $model->getKey() : null;
@@ -169,5 +179,27 @@ abstract class ModelRepository extends AbstractRepository
         }
 
         return $entities;
+    }
+
+    /**
+     * Throw when $record carries a value the model would silently drop: a key
+     * that is neither fillable nor the primary key, holding a non-null value
+     * other than the stored one (null for a new row). A null is skipped: a
+     * stale read must not undo, or fail on, a mark set since.
+     *
+     * @param array<string, mixed> $record
+     */
+    private function refuseUnfillableChanges(Model $model, array $record, bool $isNew): void
+    {
+        foreach ($record as $key => $value) {
+            if ($key === $model->getKeyName() || $model->isFillable($key)) {
+                continue;
+            }
+
+            $stored = $isNew ? null : $model->getAttribute($key);
+            if ($value !== null && $value !== $stored) {
+                throw new LogicException(\sprintf('%s cannot write "%s" through store(): the column is not fillable on the model.', $model::class, $key));
+            }
+        }
     }
 }

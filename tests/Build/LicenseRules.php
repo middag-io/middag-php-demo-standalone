@@ -24,7 +24,10 @@ namespace Middag\Demo\Helpdesk\Tests\Build;
  * file copyright text ("2026 MIDDAG"), placed after the shebang and, in PHP,
  * right after `<?php`, before `declare(strict_types=1)` and before the
  * docblock. Shell scripts use `#` instead of `//`. The header of this file
- * is an example.
+ * is an example. A UTF-8 byte order mark is ignored, the comment marker may
+ * be indented, and a header line may also be a one-line block comment
+ * (`/* ... *\/`). A compound expression
+ * (OR, AND, WITH) is refused on purpose: each folder has one license.
  *
  * @internal
  */
@@ -34,6 +37,8 @@ final class LicenseRules
     public const string ID_TAG = "SPDX-License-Identifier\x3A";
 
     public const string COPYRIGHT_TAG = 'SPDX-FileCopyrightText:';
+
+    private const string BOM = "\xEF\xBB\xBF";
 
     /** Covered extensions; a file with no extension is covered when it starts with `#!`. */
     private const array EXTENSIONS = ['php', 'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'sh'];
@@ -73,6 +78,7 @@ final class LicenseRules
      */
     public static function headerViolations(string $path, string $contents): array
     {
+        $contents = self::withoutBom($contents);
         $expected = self::expectedId($path);
         $ids = preg_match_all('/' . preg_quote(self::ID_TAG, '/') . '[ \t]*(\S[^\r\n]*)/', $contents, $matches);
 
@@ -87,7 +93,7 @@ final class LicenseRules
         }
 
         foreach ($matches[1] as $id) {
-            $id = trim($id);
+            $id = self::cleanId($id);
 
             if (preg_match(self::REFUSED, $id) === 1) {
                 $violations[] = \sprintf('%s: refused or compound identifier "%s"', $path, $id);
@@ -97,8 +103,8 @@ final class LicenseRules
         }
 
         $leading = self::leadingComment($path, $contents);
-        $idInLeading = preg_match_all('/^' . preg_quote(self::ID_TAG, '/') . ' /m', $leading);
-        $copyrightInLeading = preg_match_all('/^' . preg_quote(self::COPYRIGHT_TAG, '/') . ' \S/m', $leading);
+        $idInLeading = preg_match_all('/^' . preg_quote(self::ID_TAG, '/') . '[ \t]+/m', $leading);
+        $copyrightInLeading = preg_match_all('/^' . preg_quote(self::COPYRIGHT_TAG, '/') . '[ \t]+\S/m', $leading);
 
         if ($idInLeading !== 1) {
             $violations[] = \sprintf('%s: the SPDX license identifier is not in the leading comment lines', $path);
@@ -116,7 +122,7 @@ final class LicenseRules
      */
     public static function manifestViolations(string $path, string $contents): array
     {
-        $manifest = json_decode($contents, true);
+        $manifest = json_decode(self::withoutBom($contents), true);
         $expected = self::expectedId($path);
 
         if (!\is_array($manifest)) {
@@ -133,18 +139,21 @@ final class LicenseRules
     }
 
     /**
-     * Every SPDX license identifier written on a header line (`//`, `#`, or
-     * ` * ` inside a block comment such as the WordPress plugin header),
-     * trimmed: a trailing space or a CRLF line end does not hide an id, and a
-     * tag with no id gives an empty string, so a caller can refuse it.
+     * Every SPDX license identifier written on a header line (`//`, `#`, a
+     * one-line `/* ... *\/`, ` * ` inside a block comment such as the
+     * WordPress plugin header, or a bare line inside a block comment, the
+     * marker indented or not), trimmed: a byte
+     * order mark, a trailing space, a closing `*\/` or a CRLF line end does
+     * not hide an id, and a tag with no id gives an empty string, so a caller
+     * can refuse it.
      *
      * @return list<string>
      */
     public static function identifiers(string $contents): array
     {
-        preg_match_all('/^(?:\/\/|#|[ \t]*\*)[ \t]*' . preg_quote(self::ID_TAG, '/') . '[ \t]*([^\r\n]*)\r?$/m', $contents, $matches);
+        preg_match_all('/^[ \t]*(?:(?:\/\/|#|\/\*+|\*)[ \t]*)?' . preg_quote(self::ID_TAG, '/') . '[ \t]*([^\r\n]*)\r?$/m', self::withoutBom($contents), $matches);
 
-        return array_values(array_map(trim(...), $matches[1]));
+        return array_values(array_map(self::cleanId(...), $matches[1]));
     }
 
     /**
@@ -197,9 +206,10 @@ final class LicenseRules
 
         $lines = self::skipBlankLines($lines);
 
-        // A first block comment (the WordPress plugin header) is the leading
-        // comment: its lines, without the `/**`, `*` and `*/` markers.
-        if ($lines !== [] && str_starts_with(ltrim($lines[0]), '/*')) {
+        // A first block comment over several lines (the WordPress plugin
+        // header) is the leading comment: its lines, without the `/**`, `*`
+        // and `*/` markers.
+        if ($lines !== [] && str_starts_with(ltrim($lines[0]), '/*') && !self::isOneLineBlockComment($lines[0])) {
             $comment = [];
             foreach ($lines as $line) {
                 $comment[] = trim((string) preg_replace('#^\s*(/\*+|\*/|\*(?!/))?#', '', str_replace('*/', '', $line)));
@@ -211,23 +221,48 @@ final class LicenseRules
             return implode("\n", $comment);
         }
 
-        // Line comments, where a blank line may separate a boilerplate (the
-        // Moodle one) from the SPDX lines that follow it.
+        // Line comments (or one-line block comments), where a blank line may
+        // separate a boilerplate (the Moodle one) from the SPDX lines that
+        // follow it.
         $comment = [];
 
         foreach ($lines as $index => $line) {
-            if (trim($line) === '' && str_starts_with($lines[$index + 1] ?? '', $marker)) {
+            if (trim($line) === '' && self::isCommentLine($lines[$index + 1] ?? '', $marker)) {
                 continue;
             }
 
-            if (!str_starts_with($line, $marker)) {
+            if (!self::isCommentLine($line, $marker)) {
                 break;
             }
 
-            $comment[] = ltrim(substr($line, \strlen($marker)));
+            $line = ltrim($line);
+            $comment[] = str_starts_with($line, $marker)
+                ? ltrim(substr($line, \strlen($marker)))
+                : trim((string) preg_replace('#^/\*+|\*/\s*$#', '', $line));
         }
 
         return implode("\n", $comment);
+    }
+
+    private static function withoutBom(string $contents): string
+    {
+        return str_starts_with($contents, self::BOM) ? substr($contents, \strlen(self::BOM)) : $contents;
+    }
+
+    /** An identifier as written, trimmed and without the `*\/` of a one-line block comment. */
+    private static function cleanId(string $id): string
+    {
+        return trim((string) preg_replace('#\*/\s*$#', '', trim($id)));
+    }
+
+    private static function isOneLineBlockComment(string $line): bool
+    {
+        return preg_match('#^\s*/\*.*\*/\s*$#', $line) === 1;
+    }
+
+    private static function isCommentLine(string $line, string $marker): bool
+    {
+        return str_starts_with(ltrim($line), $marker) || self::isOneLineBlockComment($line);
     }
 
     /**
