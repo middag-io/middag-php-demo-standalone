@@ -18,6 +18,7 @@ use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Command\TransitionTicketCommand;
 use Middag\Demo\Helpdesk\Command\UpdateTicketCommand;
 use Middag\Demo\Helpdesk\Entity\SlaPolicy;
+use Middag\Demo\Helpdesk\Form\CommentForm;
 use Middag\Demo\Helpdesk\Form\TicketForm;
 use Middag\Demo\Helpdesk\Hook\TicketHooks;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
@@ -111,6 +112,7 @@ final class TicketController extends AbstractController
         private readonly SlaPolicyRepository $slas,
         private readonly HelpdeskMessages $messages,
         private readonly AuthenticatorInterface $auth,
+        private readonly CommentForm $commentForm,
     ) {}
 
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
@@ -293,6 +295,7 @@ final class TicketController extends AbstractController
         );
 
         $sla = $ticket->sla_policy_id !== null ? $this->slas->find((int) $ticket->sla_policy_id) : null;
+        $commentSchema = $this->renderers->get(RenderTarget::Props)->render($this->commentForm)->props['schema'] ?? [];
 
         $contract = PageBuilder::page('demo.tickets.show')
             ->shell('basic')
@@ -311,7 +314,7 @@ final class TicketController extends AbstractController
                 PageBuilder::action('back', 'All tickets', ActionTarget::link('/tickets'), ActionIntent::Secondary, 'arrow-left'),
             ])))
             // sidebar layout renders the `main` + `aside` regions (not `content`).
-            ->region('main', function (RegionBuilder $region) use ($ticket, $section, $entries, $sla): void {
+            ->region('main', function (RegionBuilder $region) use ($id, $ticket, $section, $entries, $sla, $commentSchema): void {
                 // status_strip: the ticket's place in the status lifecycle, one
                 // item per state; the current state is highlighted.
                 $region->statusStrip('state', $this->lifecycleItems((string) $ticket->status));
@@ -324,6 +327,10 @@ final class TicketController extends AbstractController
                     new Tab('activity', 'Activity', [
                         BlockBuilder::activityTimeline('activity', [
                             ['label' => 'Comments', 'entries' => $entries],
+                        ]),
+                        // The comment form posts to tickets.comments.store.
+                        BlockBuilder::formPanel('comment', '/tickets/' . $id . '/comments', 'POST', $commentSchema, [], null, [
+                            'meta' => ['submitLabel' => 'Add comment'],
                         ]),
                     ]),
                     new Tab('sla', 'SLA', [

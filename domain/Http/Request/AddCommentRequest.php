@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http\Request;
 
+use Middag\Demo\Helpdesk\Form\CommentForm;
 use Middag\Framework\Http\Request\AbstractFormRequest;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -27,7 +28,7 @@ final class AddCommentRequest extends AbstractFormRequest
     public function rules(): array
     {
         return [
-            'body' => [new Assert\NotBlank(), new Assert\Type('string'), new Assert\Length(max: 2000)],
+            'body' => [new Assert\NotBlank(), new Assert\Type('string'), new Assert\Length(max: CommentForm::MAX_LENGTH)],
         ];
     }
 }
