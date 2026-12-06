@@ -210,9 +210,6 @@ final class ComposerNoLocalRepositoryTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * The root lock as committed: the highest and lowest CI jobs resolve the
      * root manifest again, so the working copy of composer.lock is not the
      * one the shell lock is pinned to.
@@ -235,6 +232,9 @@ final class ComposerNoLocalRepositoryTest extends TestCase
         return $data;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function json(string $path): array
     {
         $data = json_decode((string) file_get_contents($path), true);
