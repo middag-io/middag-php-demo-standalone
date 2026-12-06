@@ -14,6 +14,7 @@ namespace Middag\Demo\Helpdesk\Notification;
 
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -22,8 +23,13 @@ use Symfony\Component\Mime\Email;
  * Mails the help desk about a created ticket, with a text summary attached.
  * The summary is written to the attachment store first, so the attachment is
  * read back from the same FilesystemInterface the uploads use.
+ *
+ * `#[Lazy]`: the container hands out a lazy object, so the mailer transport
+ * and the attachment store are built on the first notify(), not when the
+ * listener that holds the notifier is created. Lazy objects cannot be final.
  */
-final readonly class TicketCreatedNotifier
+#[Lazy]
+readonly class TicketCreatedNotifier
 {
     public const string HELPDESK = 'helpdesk@middag.io';
 
