@@ -79,9 +79,11 @@ abstract class ModelRepository extends AbstractRepository
      * fillable attributes only.
      *
      * A field the model cannot fill (neither fillable nor the primary key) is
-     * refused when it carries a value other than the stored one, instead of
-     * being dropped while the id still comes back: such a column has a
-     * dedicated write path on the repository.
+     * refused when it carries a non-null value other than the stored one,
+     * instead of being dropped while the id still comes back: such a column
+     * has a dedicated write path on the repository. A null in the entity is
+     * never a write: the entity may have been read before that path set the
+     * column, and the stored value is kept.
      *
      * @param T $entity
      *
@@ -181,8 +183,9 @@ abstract class ModelRepository extends AbstractRepository
 
     /**
      * Throw when $record carries a value the model would silently drop: a key
-     * that is neither fillable nor the primary key, holding something other
-     * than the stored value (null for a new row).
+     * that is neither fillable nor the primary key, holding a non-null value
+     * other than the stored one (null for a new row). A null is skipped: a
+     * stale read must not undo, or fail on, a mark set since.
      *
      * @param array<string, mixed> $record
      */
@@ -194,7 +197,7 @@ abstract class ModelRepository extends AbstractRepository
             }
 
             $stored = $isNew ? null : $model->getAttribute($key);
-            if ($value !== $stored) {
+            if ($value !== null && $value !== $stored) {
                 throw new LogicException(\sprintf('%s cannot write "%s" through store(): the column is not fillable on the model.', $model::class, $key));
             }
         }
