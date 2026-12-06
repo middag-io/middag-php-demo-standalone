@@ -14,3 +14,28 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+Licenses by folder
+------------------
+
+The license of a file follows its folder. Every covered source file carries
+one SPDX-License-Identifier line with the license of its folder; the texts
+are in LICENSES/.
+
+| Folder                                             | License (SPDX)    |
+|----------------------------------------------------|-------------------|
+| repository root and every folder not named below,  | Apache-2.0        |
+| including domain/, ui/, e2e/, bin/, tests/         |                   |
+| shells/standalone/                                 | Apache-2.0        |
+| shells/moodle/                                     | GPL-3.0-or-later  |
+| shells/wordpress/                                  | GPL-2.0-or-later  |
+
+The Moodle and WordPress artifacts bundle domain/ under Apache-2.0 and are
+distributed under the GNU GPL version 3. Apache-2.0 is compatible with GPLv3
+and not with GPLv2-only, so the combined work is offered under GPLv3; the
+files of domain/ keep their Apache-2.0 headers and this NOTICE travels with
+them (Apache License 2.0, section 4(d)).
+
+License texts: LICENSE (Apache-2.0, the repository and the standalone
+artifact), shells/moodle/LICENSE (Moodle artifact), shells/wordpress/LICENSE
+(WordPress artifact), and LICENSES/<SPDX id>.txt for each identifier in use.
