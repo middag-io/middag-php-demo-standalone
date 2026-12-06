@@ -6,6 +6,7 @@
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
+                "helpdesk:access",
                 "helpdesk:supervise"
             ],
             "logoutUrl": "/logout"
@@ -65,10 +66,12 @@
             "strings": []
         },
         "flash": {
-            "success": "Welcome, Demo User."
+            "success": [
+                "Welcome, Demo User."
+            ]
         },
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "basic",
@@ -166,28 +169,16 @@
                                 ],
                                 "data": [
                                     {
-                                        "date": "11-20",
-                                        "created": 0
-                                    },
-                                    {
-                                        "date": "11-21",
-                                        "created": 0
-                                    },
-                                    {
-                                        "date": "11-22",
-                                        "created": 1
-                                    },
-                                    {
                                         "date": "11-23",
-                                        "created": 1
+                                        "created": 0
                                     },
                                     {
                                         "date": "11-24",
-                                        "created": 1
+                                        "created": 0
                                     },
                                     {
                                         "date": "11-25",
-                                        "created": 0
+                                        "created": 1
                                     },
                                     {
                                         "date": "11-26",
@@ -199,7 +190,7 @@
                                     },
                                     {
                                         "date": "11-28",
-                                        "created": 1
+                                        "created": 0
                                     },
                                     {
                                         "date": "11-29",
@@ -207,7 +198,7 @@
                                     },
                                     {
                                         "date": "11-30",
-                                        "created": 0
+                                        "created": 1
                                     },
                                     {
                                         "date": "12-01",
@@ -215,10 +206,22 @@
                                     },
                                     {
                                         "date": "12-02",
-                                        "created": 2
+                                        "created": 1
                                     },
                                     {
                                         "date": "12-03",
+                                        "created": 0
+                                    },
+                                    {
+                                        "date": "12-04",
+                                        "created": 1
+                                    },
+                                    {
+                                        "date": "12-05",
+                                        "created": 2
+                                    },
+                                    {
+                                        "date": "12-06",
                                         "created": 2
                                     }
                                 ]
@@ -265,7 +268,7 @@
                                         "priority": "urgent",
                                         "customer": "Joao Pereira",
                                         "agent": "Unassigned",
-                                        "created": "2026-12-03"
+                                        "created": "2026-12-06"
                                     },
                                     {
                                         "id": 2,
@@ -274,7 +277,7 @@
                                         "priority": "high",
                                         "customer": "Lucia Costa",
                                         "agent": "Unassigned",
-                                        "created": "2026-12-03"
+                                        "created": "2026-12-06"
                                     },
                                     {
                                         "id": 3,
@@ -283,7 +286,7 @@
                                         "priority": "high",
                                         "customer": "Maria Silva",
                                         "agent": "Carla Dias",
-                                        "created": "2026-12-02"
+                                        "created": "2026-12-05"
                                     },
                                     {
                                         "id": 5,
@@ -292,7 +295,7 @@
                                         "priority": "urgent",
                                         "customer": "Rafael Alves",
                                         "agent": "Ana Souza",
-                                        "created": "2026-12-02"
+                                        "created": "2026-12-05"
                                     },
                                     {
                                         "id": 4,
@@ -301,7 +304,7 @@
                                         "priority": "normal",
                                         "customer": "Pedro Santos",
                                         "agent": "Diego Melo",
-                                        "created": "2026-12-01"
+                                        "created": "2026-12-04"
                                     },
                                     {
                                         "id": 6,
@@ -310,7 +313,7 @@
                                         "priority": "normal",
                                         "customer": "Sofia Nunes",
                                         "agent": "Bruno Lima",
-                                        "created": "2026-11-29"
+                                        "created": "2026-12-02"
                                     },
                                     {
                                         "id": 7,
@@ -319,7 +322,7 @@
                                         "priority": "low",
                                         "customer": "Joao Pereira",
                                         "agent": "Carla Dias",
-                                        "created": "2026-11-28"
+                                        "created": "2026-12-01"
                                     }
                                 ],
                                 "rowHref": "/tickets/{id}"

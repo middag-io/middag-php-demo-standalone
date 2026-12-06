@@ -6,6 +6,7 @@
             "name": "Demo User",
             "email": "demo@middag.io",
             "capabilities": [
+                "helpdesk:access",
                 "helpdesk:supervise"
             ],
             "logoutUrl": "/logout"
@@ -66,7 +67,7 @@
         },
         "flash": [],
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "basic",
@@ -194,7 +195,7 @@
                                                 "href": "/tickets?search=login"
                                             }
                                         ],
-                                        "created": 1796270829
+                                        "created": 1796531951
                                     },
                                     {
                                         "id": 2,
@@ -221,7 +222,7 @@
                                                 "href": "/tickets?search=export"
                                             }
                                         ],
-                                        "created": 1796267229
+                                        "created": 1796528351
                                     },
                                     {
                                         "id": 3,
@@ -248,7 +249,7 @@
                                                 "href": "/tickets?search=import"
                                             }
                                         ],
-                                        "created": 1796177229
+                                        "created": 1796438351
                                     },
                                     {
                                         "id": 5,
@@ -275,7 +276,7 @@
                                                 "href": "/tickets?search=dashboard"
                                             }
                                         ],
-                                        "created": 1796170029
+                                        "created": 1796431151
                                     },
                                     {
                                         "id": 4,
@@ -302,7 +303,7 @@
                                                 "href": "/tickets?search=enhancement"
                                             }
                                         ],
-                                        "created": 1796087229
+                                        "created": 1796348351
                                     },
                                     {
                                         "id": 6,
@@ -329,7 +330,7 @@
                                                 "href": "/tickets?search=waiting"
                                             }
                                         ],
-                                        "created": 1795993629
+                                        "created": 1796254751
                                     },
                                     {
                                         "id": 7,
@@ -356,7 +357,7 @@
                                                 "href": "/tickets?search=pricing"
                                             }
                                         ],
-                                        "created": 1795903629
+                                        "created": 1796164751
                                     },
                                     {
                                         "id": 8,
@@ -383,7 +384,7 @@
                                                 "href": "/tickets?search=copy"
                                             }
                                         ],
-                                        "created": 1795813629
+                                        "created": 1796074751
                                     },
                                     {
                                         "id": 9,
@@ -410,7 +411,7 @@
                                                 "href": "/tickets?search=csv"
                                             }
                                         ],
-                                        "created": 1795723629
+                                        "created": 1795984751
                                     },
                                     {
                                         "id": 10,
@@ -433,7 +434,7 @@
                                                 "href": "/tickets?search=onboarding"
                                             }
                                         ],
-                                        "created": 1795547229
+                                        "created": 1795808351
                                     }
                                 ],
                                 "rowHref": "/tickets/{id}",

@@ -13,7 +13,7 @@
         },
         "flash": [],
         "errors": [],
-        "csrf_token": "dev-csrf-token",
+        "csrfToken": "dev-csrf-token",
         "contract": {
             "version": "2",
             "shell": "auth",
