@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Shell\Standalone\Observability;
 
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
+use Middag\Framework\Kernel\Contract\HostComponentContextInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,13 +23,14 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * The standalone debug bar: with debug on, it appends a fixed bar with the
- * request, the status, the signed-in user and the elapsed time to every HTML
- * response of the main request. It does nothing when debug is off.
+ * component and its asset version, the request, the status, the signed-in user
+ * and the elapsed time to every HTML response of the main request. It does nothing when debug is off.
  */
 final readonly class DebugCollector
 {
     public function __construct(
         private AuthenticatorInterface $authenticator,
+        private HostComponentContextInterface $component,
         #[Autowire('%kernel.debug%')]
         private bool $debug,
     ) {}
@@ -54,6 +56,7 @@ final readonly class DebugCollector
         $user = $this->authenticator->user();
         $started = (float) $request->server->get('REQUEST_TIME_FLOAT', microtime(true));
         $rows = [
+            'component' => $this->component->componentName() . ' ' . $this->component->assetVersion(),
             'request' => $request->getMethod() . ' ' . $request->getPathInfo(),
             'status' => (string) $response->getStatusCode(),
             'auth' => \is_array($user) ? (string) ($user['attributes']['email'] ?? $user['id'] ?? '') : 'anonymous',

@@ -19,6 +19,7 @@ use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
+use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
 use Middag\Framework\Persistence\Query\QueryBuilder;
 use Middag\Framework\Shared\Enum\Operator;
 use Middag\Ui\Block\BlockBuilder;
@@ -35,7 +36,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * repository query seam, returning raw rows + an aggregate count). Both hit the
  * one SQLite `helpdesk_tickets` table. The page renders each read in a tabs block,
  * a side-by-side parity dense_table (with a boolean `match` cell), and a
- * markdown_panel showing the two query sources. CoverageManifestTest asserts the
+ * markdown_panel showing the two query sources, and a dense_table of the entity
+ * types the models declare (read from the entity-type registry). CoverageManifestTest asserts the
  * two count sets are identical — parity, not just coexistence.
  */
 #[Auth(capabilities: [AccessCapability::KEY])]
@@ -45,6 +47,7 @@ final class ParityController extends AbstractController
 
     public function __construct(
         private readonly ConnectionAdapterInterface $connection,
+        private readonly EntityTypeRegistryInterface $entityTypes,
     ) {}
 
     #[Route('/parity', name: 'parity.index', methods: ['GET'])]
@@ -78,12 +81,17 @@ final class ParityController extends AbstractController
             $statuses,
         );
 
+        $typeRows = [];
+        foreach ($this->entityTypes->all() as $key => $type) {
+            $typeRows[] = ['key' => $key, 'label' => $type->getLabel(), 'class' => $type->getEntityClass()];
+        }
+
         $contract = PageBuilder::page('demo.parity')
             ->shell('basic')
             ->layout('stack')
             ->title('Dual-ORM parity')
             ->subtitle('Same dataset, two read paths — data-mapper QueryBuilder vs active-record Model')
-            ->region('content', function (RegionBuilder $region) use ($dmRows, $arRows, $parityRows): void {
+            ->region('content', function (RegionBuilder $region) use ($dmRows, $arRows, $parityRows, $typeRows): void {
                 $region->tabs('sources', [
                     new Tab('data_mapper', 'Data-mapper', [
                         BlockBuilder::denseTable('dm', [
@@ -105,6 +113,12 @@ final class ParityController extends AbstractController
                     ['key' => 'active_record', 'label' => 'Active-record'],
                     ['key' => 'match', 'label' => 'Match', 'variant' => 'boolean'],
                 ], $parityRows, [], ['clientSide' => true]);
+
+                $region->denseTable('entity_types', [
+                    ['key' => 'key', 'label' => 'Entity type'],
+                    ['key' => 'label', 'label' => 'Label'],
+                    ['key' => 'class', 'label' => 'Class'],
+                ], $typeRows, [], ['clientSide' => true]);
 
                 $region->markdownPanel('query_sources', $this->querySourcesMarkdown());
             })
