@@ -179,6 +179,25 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     }
 
     #[Test]
+    public function theIpLimiterIsConsumedFirst(): void
+    {
+        $ip = $this->service('helpdesk.login_limiter.ip')->create('127.0.0.1');
+        $emailIp = $this->service('helpdesk.login_limiter.email_ip')->create(UserSeeder::AGENT_EMAIL . '|127.0.0.1');
+
+        // A refused email|IP attempt has already debited the IP limiter.
+        $emailIp->consume(5);
+        self::assertSame(Response::HTTP_TOO_MANY_REQUESTS, $this->login(UserSeeder::AGENT_EMAIL, 'wrong-pass')->getStatusCode());
+        self::assertSame(19, $ip->consume(0)->getRemainingTokens(), 'the IP limiter is consumed before the email|IP one');
+
+        // A refused IP never touches the email|IP limiter of another account.
+        $ip->consume(19);
+        $other = $this->service('helpdesk.login_limiter.email_ip')->create(UserSeeder::SUPERVISOR_EMAIL . '|127.0.0.1');
+        self::assertSame(Response::HTTP_TOO_MANY_REQUESTS, $this->login(UserSeeder::SUPERVISOR_EMAIL, 'wrong-pass')->getStatusCode());
+        self::assertSame(5, $other->consume(0)->getRemainingTokens(), 'a refused IP leaves the email|IP limiter untouched');
+        self::assertSame(0, $this->verifies());
+    }
+
+    #[Test]
     public function overlongPasswordIs422(): void
     {
         // Multi-byte characters: within the bound in characters, over it in bytes.

@@ -44,6 +44,11 @@ use Symfony\Contracts\Cache\CacheInterface;
  * The login screen is emitted as a contract-driven form_panel; rendering it
  * needs a CUSTOM @middag-io/react login component (the lib ships none), which is
  * future `ui/` work — the backend (this controller + the contract) is complete.
+ *
+ * Throttling follows Symfony's DefaultLoginRateLimiter: the IP limiter is
+ * consumed first, then the email|IP one. Known exception, kept for parity with
+ * Symfony: a successful login resets both limiters, the IP one included, so a
+ * client that knows one valid password can clear its own IP budget.
  */
 #[Auth(login: false)]
 final class LoginController extends AbstractController
@@ -121,11 +126,12 @@ final class LoginController extends AbstractController
             return new Response('Invalid email or password format.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        // Login throttling as Symfony's: email plus client IP, and client IP
-        // alone, so nobody locks a known account out from another address.
+        // Login throttling as Symfony's DefaultLoginRateLimiter: client IP
+        // first, then email plus client IP, so nobody locks a known account out
+        // from another address and a refused IP never touches the email limiter.
         // Each attempt is debited before the password is checked (the limiter
         // factories hold a lock), so parallel requests cannot pass the limit.
-        $limiters = [$this->emailIpLimiter->create($email . '|' . $ip), $this->ipLimiter->create($ip)];
+        $limiters = [$this->ipLimiter->create($ip), $this->emailIpLimiter->create($email . '|' . $ip)];
         foreach ($limiters as $limiter) {
             $limit = $limiter->consume(1);
             if (!$limit->isAccepted()) {
