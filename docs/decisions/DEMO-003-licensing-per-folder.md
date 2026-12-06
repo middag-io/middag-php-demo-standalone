@@ -147,7 +147,7 @@ Tests under `tests/Build/` run on plain PHPUnit. `BuildTargetLicenseTest` builds
 | The `LICENSE`, `LICENCE`, `COPYING` and `NOTICE` files of the vendored packages are the same list before and after the build | `tests/Build/BuildTargetLicenseTest` (`vendorKeepsItsLicenseAndNoticeFiles`) | planned |
 | `ui/dist/THIRD-PARTY-LICENSES.txt` is in each zip and the build fails on an npm package with no license or one outside the list of its target | `tests/Build/BuildTargetLicenseTest` (`npmLicensesAreCompatibleWithTheTarget`) | planned |
 | Array, deprecated and `OR` license declarations are compared by the rule above | `tests/Build/BuildTargetLicenseTest` (`composerLicenseArraysAndDeprecatedIdsAreNormalised`) | planned |
-| CI runs the check as a required step named "License per folder" | `.github/workflows/ci.yml` (step `License per folder`, `vendor/bin/phpunit --filter LicensePerFolderTest`) | planned |
+| CI runs the check as a required step named "License per folder" | `.github/workflows/ci.yml` (step `License per folder`, `vendor/bin/phpunit --filter LicensePerFolderTest`) | coded |
 
 ## Consumer impact
 
