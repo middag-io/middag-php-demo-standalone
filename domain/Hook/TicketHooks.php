@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Hook;
 
 use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
-use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Notification\TicketWebhookNotifier;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Middag\Framework\Kernel\Contract\HookRegisterInterface;
@@ -27,8 +26,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *   priority 5 strips a "[draft] " marker, priority 10 collapses whitespace;
  * - `demo.ui.page` filter (applied by UiController::page());
  * - `demo.ticket.created` actions: the asynchronous SLA escalation of a high or
- *   urgent ticket (priority 10), the signed webhook (20) and the mail with the
- *   summary attached (30).
+ *   urgent ticket (priority 10) and the signed webhook (20). The mail with the
+ *   summary is the TicketCreated domain event listener, MailOnTicketCreated.
  *
  * HelpdeskModule lists it in its HOOKS, so the module runs register() once per
  * boot with the container's HookManagerInterface.
@@ -40,7 +39,6 @@ final readonly class TicketHooks implements HookRegisterInterface
     public function __construct(
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
-        private TicketCreatedNotifier $mail,
         private TicketWebhookNotifier $webhook,
     ) {}
 
@@ -100,10 +98,5 @@ final readonly class TicketHooks implements HookRegisterInterface
             20,
             2,
         );
-
-        $mail = $this->mail;
-        $hooks->addAction('demo.ticket.created', static function (int $id) use ($mail): void {
-            $mail->notify($id);
-        }, 30, 1);
     }
 }

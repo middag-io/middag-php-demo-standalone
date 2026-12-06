@@ -12,17 +12,20 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Command;
 
+use Middag\Demo\Helpdesk\Event\TicketCreated;
 use Middag\Demo\Helpdesk\Persistence\Model\Tag;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Middag\Framework\Shared\ValueObject\Uuid;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Handler for {@see CreateTicketCommand}. Active-record persist; new tickets start
- * in the `new` state (unassigned). Fires the `demo.ticket.created` action hook —
- * the seam where SLA escalation will later enqueue async work. Returns the new id.
+ * in the `new` state (unassigned). Fires the `demo.ticket.created` action hook
+ * (the SLA escalation and the webhook) and dispatches the TicketCreated domain
+ * event (the mail listener). Returns the new id.
  */
 #[AsMessageHandler]
 final readonly class CreateTicketCommandHandler
@@ -30,6 +33,7 @@ final readonly class CreateTicketCommandHandler
     public function __construct(
         private LoggerInterface $logger,
         private HookManagerInterface $hooks,
+        private EventDispatcherInterface $events,
     ) {}
 
     public function __invoke(CreateTicketCommand $command): int
@@ -58,6 +62,7 @@ final readonly class CreateTicketCommandHandler
         Tag::syncTicket($id, $ticket->tags);
         $this->logger->info('CreateTicketCommand handled', ['id' => $id]);
         $this->hooks->doAction('demo.ticket.created', $id, $command->priority);
+        $this->events->dispatch(new TicketCreated($id, $command->priority));
 
         return $id;
     }
