@@ -264,7 +264,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Http\Session\SessionStorageFactory` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Http\Session\SessionTarget` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 
-### Kernel — 42 `@api`: 8 covered, 11 host, 23 gap
+### Kernel — 42 `@api`: 9 covered, 11 host, 22 gap
 
 | Symbol | Status | Artifact or reason | Tests | E2E |
 |---|---|---|---|---|
@@ -286,7 +286,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Kernel\Contract\FacadeInterface` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Kernel\Contract\FailedModuleRegistryInterface` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Kernel\Contract\HookManagerInterface` | covered | `domain/Hook/TicketHooks.php` | `KernelContainerTest::containerResolvesFrameworkContractsToOssDefaults` | — |
-| `Kernel\Contract\HookRegisterInterface` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
+| `Kernel\Contract\HookRegisterInterface` | covered | `domain/Hook/TicketHooks.php` | `HooksModuleTest::filterChainRespectsPriorityOrder`<br>`HooksModuleTest::createdActionIsRegistered` | — |
 | `Kernel\Contract\HookfileLoaderInterface` | covered | `shells/standalone/src/Hook/DemoHookfileLoader.php` | `KernelSeamsTest::hookfileCapsTheSubjectAtTheColumnLength` | — |
 | `Kernel\Contract\HostComponentContextInterface` | host | No framework default; the demo implements DemoComponentContext, and moodle and wordpress implement their own. | — | — |
 | `Kernel\Contract\HostEventBridgeInterface` | host | moodle and wordpress implement it; no OSS default. | — | — |
@@ -351,7 +351,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Observability\ProfileCollector` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Observability\SentryErrorReporter` | gap | Needs a Sentry DSN. | — | — |
 
-### Persistence — 44 `@api`: 24 covered, 1 host, 19 gap
+### Persistence — 44 `@api`: 23 covered, 1 host, 20 gap
 
 | Symbol | Status | Artifact or reason | Tests | E2E |
 |---|---|---|---|---|
@@ -363,7 +363,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Persistence\Contract\ConnectionResolverInterface` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Persistence\Contract\EntityInterface` | covered | `domain/Http/AgentController.php` | `PersistenceTest::dataMapperCrud` | — |
 | `Persistence\Contract\EntityTypeInterface` | covered | Reached through DefaultEntityType, which the registrar builds per declared model. | `PersistenceSeamsTest::modelsDeclareTheirEntityTypes` | — |
-| `Persistence\Contract\EntityTypeRegistryInterface` | covered | `domain/Persistence/HelpdeskEntityTypes.php` | `PersistenceSeamsTest::ticketRelationsReadCommentsOpeningCommentAndTags`<br>`PersistenceSeamsTest::eagerLoadingFillsTheRelation` | — |
+| `Persistence\Contract\EntityTypeRegistryInterface` | covered | `tests/PersistenceSeamsTest.php` | `PersistenceSeamsTest::ticketRelationsReadCommentsOpeningCommentAndTags`<br>`PersistenceSeamsTest::eagerLoadingFillsTheRelation` | — |
 | `Persistence\Contract\MapperInterface` | covered | `domain/Persistence/Repository/CustomerRepository.php` | `CustomerContractTest::customersRenderAsCardGridWithEmptyStateFallback`<br>`HttpTest::entitiesEndpointServesEntitySource` | — |
 | `Persistence\Contract\QueryBuilderInterface` | covered | Reached through QueryBuilder. | `PersistenceTest::paradigmParityActiveRecordWriteDataMapperRead` | — |
 | `Persistence\Contract\RepositoryInterface` | covered | Reached through AbstractRepository. | `PersistenceTest::dataMapperCrud` | — |
@@ -381,7 +381,7 @@ Generated from `middag-io/framework` 2.0.0-rc.11 and `middag-io/ui` v2.0.0-rc.7,
 | `Persistence\Event\Saving` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Persistence\Event\Updated` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
 | `Persistence\Event\Updating` | gap | Not exercised by the standalone help desk on the FW-L9 proof branch; the composition may reach it internally. DEMO-L2 maps it to a demo test or keeps the gap. | — | — |
-| `Persistence\Loader\EntityTypeRegistrar` | covered | `domain/Persistence/HelpdeskEntityTypes.php` | `KernelContainerTest::containerResolvesFrameworkContractsToOssDefaults` | — |
+| `Persistence\Loader\EntityTypeRegistrar` | gap | The standalone composition fills the entity type registry from discovery, so the help desk calls no registrar; a host composition without that pass uses it. | — | — |
 | `Persistence\Mapper\AbstractMapper` | covered | `domain/Persistence/Mapper/CustomerMapper.php` | `PersistenceTest::dataMapperCrud` | — |
 | `Persistence\Model` | covered | `domain/Persistence/Model/Ticket.php` | `AuthTest::invalidCredentialsRejected`<br>`AuthTest::validCredentialsCreateSession`<br>`BusTest::syncDispatchPersistsTicketAndReturnsIdViaHandledStamp` | — |
 | `Persistence\ModelQuery` | covered | Reached through Ticket::query(). | `BusTest::syncDispatchPersistsTicketAndReturnsIdViaHandledStamp`<br>`ExceptionsTest::findOrFailThrowsNotFound`<br>`FrontendContractTest::createFlashesSuccessOnNextVisit` | — |

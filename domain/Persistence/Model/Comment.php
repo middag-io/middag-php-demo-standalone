@@ -14,7 +14,6 @@ namespace Middag\Demo\Helpdesk\Persistence\Model;
 
 use Middag\Framework\Persistence\Attribute\EntityType;
 use Middag\Framework\Persistence\Relation\BelongsTo;
-use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * Active-Record comment — a single entry in a ticket's activity feed.
@@ -30,7 +29,6 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @property bool     $is_internal agent-only note when true
  * @property int      $created_at  unix timestamp
  */
-#[Exclude]
 #[EntityType(key: 'comment', label: 'Comment')]
 final class Comment extends HelpdeskModel
 {

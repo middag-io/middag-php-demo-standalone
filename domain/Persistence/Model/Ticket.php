@@ -16,7 +16,6 @@ use Middag\Framework\Persistence\Attribute\EntityType;
 use Middag\Framework\Persistence\Relation\BelongsToMany;
 use Middag\Framework\Persistence\Relation\HasMany;
 use Middag\Framework\Persistence\Relation\HasOne;
-use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * Active-Record ticket — the Laravel-Eloquent-style experience.
@@ -44,7 +43,6 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @property null|int    $resolved_at   unix timestamp
  * @property int         $created_at    unix timestamp
  */
-#[Exclude]
 #[EntityType(key: 'ticket', label: 'Ticket')]
 final class Ticket extends HelpdeskModel
 {

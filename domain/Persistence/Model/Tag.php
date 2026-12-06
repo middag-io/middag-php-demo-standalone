@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Persistence\Model;
 
 use Middag\Framework\Persistence\Attribute\EntityType;
-use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * A ticket tag (Active Record), joined to tickets through helpdesk_ticket_tags.
@@ -21,7 +20,6 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @property null|int $id
  * @property string   $name
  */
-#[Exclude]
 #[EntityType(key: 'tag', label: 'Tag')]
 final class Tag extends HelpdeskModel
 {
