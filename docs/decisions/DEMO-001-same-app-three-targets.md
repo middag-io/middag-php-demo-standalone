@@ -249,7 +249,7 @@ Tests under `tests/Architecture/`, `tests/Domain/` and `tests/Build/` run on pla
 | Catalogue ids match `^[a-z][a-z0-9_]*$`; the built Moodle and WordPress artifacts hold every id | `tests/Domain/TranslationCatalogueTest` | planned |
 | Each domain recurring command has an expression or frequency that Moodle and Action Scheduler can both represent | `tests/Domain/RecurringCommandExpressionTest` | coded |
 | Every domain route that is not `help.index` (GET) names a domain capability by key; no domain route is CSRF-exempt or carries `#[Cors]` or a scope | `tests/Architecture/DomainAccessDeclarationsTest` (DEMO-002) | planned |
-| A route path in `domain/` carries no host prefix | `tests/Domain/RoutePrefixTest` | planned |
+| A route path in `domain/` carries no host prefix | `tests/Domain/RoutePrefixTest` | coded |
 | The same E2E core suite runs against the standalone, Moodle and WordPress artifacts; a host account with no help-desk capability gets 403 on `/tickets` on the three targets | `e2e/core/` run with `E2E_TARGET` set to each target, including `e2e/core/plain-account-denied.spec.ts` | planned |
 
 ## Consumer impact
