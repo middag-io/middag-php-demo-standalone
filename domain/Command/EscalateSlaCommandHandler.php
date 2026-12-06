@@ -40,7 +40,9 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
  * failed attempt leaves nothing behind, so a retry writes one comment. A ticket
  * already marked for the reason is skipped, so a duplicate message escalates
  * nothing. A ticket the saving guard refuses throws TicketNotSavedException,
- * which rolls the comment back.
+ * which rolls the comment back and reaches Messenger as
+ * UnrecoverableMessageHandlingException: the guard refuses a retry the same
+ * way, so the message goes to the failure transport.
  */
 #[AsMessageHandler]
 final readonly class EscalateSlaCommandHandler
@@ -67,10 +69,15 @@ final readonly class EscalateSlaCommandHandler
             return 0;
         }
 
-        return (int) $this->connection->transaction(fn (): int => $this->escalate($ticket, $command));
+        try {
+            return (int) $this->connection->transaction(fn (): int => $this->escalate($command));
+        } catch (TicketNotSavedException $e) {
+            // The saving guard refuses the same row the same way on a retry.
+            throw new UnrecoverableMessageHandlingException($e->getMessage(), 0, $e);
+        }
     }
 
-    private function escalate(Ticket $ticket, EscalateSlaCommand $command): int
+    private function escalate(EscalateSlaCommand $command): int
     {
         // Read the mark again inside the transaction: a message handled by
         // another worker since the read above has set it. On SQLite the
@@ -78,8 +85,16 @@ final readonly class EscalateSlaCommandHandler
         // concurrent worker on every database needs the affected row count of
         // a conditional update, which the framework provides in its next
         // release candidate (DEMO-001, "Tests that prove it").
-        $current = Ticket::find($command->ticketId);
-        if ($current instanceof Ticket && null !== $current->getAttribute($command->markColumn())) {
+        // The mark is written on this fresh read, never on the row read before
+        // the transaction: save() writes every column, so writing the earlier
+        // copy would undo a change made in between (a status set by an agent,
+        // the mark of the other reason).
+        $ticket = Ticket::find($command->ticketId);
+        if (!$ticket instanceof Ticket) {
+            throw new UnrecoverableMessageHandlingException(sprintf('Ticket %d no longer exists; the SLA escalation cannot run.', $command->ticketId));
+        }
+
+        if (null !== $ticket->getAttribute($command->markColumn())) {
             $this->logger->info('SLA escalation skipped: already escalated', ['ticket' => $command->ticketId, 'reason' => $command->reason]);
 
             return 0;

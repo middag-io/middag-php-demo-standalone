@@ -64,6 +64,14 @@ npm run report      # open the last HTML report (also has traces on retry)
 npm run codegen     # record selectors against http://localhost:8080
 ```
 
+When no `DEMO_USER_PASSWORD` is set, each run generates a random password and
+seeds the users with it. A reused server keeps the users of the first run, so
+fix the password for local runs that reuse one:
+
+```bash
+export DEMO_USER_PASSWORD=$(openssl rand -hex 12)   # once per shell, before the server starts
+```
+
 Target a subset:
 
 ```bash

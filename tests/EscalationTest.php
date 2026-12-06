@@ -24,6 +24,8 @@ use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -126,7 +128,8 @@ final class EscalationTest extends DemoTestCase
         try {
             $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'critical', EscalateSlaCommand::REASON_BREACH));
             self::fail('a refused save throws');
-        } catch (TicketNotSavedException) {
+        } catch (UnrecoverableMessageHandlingException $e) {
+            self::assertInstanceOf(TicketNotSavedException::class, $e->getPrevious());
         }
 
         self::assertSame(0, $this->escalationCount($ticketId), 'the comment is rolled back');
@@ -155,6 +158,67 @@ final class EscalationTest extends DemoTestCase
 
         self::assertGreaterThan(0, $handler($command));
         self::assertSame(1, $this->escalationCount($ticketId), 'the retry writes one comment');
+    }
+
+    #[Test]
+    public function aWriteBetweenTheReadAndTheTransactionIsKept(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE helpdesk_tickets SET status = ? WHERE id = ?', ['resolved', $ticketId]);
+
+        self::assertGreaterThan(0, $handler(new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH)));
+
+        $ticket = Ticket::find($ticketId);
+        self::assertSame('resolved', $ticket?->status, 'the status an agent set in between is kept');
+        self::assertNotNull($ticket?->sla_breached_at);
+    }
+
+    #[Test]
+    public function aMarkSetBetweenTheReadAndTheTransactionSkipsTheEscalation(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE helpdesk_tickets SET sla_breached_at = ? WHERE id = ?', [123, $ticketId]);
+
+        self::assertSame(0, $handler(new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH)));
+
+        self::assertSame(0, $this->escalationCount($ticketId), 'the mark read inside the transaction stops a second comment');
+        self::assertSame(123, (int) Ticket::find($ticketId)?->sla_breached_at, 'the mark of the other worker is kept');
+    }
+
+    #[Test]
+    public function aTicketTheGuardRefusesGoesToTheFailureTransport(): void
+    {
+        $ticketId = $this->breachedTicket();
+        $this->service(ConnectionAdapterInterface::class)
+            ->execute('UPDATE helpdesk_tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
+
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+
+        $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'critical', EscalateSlaCommand::REASON_BREACH));
+    }
+
+    /**
+     * A handler whose transaction first runs $sql on the real connection, as
+     * another writer would between the handler's first read and its
+     * transaction.
+     *
+     * @param list<mixed> $params
+     */
+    private function handlerWithAWriteBeforeTheTransaction(string $sql, array $params): EscalateSlaCommandHandler
+    {
+        $real = $this->service(ConnectionAdapterInterface::class);
+        $connection = $this->createMock(ConnectionAdapterInterface::class);
+        $connection->method('transaction')->willReturnCallback(static function (callable $work) use ($real, $sql, $params): mixed {
+            $real->execute($sql, $params);
+
+            return $real->transaction($work);
+        });
+
+        return new EscalateSlaCommandHandler(
+            $this->service(LoggerInterface::class),
+            $this->service(HookManagerInterface::class),
+            $connection,
+        );
     }
 
     private function breachedTicket(): int
