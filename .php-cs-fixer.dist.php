@@ -24,7 +24,9 @@ $finder = Finder::create()
         __DIR__ . '/shells',
         __DIR__ . '/tests',
     ])
-    ->exclude(['standalone/var', 'standalone/coverage', 'Architecture/Fixtures'])
+    // shells/moodle follows Moodle's GPL boilerplate and coding style (DEMO-003), not the
+    // Apache-2.0 header this configuration writes.
+    ->exclude(['standalone/var', 'standalone/coverage', 'Architecture/Fixtures', 'moodle'])
     ->append([__DIR__ . '/shells/standalone/bin/console', __DIR__ . '/shells/standalone/bin/debug.php']);
 
 $cacheDir = __DIR__ . '/.cache';
