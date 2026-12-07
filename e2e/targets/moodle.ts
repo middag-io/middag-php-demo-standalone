@@ -60,6 +60,9 @@ export const moodle: E2ETarget = {
     get agent(): Credentials {
       return { email: 'agent@middag.io', password: password(), name: 'Help desk Agent' };
     },
+    get plain(): Credentials {
+      return { email: 'plain@middag.io', password: password(), name: 'Help desk Plain' };
+    },
   },
 
   async submitLogin(page: Page, user: Credentials): Promise<void> {
