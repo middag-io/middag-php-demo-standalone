@@ -32,7 +32,9 @@ declare(strict_types=1);
  *    are never edited;
  * 3. keep the shell's composer.json and composer.lock unchanged;
  * 4. composer install --no-dev from the lock with an empty COMPOSER_HOME (a
- *    missing or stale lock fails), then composer audit --locked;
+ *    missing or stale lock fails), then composer audit --locked, and composer
+ *    licenses: a vendored package with no license, or one outside the list of
+ *    the target (LicenseRules::VENDOR_LICENSES), fails;
  * 5. remove vendor/bin and zip the staging directory.
  */
 
@@ -440,6 +442,19 @@ try {
     run([$composer, 'install', '--no-dev', '--no-scripts', '--no-plugins', '--prefer-dist', '--classmap-authoritative', '--no-progress'], $out, $env);
     run([$composer, 'audit', '--locked', '--no-dev'], $out, $env);
 
+    // 3b. Every vendored package under a license of the target's list (DEMO-003, "Vendored packages").
+    $process = proc_open([$composer, 'licenses', '--format=json', '--no-dev'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $out, [...getenv(), ...$env]);
+    $report = is_resource($process) ? stream_get_contents($pipes[1]) : '';
+    $errors = is_resource($process) ? stream_get_contents($pipes[2]) : '';
+    $licenses = json_decode((string) $report, true);
+    if (!is_resource($process) || proc_close($process) !== 0 || !is_array($licenses) || !is_array($licenses['dependencies'] ?? null)) {
+        fail('composer licenses failed: ' . trim((string) $errors));
+    }
+
+    $refused = LicenseRules::vendorLicenseProblems($licenses['dependencies'], $target);
+    if ($refused !== []) {
+        fail('vendored licenses: ' . implode('; ', $refused));
+    }
 } finally {
     removeTree($home);
 }
