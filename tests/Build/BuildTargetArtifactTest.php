@@ -203,6 +203,21 @@ final class BuildTargetArtifactTest extends TestCase
     }
 
     #[Test]
+    public function uiBundleIsIdentical(): void
+    {
+        $bundles = ['standalone' => $this->bundleHash(self::$artifact . '/public/build')];
+
+        foreach (['moodle' => 'middaghelpdesk', 'wordpress' => 'middag-helpdesk'] as $target => $folder) {
+            [$status, $output] = self::build(self::root(), self::$work . '/' . $target . '/' . $folder, ['--no-zip'], $target);
+            self::assertSame(0, $status, $output);
+            $bundles[$target] = $this->bundleHash(self::$work . '/' . $target . '/' . $folder . '/ui/dist');
+        }
+
+        self::assertNotSame([], self::listFiles(self::$artifact . '/public/build'));
+        self::assertSame([$bundles['standalone']], array_values(array_unique($bundles)), 'the three artifacts carry the same ui bundle');
+    }
+
+    #[Test]
     public function buildIsReproducible(): void
     {
         [$status, $output] = self::build(self::root(), self::$work . '/second', ['--no-zip']);
@@ -245,11 +260,11 @@ final class BuildTargetArtifactTest extends TestCase
      *
      * @return array{int, string}
      */
-    private static function build(string $root, string $out, array $options = []): array
+    private static function build(string $root, string $out, array $options = [], string $target = 'standalone'): array
     {
         $cache = getenv('COMPOSER_CACHE_DIR') ?: trim((string) shell_exec('composer config --global cache-dir 2>/dev/null'));
         $command = ($cache !== '' ? 'COMPOSER_CACHE_DIR=' . escapeshellarg($cache) . ' ' : '')
-            . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/build-target') . ' standalone'
+            . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/build-target') . ' ' . $target
             . ' --out=' . escapeshellarg($out) . ' --ui-dist=' . escapeshellarg(self::$work . '/ui')
             . ($options === [] ? '' : ' ' . implode(' ', $options)) . ' 2>&1';
         exec($command, $output, $status);
@@ -273,6 +288,20 @@ final class BuildTargetArtifactTest extends TestCase
         exec('git -C ' . escapeshellarg(self::root()) . ' ls-files -- ' . escapeshellarg($path), $output);
 
         return $output;
+    }
+
+    /**
+     * One hash over the relative path and the content of every file of a bundle.
+     */
+    private function bundleHash(string $directory): string
+    {
+        $hashes = [];
+
+        foreach (self::listFiles($directory) as $file) {
+            $hashes[] = $file . ':' . hash_file('sha256', $directory . '/' . $file);
+        }
+
+        return hash('sha256', implode("\n", $hashes));
     }
 
     /**
