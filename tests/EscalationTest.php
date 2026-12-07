@@ -332,7 +332,7 @@ final class EscalationTest extends DemoTestCase
      * The user each queued envelope was stamped with, read back from the
      * transport as a worker reads it.
      *
-     * @return list<int|string|null>
+     * @return list<null|int|string>
      */
     private function queuedUsers(): array
     {
