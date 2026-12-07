@@ -274,7 +274,9 @@ final class Kernel extends WpKernel
 
     /**
      * Activation, on each site, after the adapter's schema step: the plugin's
-     * role and capabilities.
+     * role and capabilities. It is idempotent, so a second run (an activation
+     * that the adapter runs in more than one pass) changes nothing: add_role()
+     * leaves an existing role as it is and a granted capability stays granted.
      */
     protected static function onActivate(): void
     {
