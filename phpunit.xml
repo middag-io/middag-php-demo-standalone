@@ -16,6 +16,7 @@
             <exclude>tests/Shells/Moodle/MoodleLoginStateTest.php</exclude>
             <exclude>tests/Shells/Moodle/AccessDeclarationsTest.php</exclude>
             <exclude>tests/Shells/Moodle/PrivacyProviderTest.php</exclude>
+            <exclude>tests/Shells/Moodle/ScheduledTaskRowsTest.php</exclude>
             <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
             <exclude>tests/Shells/Moodle/Support</exclude>
         </testsuite>
