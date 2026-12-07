@@ -1,0 +1,10 @@
+The files of this folder (shells/wordpress/, the middag-helpdesk plugin) are
+under the GNU General Public License, version 2 or (at your option) any later
+version (GPL-2.0-or-later); its text follows this note.
+
+The built plugin bundles domain/ of the MIDDAG help-desk demo, which is under
+the Apache License 2.0. The Apache License 2.0 is compatible with the GNU GPL
+version 3 and not with the GNU GPL version 2 alone.
+
+-------------------------------------------------------------------------------
+
