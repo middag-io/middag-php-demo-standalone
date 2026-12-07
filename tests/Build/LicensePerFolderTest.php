@@ -40,6 +40,7 @@ final class LicensePerFolderTest extends TestCase
     /** SHA-256 of each text in LICENSES/. */
     private const array TEXTS = [
         'Apache-2.0' => 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30',
+        'GPL-2.0-or-later' => 'edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6',
         'GPL-3.0-or-later' => '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986',
     ];
 
@@ -158,10 +159,34 @@ final class LicensePerFolderTest extends TestCase
     {
         self::assertSame($this->read('LICENSES/Apache-2.0.txt'), $this->read('LICENSE'));
         self::assertSame($this->read('LICENSES/GPL-3.0-or-later.txt'), $this->read('shells/moodle/LICENSE'));
+        self::assertStringEndsWith($this->read('LICENSES/GPL-2.0-or-later.txt'), $this->read('shells/wordpress/LICENSE'));
 
         foreach (self::TEXTS as $id => $sha) {
             self::assertSame($sha, hash('sha256', $this->read('LICENSES/' . $id . '.txt')), 'LICENSES/' . $id . '.txt is not the published text');
         }
+    }
+
+    #[Test]
+    public function wordpressLicenseCarriesTheArtifactNote(): void
+    {
+        $license = $this->read('shells/wordpress/LICENSE');
+        $note = substr($license, 0, \strlen($license) - \strlen($this->read('LICENSES/GPL-2.0-or-later.txt')));
+        $note = (string) preg_replace('/\s+/', ' ', $note);
+
+        $statements = [
+            'are under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later)',
+            'bundles domain/ of the MIDDAG help-desk demo, which is under the Apache License 2.0. The Apache License 2.0 is compatible with the GNU GPL version 3 and not with the GNU GPL version 2 alone',
+            'is therefore distributed under the GNU GPL version 3',
+        ];
+        $offset = 0;
+
+        foreach ($statements as $statement) {
+            $position = strpos($note, $statement, $offset);
+            self::assertNotFalse($position, 'the note of shells/wordpress/LICENSE says, in order: ' . $statement);
+            $offset = $position + \strlen($statement);
+        }
+
+        self::assertStringContainsString('LICENSES/GPL-3.0-or-later.txt', $note);
     }
 
     #[Test]

@@ -1,0 +1,62 @@
+<?php
+
+// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-FileCopyrightText: 2026 MIDDAG
+
+declare(strict_types=1);
+
+namespace Middag\Demo\Helpdesk\Shell\WordPress\Routing;
+
+use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
+use Middag\WordPress\Http\Routing\PublicRouteRegistrar;
+use Middag\WordPress\Http\Routing\WpRouter;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+
+/**
+ * The URLs of the help desk on WordPress. The adapter's router generates
+ * Symfony paths (`/tickets/7`) and leaves the wp-admin URL to the plugin: the
+ * admin entry reads the path from the `route` argument of the plugin's page
+ * (`admin.php?page=middag-helpdesk&route=/tickets/7`, WpRouter). This
+ * generator writes that URL for an admin route, the site URL for the front
+ * route, and WordPress's own logout URL for `logout`, the one route of the
+ * domain's shared props that the host owns.
+ */
+final readonly class AdminUrlGenerator implements UrlGeneratorInterface
+{
+    /** The route of the shared props that names the host's logout. */
+    public const string LOGOUT = 'logout';
+
+    public function __construct(
+        private WpRouter $router,
+    ) {}
+
+    public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
+    {
+        if ($name === self::LOGOUT) {
+            return wp_logout_url();
+        }
+
+        $path = $this->router->generate($name, $parameters);
+        $route = $this->router->getRoutes()->get($name);
+
+        if ($route instanceof Route && $route->getOption(PublicRouteRegistrar::FRONT_OPTION) === true) {
+            return home_url($path);
+        }
+
+        [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
+
+        return admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=' . rawurlencode($route) . ($query === '' ? '' : '&' . $query));
+    }
+
+    public function setContext(RequestContext $context): void
+    {
+        $this->router->setContext($context);
+    }
+
+    public function getContext(): RequestContext
+    {
+        return $this->router->getContext();
+    }
+}
