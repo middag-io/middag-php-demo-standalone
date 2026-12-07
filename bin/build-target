@@ -51,6 +51,7 @@ const NOT_SHIPPED = [
     ],
     'moodle' => [
         'cli/seed.php',
+        'strings/en.php',
     ],
     'wordpress' => [
         'dev/seed-users.php',
