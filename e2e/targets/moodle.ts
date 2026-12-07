@@ -62,7 +62,13 @@ export const moodle: E2ETarget = {
   },
 
   async login(page: Page, user: Credentials): Promise<void> {
-    await page.goto('/login/index.php');
+    // Submit only once the login page has no request in flight. Its own
+    // scripts call lib/ajax/service.php with the new session cookie; a call
+    // that reaches the server after the login has regenerated the session id
+    // finds the old session destroyed, gets a fresh session flagged as timed
+    // out, and its Set-Cookie replaces the signed-in cookie ("Your session
+    // has timed out").
+    await page.goto('/login/index.php', { waitUntil: 'networkidle' });
     await page.locator('#username').fill(user.email);
     await page.locator('#password').fill(user.password);
     await page.locator('#loginbtn').click();
