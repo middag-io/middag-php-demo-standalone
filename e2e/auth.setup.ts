@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
-import { test as setup, expect } from '@playwright/test';
-import { login, DEMO } from './helpers/auth';
+import { test as setup } from '@playwright/test';
+import { target } from './targets';
 
 const authFile = 'fixtures/.auth/user.json';
 
 /**
- * Logs in once and persists the authenticated storage state, reused by the
- * desktop/mobile projects so navigation/business specs start authenticated.
+ * Signs the supervisor in once through the login of the target and persists
+ * the storage state, reused by the desktop, mobile and api projects so the
+ * navigation, business and api specs start signed in.
  */
 setup('authenticate', async ({ page }) => {
-  await login(page, DEMO.email, DEMO.password);
-  await expect(page).not.toHaveURL(/\/login/);
+  await target.login(page, target.users.supervisor);
   await page.context().storageState({ path: authFile });
 });

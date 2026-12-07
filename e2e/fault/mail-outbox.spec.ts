@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { login } from '../helpers/auth';
+import { route, target } from '../targets';
 
 /**
  * Fault server only (mail capture on): creating a ticket sends the "ticket
  * created" mail with the ticket summary attached. The spec reads the captured
  * mail over HTTP from `/_test/outbox`, a route that exists only with
- * DEMO_FAULT_MODE=1, so it never reads the server's var/mail directory.
+ * DEMO_FAULT_MODE=1, so it never reads the server's var/mail directory. A
+ * target without a fault server lists this spec in its excludedSpecs.
  */
 interface CapturedMail {
   subject: string;
@@ -16,7 +17,7 @@ interface CapturedMail {
 }
 
 async function capturedMailFor(request: APIRequestContext, subject: string): Promise<CapturedMail | undefined> {
-  const response = await request.get('/_test/outbox', { headers: { Accept: 'application/json' } });
+  const response = await request.get(route(target, '/_test/outbox'), { headers: { Accept: 'application/json' } });
   if (!response.ok()) {
     return undefined;
   }
@@ -25,14 +26,11 @@ async function capturedMailFor(request: APIRequestContext, subject: string): Pro
 }
 
 test('a new ticket sends the captured mail with its attachment', async ({ page }) => {
-  await login(page);
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await target.login(page, target.users.supervisor);
 
   const subject = `Mail outbox ${Date.now()}`;
-  const cookie = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN');
-  expect(cookie).toBeDefined();
-  const response = await page.request.post('/api/tickets', {
-    headers: { Accept: 'application/json', 'X-CSRF-Token': decodeURIComponent(cookie!.value) },
+  const response = await page.request.post(route(target, '/api/tickets'), {
+    headers: { Accept: 'application/json', ...(await target.writeHeaders(page.request)) },
     form: { subject, customer_id: '1', priority: 'normal', channel: 'web' },
   });
   expect(response.status()).toBe(201);

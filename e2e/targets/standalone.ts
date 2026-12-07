@@ -56,20 +56,37 @@ export const standalone: E2ETarget = {
   loginPath: '/login',
   users: {
     get supervisor(): Credentials {
-      return { email: 'demo@middag.io', password: password() };
+      return { email: 'demo@middag.io', password: password(), name: 'Demo User' };
     },
     get agent(): Credentials {
-      return { email: 'agent@middag.io', password: password() };
+      return { email: 'agent@middag.io', password: password(), name: 'Agent User' };
     },
   },
 
-  async login(page: Page, user: Credentials): Promise<void> {
+  async submitLogin(page: Page, user: Credentials): Promise<void> {
     await page.goto('/login');
     // Anchored: a "Show password" toggle also carries the word "password".
     await page.getByLabel(/^e-?mail/i).fill(user.email);
     await page.getByLabel(/^password/i).fill(user.password);
     await page.getByRole('button', { name: /sign in|entrar|log\s?in/i }).click();
+  },
+
+  async login(page: Page, user: Credentials): Promise<void> {
+    await this.submitLogin(page, user);
     await expect(page).not.toHaveURL(/\/login/);
+  },
+
+  async logout(page: Page, user: Credentials): Promise<void> {
+    // The account menu of the app header, named by the user, holds the logout.
+    await page.goto('/');
+    const account = page.getByRole('button', { name: new RegExp(user.name, 'i') });
+    await account.click();
+    await page.getByRole('menuitem', { name: /log\s?out|sign out|sair/i })
+      .or(page.getByRole('button', { name: /log\s?out|sign out|sair/i }))
+      .or(page.getByRole('link', { name: /log\s?out|sign out|sair/i }))
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/login/);
   },
 
   async writeHeaders(request: APIRequestContext): Promise<Record<string, string>> {
@@ -101,6 +118,11 @@ export const standalone: E2ETarget = {
     const out = runConsole('debug:scheduler');
 
     return [...out.matchAll(/\\Schedule\\(\w+Command)\b/g)].map((m) => m[1]);
+  },
+
+  // Every spec runs here; the one this target lacks is the second plugin.
+  excludedSpecs: {
+    'auth/two-plugins.spec.ts': 'no-second-plugin',
   },
 
   webServers: [

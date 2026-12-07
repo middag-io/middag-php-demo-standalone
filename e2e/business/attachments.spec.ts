@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { test, expect } from '@playwright/test';
+import { pathOf, route, target } from '../targets';
+import { expectPath } from '../helpers/route';
 
 /**
  * Ticket attachments, end to end. The free file field posts the picked file
@@ -15,7 +17,7 @@ test('uploads a file, attaches it by its upload token and downloads it', async (
   const name = `notes-${testInfo.project.name}-${Date.now()}.txt`;
   const contents = `Attachment proof for ${name}\n`;
 
-  await page.goto('/tickets/2/attachments');
+  await page.goto(route(target, '/tickets/2/attachments'));
   await page.locator('input[type="file"]').setInputFiles({
     name,
     mimeType: 'text/plain',
@@ -25,18 +27,20 @@ test('uploads a file, attaches it by its upload token and downloads it', async (
   await page.getByRole('button', { name: 'Upload' }).click();
 
   // The pending upload comes back in the form, keyed by its token.
-  await expect(page).toHaveURL(/\/tickets\/2\/attachments\?token=[0-9a-f]{32}$/);
+  await expectPath(page, /^\/tickets\/2\/attachments$/);
+  await expect(page).toHaveURL(/[?&]token=[0-9a-f]{32}$/);
   await expect(page.getByText(name).first()).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
 
   // The untouched file value, token included, goes back with the form.
   await page.getByRole('button', { name: 'Attach file' }).click();
-  await expect(page).toHaveURL(/\/tickets\/2\/attachments$/);
+  await expectPath(page, /^\/tickets\/2\/attachments$/);
+  await expect(page).not.toHaveURL(/[?&]token=/);
   const link = page.getByRole('link', { name: new RegExp(name) });
   await expect(link).toBeVisible();
 
   const href = await link.getAttribute('href');
-  expect(href).toMatch(/^\/tickets\/2\/attachments\/\d+$/);
+  expect(pathOf(target, href!)).toMatch(/^\/tickets\/2\/attachments\/\d+$/);
   const download = await page.request.get(href!);
   expect(download.status()).toBe(200);
   expect(download.headers()['content-disposition']).toContain(`attachment; filename=${name}`);
