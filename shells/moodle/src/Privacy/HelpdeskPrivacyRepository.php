@@ -32,6 +32,7 @@ use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Attachment;
 use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
@@ -58,7 +59,8 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  * and comment in place, so the conversation of other users keeps its order:
  * an opened ticket loses its opener, subject and description, a comment its
  * author and text and gets the deletion mark, the responsible and the agent
- * link go to 0; the uploads go, the row with its file. Customers and agents
+ * link go to 0; the uploads go, the row with its file, and so does the summary
+ * file of each opened ticket, which quotes its subject. Customers and agents
  * carry a name and an email but no user id: the provider declares them in its
  * metadata, and no request reaches them by user.
  */
@@ -219,6 +221,9 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             return;
         }
 
+        // The summary file of each opened ticket quotes its subject.
+        $summaries = array_map(static fn (Ticket $ticket): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, (int) $ticket->getId()), $this->tickets->openedBy($userid));
+
         $this->tickets->transaction(function () use ($userid): void {
             $this->comments->anonymiseWrittenBy($userid, time());
             $this->tickets->anonymiseOpenedBy($userid);
@@ -228,6 +233,12 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
 
         // The files go after the commit: a rollback cannot bring a file back.
         $this->attachments->deleteUploadedBy($this->files, $userid);
+
+        foreach ($summaries as $path) {
+            if ($this->files->exists($path)) {
+                $this->files->delete($path);
+            }
+        }
     }
 
     /**

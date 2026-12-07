@@ -110,7 +110,7 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 
 - The logical name of a table is the entity in the plural, with no prefix (`tickets`, `sla_policies`): each host gives the table its namespace. It is the only table name `domain/` writes: in `#[Table]`, in a model's `$table` and in the `table()` of a repository.
 - The adapter's dialect turns the logical name into the physical one (FW-017); the shell never writes a prefix in a query:
-  - standalone: the physical name equals the logical one (`tickets`), in the shell's own SQLite file; the migration runner renames the `helpdesk_<entity>` tables of a file from demo 2.0.0-rc.3 or earlier before it installs (version 2026120700);
+  - standalone: the physical name equals the logical one (`tickets`), in the shell's own SQLite file; the migration runner renames the `helpdesk_<entity>` tables of a file from demo 2.0.0-rc.3 or earlier before it installs (version 2026120700), and refuses a file that holds both names, whose rows it could not merge;
   - Moodle: the dialect of `middag-io/moodle` 2.0.0-rc.17 or later puts the plugin's table prefix `local_middaghelpdesk_` before the logical name, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
   - WordPress: `$wpdb->prefix` followed by the plugin's table prefix `middag_helpdesk_` and the logical name, so the table is `wp_middag_helpdesk_tickets` on a default site.
 - The Moodle shell supports Moodle 4.5 or later, where a table name may have 53 characters. The longest name is `local_middaghelpdesk_sla_policies` (33 characters), and no column name has more than 30 characters, a bound the demo sets for itself (Moodle 4.5 allows 63).
@@ -130,7 +130,9 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
   - a comment loses its user, author name and body and gets `deleted_at`;
   - a ticket the user opened loses its opener, its description, and its subject, which becomes `[deleted]`;
   - the responsible and the agent link go to 0, and the assigned agent stays;
-  - an upload goes, the row and its file, after the other changes commit.
+  - an upload goes, the row and its file, and so does the summary file of each ticket the user opened (`tickets/<id>/summary.txt`, which quotes the subject), after the other changes commit.
+- No row the domain writes on its own quotes personal text: the SLA monitor's comment names the ticket by its id, not by its subject.
+- The new-ticket mail goes to the help desk's own mailbox outside the site. The provider declares it as an external location.
 - `customers` and `agents` carry a name and an email but no site user id. The provider declares them in its metadata, and no request reaches them by user.
 
 ### Translations

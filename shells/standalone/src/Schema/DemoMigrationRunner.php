@@ -30,6 +30,7 @@ use Middag\Framework\Database\Schema\MigrationRunner;
 use Middag\Framework\Database\Schema\MysqlVersionTracker;
 use Middag\Framework\Database\Schema\SchemaBuilder;
 use Middag\Framework\Database\Schema\SqliteSchemaBuilderAdapter;
+use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -180,9 +181,17 @@ final class DemoMigrationRunner extends MigrationRunner
         foreach (self::LEGACY_TABLES as $table) {
             $legacy = 'helpdesk_' . $table;
 
-            if ($this->adapter->tableExists($legacy) && !$this->adapter->tableExists($table)) {
-                $this->connection->execute(\sprintf('ALTER TABLE "%s" RENAME TO "%s"', $legacy, $table));
+            if (!$this->adapter->tableExists($legacy)) {
+                continue;
             }
+
+            // Both names: the data of one would be stranded, unreachable by
+            // the user columns and a privacy request. Stop and let the owner merge.
+            if ($this->adapter->tableExists($table)) {
+                throw new RuntimeException(\sprintf('The database holds both %s and %s; merge the rows into %s and drop %s, then migrate again.', $legacy, $table, $table, $legacy));
+            }
+
+            $this->connection->execute(\sprintf('ALTER TABLE "%s" RENAME TO "%s"', $legacy, $table));
         }
     }
 

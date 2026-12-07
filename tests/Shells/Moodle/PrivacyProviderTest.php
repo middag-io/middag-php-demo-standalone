@@ -1,21 +1,6 @@
 <?php
 
-// This file is part of Moodle - https://moodle.org/
-//
-// Moodle is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Moodle is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
-
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 declare(strict_types=1);
@@ -32,12 +17,14 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 
 use context_course;
 use context_system;
+use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use local_middaghelpdesk\privacy\provider;
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -104,6 +91,12 @@ final class PrivacyProviderTest extends provider_testcase
         // agent whose user link has changed since: tickets alone hold them.
         $DB->insert_record(self::PREFIX . 'tickets', $this->ticket('Dora asks', 'Dora writes.', (int) $this->dora->id, $agent, (int) $this->eva->id));
         $DB->insert_record(self::PREFIX . 'attachments', ['ticket_id' => $this->ticketA, 'user_id' => (int) $this->alice->id, 'token' => str_repeat('a', 32), 'name' => 'jam.txt', 'type' => 'text/plain', 'size' => 3, 'status' => 'attached', 'created_at' => 40]);
+
+        // The files the plugin keeps in its moodledata folder: Alice's upload
+        // and the summary of each ticket, which quotes the subject.
+        $this->writeFile('attachments/' . str_repeat('a', 32), 'jam');
+        $this->writeFile(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA), 'Alice cannot print');
+        $this->writeFile(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB), 'Bruno needs a laptop');
     }
 
     public function testTheContextsOfAUserAreTheSystemContextOnlyWhenTheHelpDeskHoldsTheirData(): void
@@ -167,6 +160,47 @@ final class PrivacyProviderTest extends provider_testcase
         $this->assertBrunoIsIntact();
     }
 
+    public function testDeletingTheResponsibleClearsTheResponsibleAndTheAgentLinkAndKeepsTheAgent(): void
+    {
+        global $DB;
+
+        provider::delete_data_for_user(new approved_contextlist($this->bruno, Kernel::COMPONENT, [(int) context_system::instance()->id]));
+
+        $ticketA = $DB->get_record(self::PREFIX . 'tickets', ['id' => $this->ticketA], '*', MUST_EXIST);
+        self::assertSame(0, (int) $ticketA->assignee_user_id);
+        self::assertNotNull($ticketA->agent_id, 'the assigned agent stays');
+        self::assertSame(0, $DB->count_records(self::PREFIX . 'agents', ['user_id' => (int) $this->bruno->id]));
+        self::assertSame(1, $DB->count_records(self::PREFIX . 'agents'), 'the agent stays');
+        self::assertSame([TicketRepository::DELETED_SUBJECT, 0], [$DB->get_field(self::PREFIX . 'tickets', 'subject', ['id' => $this->ticketB]), (int) $DB->get_field(self::PREFIX . 'tickets', 'user_id', ['id' => $this->ticketB])]);
+        self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
+
+        // Alice keeps her ticket, its subject and her comments.
+        self::assertSame(['Alice cannot print', (int) $this->alice->id], [$ticketA->subject, (int) $ticketA->user_id]);
+        self::assertSame(2, $DB->count_records(self::PREFIX . 'comments', ['user_id' => (int) $this->alice->id]));
+        self::assertTrue($this->pluginFileExists('attachments/' . str_repeat('a', 32)));
+        self::assertTrue($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)));
+    }
+
+    public function testTheMetadataDeclaresEveryStoredPersonalFieldAndTheMailbox(): void
+    {
+        $fields = [];
+        foreach (provider::get_metadata(new collection(Kernel::COMPONENT))->get_collection() as $item) {
+            $fields[$item->get_name()] = array_keys($item->get_privacy_fields());
+        }
+
+        foreach ([
+            'tickets' => ['user_id', 'assignee_user_id', 'customer_id', 'subject', 'body', 'tags', 'created_at'],
+            'comments' => ['user_id', 'author', 'body', 'created_at', 'deleted_at'],
+            'attachments' => ['user_id', 'ticket_id', 'name', 'type', 'size', 'created_at'],
+            'agents' => ['user_id', 'name', 'email'],
+            'customers' => ['name', 'email', 'phone', 'company'],
+        ] as $table => $expected) {
+            self::assertEqualsCanonicalizing($expected, $fields[self::PREFIX . $table] ?? [], $table);
+        }
+
+        self::assertEqualsCanonicalizing(['subject', 'priority'], $fields['helpdesk_mail'] ?? []);
+    }
+
     public function testDeletingAUserlistDeletesOnlyTheListedUsers(): void
     {
         provider::delete_data_for_users(new approved_userlist(context_system::instance(), Kernel::COMPONENT, [(int) $this->alice->id]));
@@ -185,6 +219,8 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame(0, $DB->count_records_select(self::PREFIX . 'comments', 'user_id <> 0 OR deleted_at IS NULL'));
         self::assertSame(0, $DB->count_records_select(self::PREFIX . 'agents', 'user_id <> 0'));
         self::assertSame(0, $DB->count_records(self::PREFIX . 'attachments'));
+        self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)));
+        self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
         self::assertSame(3, $DB->count_records(self::PREFIX . 'tickets'), 'the tickets stay');
         self::assertSame(3, $DB->count_records(self::PREFIX . 'comments'), 'the comments stay in place');
     }
@@ -219,6 +255,8 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertNotNull($comments[0]->deleted_at);
         self::assertSame(0, $DB->count_records(self::PREFIX . 'comments', ['user_id' => (int) $this->alice->id]));
         self::assertSame(0, $DB->count_records(self::PREFIX . 'attachments', ['user_id' => (int) $this->alice->id]));
+        self::assertFalse($this->pluginFileExists('attachments/' . str_repeat('a', 32)), 'the upload file goes with its row');
+        self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)), 'the summary quotes the subject');
         self::assertSame([], provider::get_contexts_for_userid((int) $this->alice->id)->get_contextids());
     }
 
@@ -236,6 +274,23 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame(['Bruno', 'Bruno answers'], [$answer->author, $answer->body]);
         self::assertNull($answer->deleted_at);
         self::assertSame(1, $DB->count_records(self::PREFIX . 'agents', ['user_id' => (int) $this->bruno->id]));
+        self::assertTrue($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
+    }
+
+    private function writeFile(string $path, string $contents): void
+    {
+        global $CFG;
+
+        $full = $CFG->dataroot . '/' . Kernel::COMPONENT . '/' . $path;
+        make_writable_directory(\dirname($full));
+        file_put_contents($full, $contents);
+    }
+
+    private function pluginFileExists(string $path): bool
+    {
+        global $CFG;
+
+        return is_file($CFG->dataroot . '/' . Kernel::COMPONENT . '/' . $path);
     }
 
     private function export(stdClass $user): void

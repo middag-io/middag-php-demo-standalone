@@ -127,14 +127,14 @@ final readonly class EscalateSlaCommandHandler
             author: 'SLA monitor',
             body: EscalateSlaCommand::REASON_BREACH === $command->reason
                 ? sprintf(
-                    'SLA breach: %s-priority ticket "%s" passed its due time and was escalated to a supervisor.',
+                    'SLA breach: %s-priority ticket #%d passed its due time and was escalated to a supervisor.',
                     $command->priority,
-                    $ticket->subject,
+                    $command->ticketId,
                 )
                 : sprintf(
-                    'SLA escalation: %s-priority ticket "%s" auto-escalated to a supervisor for first response.',
+                    'SLA escalation: %s-priority ticket #%d auto-escalated to a supervisor for first response.',
                     $command->priority,
-                    $ticket->subject,
+                    $command->ticketId,
                 ),
             isInternal: true,
             createdAt: $now,

@@ -62,6 +62,7 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
                 'customer_id' => 'privacy:metadata:tickets:customer_id',
                 'subject' => 'privacy:metadata:tickets:subject',
                 'body' => 'privacy:metadata:tickets:body',
+                'tags' => 'privacy:metadata:tickets:tags',
                 'created_at' => 'privacy:metadata:tickets:created_at',
             ],
             'summary' => 'privacy:metadata:tickets',
@@ -72,6 +73,7 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
                 'author' => 'privacy:metadata:comments:author',
                 'body' => 'privacy:metadata:comments:body',
                 'created_at' => 'privacy:metadata:comments:created_at',
+                'deleted_at' => 'privacy:metadata:comments:deleted_at',
             ],
             'summary' => 'privacy:metadata:comments',
         ],
@@ -96,7 +98,14 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
 
     public static function get_metadata(collection $collection): collection
     {
-        return PrivacyProvider::metadata($collection, self::TABLES);
+        $collection = PrivacyProvider::metadata($collection, self::TABLES);
+        // The new-ticket mail goes to the help desk's own mailbox, outside the site.
+        $collection->add_external_location_link('helpdesk_mail', [
+            'subject' => 'privacy:metadata:helpdesk_mail:subject',
+            'priority' => 'privacy:metadata:helpdesk_mail:priority',
+        ], 'privacy:metadata:helpdesk_mail');
+
+        return $collection;
     }
 
     public static function get_contexts_for_userid(int $userid): contextlist
