@@ -23,7 +23,7 @@ use Middag\Framework\Persistence\Query\RelationRef;
 use Middag\Framework\Persistence\Repository\AbstractRepository;
 
 /**
- * Data-Mapper repository over `helpdesk_customers`.
+ * Data-Mapper repository over `customers`.
  *
  * @extends AbstractRepository<Customer>
  */
@@ -85,13 +85,13 @@ final class CustomerRepository extends AbstractRepository
 
     /**
      * Names of the customers with at least one open ticket: the customers table
-     * joined to helpdesk_tickets by a RelationRef (one customer, many tickets).
+     * joined to tickets by a RelationRef (one customer, many tickets).
      *
      * @return list<string>
      */
     public function withOpenTickets(): array
     {
-        $tickets = new RelationRef('helpdesk_tickets', 'id', 'customer_id', 't', 'one-to-many');
+        $tickets = new RelationRef('tickets', 'id', 'customer_id', 't', 'one-to-many');
 
         /** @var list<string> $names */
         $names = $this->query()
@@ -106,7 +106,7 @@ final class CustomerRepository extends AbstractRepository
 
     protected function table(): string
     {
-        return 'helpdesk_customers';
+        return 'customers';
     }
 
     /** @return MapperInterface<Customer> */

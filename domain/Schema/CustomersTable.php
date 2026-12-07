@@ -21,13 +21,13 @@ use Middag\Framework\Database\Attribute\Table;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * Schema descriptor for the Data-Mapper `helpdesk_customers` table (help-desk demo).
+ * Schema descriptor for the Data-Mapper `customers` table (help-desk demo).
  *
  * A customer who files tickets. Reached via
  * {@see Customer} + CustomerMapper + CustomerRepository.
  */
 #[Exclude]
-#[Table('helpdesk_customers')]
+#[Table('customers')]
 #[Column('id', 'bigint', notnull: true, sequence: true)]
 #[Column('name', 'varchar', length: 120, notnull: true)]
 #[Column('email', 'varchar', length: 160, notnull: true)]

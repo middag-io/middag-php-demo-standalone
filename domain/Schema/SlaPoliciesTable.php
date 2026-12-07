@@ -22,13 +22,13 @@ use Middag\Framework\Database\Attribute\Table;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * Schema descriptor for the Data-Mapper `helpdesk_sla_policies` table (help-desk demo).
+ * Schema descriptor for the Data-Mapper `sla_policies` table (help-desk demo).
  *
  * Read-mostly config joined into ticket dashboards. Reached via
  * {@see SlaPolicy} + mapper + repository.
  */
 #[Exclude]
-#[Table('helpdesk_sla_policies')]
+#[Table('sla_policies')]
 #[Column('id', 'bigint', notnull: true, sequence: true)]
 #[Column('name', 'varchar', length: 80, notnull: true)]
 #[Column('priority', 'varchar', length: 20, notnull: true, default: 'normal')]

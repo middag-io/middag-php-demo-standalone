@@ -23,7 +23,7 @@ use Middag\Framework\Persistence\Repository\AbstractRepository;
 use Middag\Framework\Shared\Enum\Operator;
 
 /**
- * Data-Mapper repository over `helpdesk_agents`.
+ * Data-Mapper repository over `agents`.
  *
  * Inherits find()/findAll()/save()/delete(); adds custom finders through the
  * immutable QueryBuilder query() seam — the data-mapper read path that mirrors
@@ -52,9 +52,47 @@ final class AgentRepository extends AbstractRepository
         return $this->query()->where('active', Operator::Eq, 1)->count();
     }
 
+    /**
+     * The site user of the agent, or 0 for no agent, an unknown one or an
+     * agent without a user.
+     */
+    public function userIdOf(?int $agentId): int
+    {
+        if ($agentId === null) {
+            return 0;
+        }
+
+        $agent = $this->find($agentId);
+
+        return $agent instanceof Agent ? $agent->userId : 0;
+    }
+
+    /**
+     * Unlink the user from every agent, for the host's privacy request.
+     * Returns how many agents changed.
+     */
+    public function unlinkUser(int $userId): int
+    {
+        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0]);
+    }
+
+    /**
+     * The users linked to an agent, in ascending order.
+     *
+     * @return list<int>
+     */
+    public function linkedUserIds(): array
+    {
+        $ids = array_map(static fn (array $row): int => (int) $row['user_id'], $this->query()->where('user_id', Operator::Gt, 0)->get());
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
+    }
+
     protected function table(): string
     {
-        return 'helpdesk_agents';
+        return 'agents';
     }
 
     /** @return MapperInterface<Agent> */

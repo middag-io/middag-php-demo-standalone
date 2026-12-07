@@ -24,7 +24,7 @@ use Middag\Framework\Persistence\Contract\MapperInterface;
 
 /**
  * Repository of the ticket attachments, over the active-record model of
- * `helpdesk_attachments`. Its global scope hides a pending upload once it
+ * `attachments`. Its global scope hides a pending upload once it
  * has expired, so every read here skips one, except the purge.
  *
  * @extends ModelRepository<Attachment>
@@ -158,7 +158,7 @@ final class AttachmentRepository extends ModelRepository
 
     protected function table(): string
     {
-        return 'helpdesk_attachments';
+        return 'attachments';
     }
 
     /** @return MapperInterface<Attachment> */

@@ -201,9 +201,12 @@ final class Bootstrap
             ->setAutowired(true)
             ->addTag(HostVisibilityPass::HOST_ENTRY_TAG);
 
-        // 7. The framework passes, last before the compile. The base kernel
-        // refuses a facade base on the default slot at the first boot.
-        KernelPasses::register($builder, array_values(array_unique($facades)));
+        // 7. The facade slots, then the framework passes, last before the
+        // compile: a facade on the default slot would resolve through
+        // whichever plugin booted last (MDL-026), so the build refuses it here.
+        $facades = array_values(array_unique($facades));
+        $bootstrap->checkFacadeSlots($facades);
+        KernelPasses::register($builder, $facades);
 
         return $builder;
     }

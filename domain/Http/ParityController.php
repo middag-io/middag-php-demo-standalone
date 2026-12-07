@@ -36,7 +36,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * ticket model's ModelQuery (countByStatusThroughModel(), hydrating each
  * ticket), the data-mapper one through the repository's QueryBuilder seam
  * (countByStatusThroughQueryBuilder(), an aggregate count). Both hit the
- * one SQLite `helpdesk_tickets` table. The page renders each read in a tabs block,
+ * one SQLite `tickets` table. The page renders each read in a tabs block,
  * a side-by-side parity dense_table (with a boolean `match` cell), and a
  * markdown_panel showing the two query sources, and a dense_table of the entity
  * types the models declare (read from the entity-type registry). CoverageManifestTest asserts the
@@ -136,7 +136,7 @@ final class ParityController extends AbstractController
             . "**Data-mapper** (`countByStatusThroughQueryBuilder()`: `QueryBuilder` repository seam, raw rows + aggregate):\n\n"
             . "```php\n\$this->query()\n"
             . "    ->where('status', Operator::Eq, \$status)\n    ->count();\n```\n\n"
-            . 'Both hit the single `helpdesk_tickets` table; the parity table above '
+            . 'Both hit the single `tickets` table; the parity table above '
             . 'asserts every status count matches.';
     }
 }

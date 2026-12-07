@@ -29,6 +29,9 @@ final class Agent implements EntityInterface
 {
     public const array ROLES = ['agent', 'supervisor', 'admin'];
 
+    /** The fields toArray() carries for the mapper and jsonSerialize() leaves out: the agent's site user id. */
+    public const array HIDDEN = ['user_id'];
+
     public function __construct(
         private readonly ?int $id,
         public string $name,
@@ -36,6 +39,7 @@ final class Agent implements EntityInterface
         public string $role = 'agent',
         public bool $active = true,
         public int $createdAt = 0,
+        public int $userId = 0,
     ) {}
 
     public function getId(): ?int
@@ -58,11 +62,13 @@ final class Agent implements EntityInterface
             'role' => $this->role,
             'active' => $this->active,
             'created_at' => $this->createdAt,
+            'user_id' => $this->userId,
         ];
     }
 
-    public function jsonSerialize(): mixed
+    /** @return array<string, mixed> every field of {@see toArray()} except the HIDDEN ones */
+    public function jsonSerialize(): array
     {
-        return $this->toArray();
+        return array_diff_key($this->toArray(), array_flip(self::HIDDEN));
     }
 }

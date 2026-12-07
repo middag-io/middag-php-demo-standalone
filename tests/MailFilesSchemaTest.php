@@ -134,7 +134,7 @@ final class MailFilesSchemaTest extends DemoTestCase
     {
         $dialect = new PrefixingSqlDialect(new StandardSqlDialect(), 'mdl_');
 
-        self::assertStringContainsString('mdl_helpdesk_tickets', $dialect->table('helpdesk_tickets'));
+        self::assertStringContainsString('mdl_tickets', $dialect->table('tickets'));
     }
 
     #[Test]

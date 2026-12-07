@@ -147,7 +147,7 @@ final class TicketRepositoryTest extends DemoTestCase
 
     private function ticketCount(): int
     {
-        $row = $this->service(ConnectionAdapterInterface::class)->fetch('SELECT COUNT(*) AS n FROM helpdesk_tickets');
+        $row = $this->service(ConnectionAdapterInterface::class)->fetch('SELECT COUNT(*) AS n FROM tickets');
 
         return (int) ($row['n'] ?? 0);
     }

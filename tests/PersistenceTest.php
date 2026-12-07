@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Test;
  * Model + ModelQuery) on the write-heavy Ticket, and Data Mapper (Doctrine-style
  * Entity + Mapper + Repository + QueryBuilder + Page) on the reference Customer.
  * Plus paradigm parity — a ticket written the active-record way, read back through
- * the data-mapper QueryBuilder over the same `helpdesk_tickets` table.
+ * the data-mapper QueryBuilder over the same `tickets` table.
  *
  * @internal
  */
@@ -120,7 +120,7 @@ final class PersistenceTest extends DemoTestCase
         $id = (int) $ticket->getKey();
 
         // ...read it back through the data-mapper QueryBuilder over the same table.
-        $row = QueryBuilder::on($this->service(ConnectionAdapterInterface::class), 'helpdesk_tickets')
+        $row = QueryBuilder::on($this->service(ConnectionAdapterInterface::class), 'tickets')
             ->where('id', Operator::Eq, $id)
             ->first();
 

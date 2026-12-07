@@ -37,8 +37,8 @@ use SimpleXMLElement;
 #[CoversNothing]
 final class SchemaParityTest extends TestCase
 {
-    /** The logical prefix the domain writes, and the physical one of the Moodle shell. */
-    private const string LOGICAL_PREFIX = 'helpdesk_';
+    /** The logical names carry no prefix; the Moodle dialect puts the plugin's table prefix before them. */
+    private const string LOGICAL_NAME = '/^(?!helpdesk_)[a-z][a-z0-9_]*$/';
 
     private const string MOODLE_PREFIX = 'local_middaghelpdesk_';
 
@@ -105,7 +105,7 @@ final class SchemaParityTest extends TestCase
             $class = 'Middag\Demo\Helpdesk\Schema\\' . basename($path, '.php');
             $descriptor = $reader->read($class);
             $name = (string) $descriptor['name'];
-            self::assertStringStartsWith(self::LOGICAL_PREFIX, $name, $class);
+            self::assertMatchesRegularExpression(self::LOGICAL_NAME, $name, $class);
 
             $fields = [];
             $primary = [];
@@ -129,7 +129,7 @@ final class SchemaParityTest extends TestCase
             }
             sort($indexes);
 
-            $tables[self::MOODLE_PREFIX . substr($name, \strlen(self::LOGICAL_PREFIX))] = ['fields' => $fields, 'primary' => $primary, 'indexes' => $indexes];
+            $tables[self::MOODLE_PREFIX . $name] = ['fields' => $fields, 'primary' => $primary, 'indexes' => $indexes];
         }
 
         self::assertNotSame([], $tables);

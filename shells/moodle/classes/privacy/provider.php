@@ -57,6 +57,8 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
         ],
         'local_middaghelpdesk_tickets' => [
             'fields' => [
+                'user_id' => 'privacy:metadata:tickets:user_id',
+                'assignee_user_id' => 'privacy:metadata:tickets:assignee_user_id',
                 'customer_id' => 'privacy:metadata:tickets:customer_id',
                 'subject' => 'privacy:metadata:tickets:subject',
                 'body' => 'privacy:metadata:tickets:body',
@@ -66,6 +68,7 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
         ],
         'local_middaghelpdesk_comments' => [
             'fields' => [
+                'user_id' => 'privacy:metadata:comments:user_id',
                 'author' => 'privacy:metadata:comments:author',
                 'body' => 'privacy:metadata:comments:body',
                 'created_at' => 'privacy:metadata:comments:created_at',
@@ -84,6 +87,7 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
         'local_middaghelpdesk_agents' => [
             'fields' => [
                 'name' => 'privacy:metadata:agents:name',
+                'user_id' => 'privacy:metadata:agents:user_id',
                 'email' => 'privacy:metadata:agents:email',
             ],
             'summary' => 'privacy:metadata:agents',

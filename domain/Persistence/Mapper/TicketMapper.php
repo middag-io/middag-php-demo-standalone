@@ -50,6 +50,8 @@ final class TicketMapper extends AbstractMapper
             escalatedAt: $this->intOrNull($record['escalated_at'] ?? null),
             slaBreachedAt: $this->intOrNull($record['sla_breached_at'] ?? null),
             createdAt: (int) ($record['created_at'] ?? 0),
+            userId: (int) ($record['user_id'] ?? 0),
+            assigneeUserId: (int) ($record['assignee_user_id'] ?? 0),
         );
     }
 

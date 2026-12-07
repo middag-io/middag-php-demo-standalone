@@ -43,6 +43,7 @@ final readonly class AddCommentCommandHandler
             body: $command->body,
             isInternal: $command->isInternal,
             createdAt: time(),
+            userId: $command->userId,
         ));
         $this->logger->info('AddCommentCommand handled', ['id' => $id, 'ticket' => $command->ticketId]);
         $this->hooks->doAction('demo.comment.added', $command->ticketId, $id);

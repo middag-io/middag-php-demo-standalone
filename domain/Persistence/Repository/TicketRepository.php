@@ -31,7 +31,7 @@ use Middag\Framework\Shared\Enum\Operator;
 
 /**
  * Repository of the tickets, over the active-record model of
- * `helpdesk_tickets`.
+ * `tickets`.
  *
  * Writes go through the model, so its cancelable `saving` guard refuses a
  * status or priority outside the closed lists: {@see store()} returns null
@@ -42,6 +42,9 @@ use Middag\Framework\Shared\Enum\Operator;
  */
 final class TicketRepository extends ModelRepository
 {
+    /** The subject of a ticket whose opener's data was deleted. */
+    public const string DELETED_SUBJECT = '[deleted]';
+
     /** The columns an escalation marks, one per reason. */
     public const array MARK_COLUMNS = ['escalated_at', 'sla_breached_at'];
 
@@ -236,9 +239,60 @@ final class TicketRepository extends ModelRepository
         return $this->connection->transaction($work);
     }
 
+    /**
+     * The tickets this user opened, oldest first: the personal data a host's
+     * privacy request reads.
+     *
+     * @return list<Ticket>
+     */
+    public function openedBy(int $userId): array
+    {
+        return $this->toEntities($this->modelQuery()->where('user_id', $userId)->orderBy('id', 'asc')->get());
+    }
+
+    /**
+     * The tickets this user was the responsible of when their agent was
+     * assigned, oldest first.
+     *
+     * @return list<Ticket>
+     */
+    public function responsibleOf(int $userId): array
+    {
+        return $this->toEntities($this->modelQuery()->where('assignee_user_id', $userId)->orderBy('id', 'asc')->get());
+    }
+
+    /**
+     * The users who opened a ticket or are its responsible, in ascending order.
+     *
+     * @return list<int>
+     */
+    public function userIds(): array
+    {
+        return $this->positiveIds($this->query()->get(), 'user_id', 'assignee_user_id');
+    }
+
+    /**
+     * Anonymise the tickets this user opened, for the host's privacy request:
+     * the ticket stays, with the comments and files of others, but loses its
+     * opener, subject and description. Returns how many tickets changed.
+     */
+    public function anonymiseOpenedBy(int $userId): int
+    {
+        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0, 'subject' => self::DELETED_SUBJECT, 'body' => null]);
+    }
+
+    /**
+     * Clear this user as the responsible of every ticket, for the host's
+     * privacy request; the assigned agent stays. Returns how many tickets changed.
+     */
+    public function unassignUser(int $userId): int
+    {
+        return $this->query()->where('assignee_user_id', Operator::Eq, $userId)->update(['assignee_user_id' => 0]);
+    }
+
     protected function table(): string
     {
-        return 'helpdesk_tickets';
+        return 'tickets';
     }
 
     /** @return MapperInterface<Ticket> */
@@ -257,5 +311,28 @@ final class TicketRepository extends ModelRepository
         $ticket = $this->modelQuery()->find($id);
 
         return $ticket instanceof TicketModel ? $ticket : null;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<int> the positive values of $columns in $rows, unique and ascending
+     */
+    private function positiveIds(array $rows, string ...$columns): array
+    {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            foreach ($columns as $column) {
+                $id = (int) ($row[$column] ?? 0);
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+
+        ksort($ids);
+
+        return array_values($ids);
     }
 }

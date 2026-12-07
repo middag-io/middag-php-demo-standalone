@@ -28,7 +28,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @license     Apache-2.0
  */
 #[Exclude]
-#[Table('helpdesk_tags')]
+#[Table('tags')]
 #[Column('id', 'bigint', notnull: true, sequence: true)]
 #[Column('name', 'varchar', length: 60, notnull: true)]
 #[Index('uq_helpdesk_tags_name', ['name'], unique: true)]

@@ -113,7 +113,7 @@ final class EscalationTest extends DemoTestCase
         self::assertNotNull(Ticket::find($ticketId)?->escalated_at);
 
         $this->service(ConnectionAdapterInterface::class)
-            ->execute('UPDATE helpdesk_tickets SET status = ?, due_at = ? WHERE id = ?', ['open', time() - 60, $ticketId]);
+            ->execute('UPDATE tickets SET status = ?, due_at = ? WHERE id = ?', ['open', time() - 60, $ticketId]);
 
         $this->bus()->dispatch(new SweepSlaCommand());
         $this->drain();
@@ -131,7 +131,7 @@ final class EscalationTest extends DemoTestCase
         $ticketId = $this->breachedTicket();
         // A row an older release wrote with a priority outside the closed list.
         $this->service(ConnectionAdapterInterface::class)
-            ->execute('UPDATE helpdesk_tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
+            ->execute('UPDATE tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
 
         try {
             $this->service(EscalateSlaCommandHandler::class)(new EscalateSlaCommand($ticketId, 'critical', EscalateSlaCommand::REASON_BREACH));
@@ -191,7 +191,7 @@ final class EscalationTest extends DemoTestCase
     public function aWriteBetweenTheReadAndTheTransactionIsKept(): void
     {
         $ticketId = $this->breachedTicket();
-        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE helpdesk_tickets SET status = ? WHERE id = ?', ['resolved', $ticketId]);
+        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE tickets SET status = ? WHERE id = ?', ['resolved', $ticketId]);
 
         self::assertGreaterThan(0, $handler(new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH)));
 
@@ -204,7 +204,7 @@ final class EscalationTest extends DemoTestCase
     public function aMarkSetBetweenTheReadAndTheTransactionSkipsTheEscalation(): void
     {
         $ticketId = $this->breachedTicket();
-        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE helpdesk_tickets SET sla_breached_at = ? WHERE id = ?', [123, $ticketId]);
+        $handler = $this->handlerWithAWriteBeforeTheTransaction('UPDATE tickets SET sla_breached_at = ? WHERE id = ?', [123, $ticketId]);
 
         self::assertSame(0, $handler(new EscalateSlaCommand($ticketId, 'urgent', EscalateSlaCommand::REASON_BREACH)));
 
@@ -235,7 +235,7 @@ final class EscalationTest extends DemoTestCase
     {
         $ticketId = $this->breachedTicket();
         $this->service(ConnectionAdapterInterface::class)
-            ->execute('UPDATE helpdesk_tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
+            ->execute('UPDATE tickets SET priority = ? WHERE id = ?', ['critical', $ticketId]);
 
         $this->expectException(UnrecoverableMessageHandlingException::class);
 
@@ -311,7 +311,7 @@ final class EscalationTest extends DemoTestCase
     private function escalationCount(int $ticketId): int
     {
         $row = $this->service(ConnectionAdapterInterface::class)
-            ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor'", [$ticketId]);
+            ->fetch("SELECT COUNT(*) AS n FROM comments WHERE ticket_id = ? AND author = 'SLA monitor'", [$ticketId]);
 
         return (int) ($row['n'] ?? 0);
     }
@@ -319,7 +319,7 @@ final class EscalationTest extends DemoTestCase
     private function breachCount(int $ticketId): int
     {
         $row = $this->service(ConnectionAdapterInterface::class)
-            ->fetch("SELECT COUNT(*) AS n FROM helpdesk_comments WHERE ticket_id = ? AND author = 'SLA monitor' AND body LIKE 'SLA breach:%'", [$ticketId]);
+            ->fetch("SELECT COUNT(*) AS n FROM comments WHERE ticket_id = ? AND author = 'SLA monitor' AND body LIKE 'SLA breach:%'", [$ticketId]);
 
         return (int) ($row['n'] ?? 0);
     }

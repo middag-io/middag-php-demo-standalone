@@ -108,13 +108,30 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 
 ### Table names
 
-- The logical name of a table is `helpdesk_<entity>` (`helpdesk_tickets`, `helpdesk_sla_policies`). It is the only table name `domain/` writes: in `#[Table]` and in the `table()` of a repository.
-- The physical name is the entity part of the logical name (`tickets`, `sla_policies`) with the target's product part in place of `helpdesk_`, applied by the adapter's dialect (FW-017). The shell configures the product part on the dialect and never writes a prefix in a query:
-  - standalone: the product part is `helpdesk_`, so the physical name equals the logical one (`helpdesk_tickets`);
-  - Moodle: the product part `local_middaghelpdesk_`, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
-  - WordPress: `$wpdb->prefix` followed by the product part `middag_helpdesk_`, so the table is `wp_middag_helpdesk_tickets` on a default site.
+- The logical name of a table is the entity in the plural, with no prefix (`tickets`, `sla_policies`): each host gives the table its namespace. It is the only table name `domain/` writes: in `#[Table]`, in a model's `$table` and in the `table()` of a repository.
+- The adapter's dialect turns the logical name into the physical one (FW-017); the shell never writes a prefix in a query:
+  - standalone: the physical name equals the logical one (`tickets`), in the shell's own SQLite file; the migration runner renames the `helpdesk_<entity>` tables of a file from demo 2.0.0-rc.3 or earlier before it installs (version 2026120700);
+  - Moodle: the dialect of `middag-io/moodle` 2.0.0-rc.17 or later puts the plugin's table prefix `local_middaghelpdesk_` before the logical name, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
+  - WordPress: `$wpdb->prefix` followed by the plugin's table prefix `middag_helpdesk_` and the logical name, so the table is `wp_middag_helpdesk_tickets` on a default site.
 - The Moodle shell supports Moodle 4.5 or later, where a table name may have 53 characters. The longest name is `local_middaghelpdesk_sla_policies` (33 characters), and no column name has more than 30 characters, a bound the demo sets for itself (Moodle 4.5 allows 63).
 - The queue table of the standalone Doctrine transport and the `standalone_users` table belong to the standalone shell, and the Messenger failure tables `local_middaghelpdesk_failed` and `middag_helpdesk_failed` to the host shells (DEMO-002).
+
+### Personal data
+
+- The domain keeps the id of the site user behind each row a person wrote or is answerable for, so a host's privacy request finds them (Moodle's privacy API, through the adapter's provider, MDL-009):
+  - `tickets.user_id`: who opened the ticket; the controllers pass `AuthenticatorInterface::id()` into `CreateTicketCommand`;
+  - `tickets.assignee_user_id`: the user of the assigned agent (`agents.user_id`), copied when `agent_id` changes. It records who was answerable at assignment time: a later change of `agents.user_id` does not rewrite older tickets;
+  - `comments.user_id`: who wrote the comment, from `AddCommentCommand`;
+  - `attachments.user_id`: who uploaded the file;
+  - `agents.user_id`: the site user who works as the agent, 0 for none.
+- 0 is no user. The user ids never reach JSON: each entity lists them in `HIDDEN`, each model in `$hidden`.
+- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads and their agent link are exported too.
+- Delete keeps each row in place, so the conversation of the other users keeps its order and context, as Moodle's forums do:
+  - a comment loses its user, author name and body and gets `deleted_at`;
+  - a ticket the user opened loses its opener, its description, and its subject, which becomes `[deleted]`;
+  - the responsible and the agent link go to 0, and the assigned agent stays;
+  - an upload goes, the row and its file, after the other changes commit.
+- `customers` and `agents` carry a name and an email but no site user id. The provider declares them in its metadata, and no request reaches them by user.
 
 ### Translations
 

@@ -22,14 +22,14 @@ use Middag\Framework\Database\Attribute\Table;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * Schema descriptor for the Active-Record `helpdesk_attachments` table (help-desk demo).
+ * Schema descriptor for the Active-Record `attachments` table (help-desk demo).
  *
  * A file attached to a ticket. An upload is stored first as `pending` under a
  * random upload token; the ticket form sends the token back and the row turns
  * `attached`. Reached via {@see AttachmentRepository}.
  */
 #[Exclude]
-#[Table('helpdesk_attachments')]
+#[Table('attachments')]
 #[Column('id', 'bigint', notnull: true, sequence: true)]
 #[Column('ticket_id', 'bigint', notnull: true)]
 #[Column('user_id', 'bigint', notnull: true, default: 0)]

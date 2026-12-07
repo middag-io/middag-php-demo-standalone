@@ -21,6 +21,6 @@ final class RepositoryReferencesPdo
 
     public function wipe(): void
     {
-        $this->pdo->exec('DELETE FROM helpdesk_tickets');
+        $this->pdo->exec('DELETE FROM tickets');
     }
 }

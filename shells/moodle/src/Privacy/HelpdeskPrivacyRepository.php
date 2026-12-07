@@ -28,8 +28,14 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Attachment;
+use Middag\Demo\Helpdesk\Entity\Comment;
+use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
@@ -38,22 +44,37 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  * The privacy repository the adapter's PrivacyProvider delegates to (MDL-009).
  *
  * The help desk keeps its data at system context. The rows it ties to a
- * Moodle user id are the uploads of helpdesk attachments (`user_id`): this
- * repository lists, exports and deletes them through the domain repository,
- * the file with the row. Tickets and comments name a customer and an author,
- * which the provider declares in its metadata; neither carries a Moodle user
- * id, so no request reaches them by user.
+ * Moodle user id (DEMO-001, "Personal data"):
+ *
+ *  - the tickets the user opened (`user_id`) and the tickets whose assigned
+ *    agent was the user at assignment time (`assignee_user_id`);
+ *  - the comments the user wrote (`user_id`);
+ *  - the files the user uploaded (`user_id`);
+ *  - the agent linked to the user (`user_id`).
+ *
+ * Export writes the opened tickets and the comments whole, the tickets the
+ * user was responsible of without their subject or description (they are the
+ * opener's data), the uploads and the agent link. Delete keeps every ticket
+ * and comment in place, so the conversation of other users keeps its order:
+ * an opened ticket loses its opener, subject and description, a comment its
+ * author and text and gets the deletion mark, the responsible and the agent
+ * link go to 0; the uploads go, the row with its file. Customers and agents
+ * carry a name and an email but no user id: the provider declares them in its
+ * metadata, and no request reaches them by user.
  */
 final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInterface
 {
     public function __construct(
         private AttachmentRepository $attachments,
+        private TicketRepository $tickets,
+        private CommentRepository $comments,
+        private AgentRepository $agents,
         private FilesystemInterface $files,
     ) {}
 
     public function addContextsForUserid(int $userid, contextlist $contextlist): void
     {
-        if ($this->attachments->uploadedBy($userid) !== []) {
+        if ($userid > 0 && \in_array($userid, $this->userIds(), true)) {
             $contextlist->add_system_context();
         }
     }
@@ -64,6 +85,51 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             return;
         }
 
+        $userid = (int) $contextlist->get_user()->id;
+        $writer = writer::with_context(context_system::instance());
+
+        $opened = array_map(static fn (Ticket $ticket): array => [
+            'id' => $ticket->getId(),
+            'ref' => $ticket->ref,
+            'subject' => $ticket->subject,
+            'body' => $ticket->body,
+            'status' => $ticket->status,
+            'priority' => $ticket->priority,
+            'channel' => $ticket->channel,
+            'created_at' => $ticket->createdAt,
+            'resolved_at' => $ticket->resolvedAt,
+        ], $this->tickets->openedBy($userid));
+
+        if ($opened !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'tickets_opened'], (object) ['tickets' => $opened]);
+        }
+
+        $responsible = array_map(static fn (Ticket $ticket): array => [
+            'id' => $ticket->getId(),
+            'ref' => $ticket->ref,
+            'status' => $ticket->status,
+            'responsible' => true,
+            'created_at' => $ticket->createdAt,
+            'due_at' => $ticket->dueAt,
+            'resolved_at' => $ticket->resolvedAt,
+        ], $this->tickets->responsibleOf($userid));
+
+        if ($responsible !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'tickets_responsible'], (object) ['tickets' => $responsible]);
+        }
+
+        $comments = array_map(static fn (Comment $comment): array => [
+            'ticket' => $comment->ticketId,
+            'author' => $comment->author,
+            'body' => $comment->body,
+            'is_internal' => $comment->isInternal,
+            'created_at' => $comment->createdAt,
+        ], $this->comments->writtenBy($userid));
+
+        if ($comments !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'comments'], (object) ['comments' => $comments]);
+        }
+
         $uploads = array_map(static fn (Attachment $attachment): array => [
             'ticket' => $attachment->ticketId,
             'name' => $attachment->name,
@@ -71,14 +137,22 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             'size' => $attachment->size,
             'status' => $attachment->status,
             'created_at' => $attachment->createdAt,
-        ], $this->attachments->uploadedBy((int) $contextlist->get_user()->id));
+        ], $this->attachments->uploadedBy($userid));
 
-        if ($uploads === []) {
-            return;
+        if ($uploads !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'attachments'], (object) ['attachments' => $uploads]);
         }
 
-        writer::with_context(context_system::instance())
-            ->export_data([Kernel::COMPONENT, 'attachments'], (object) ['attachments' => $uploads]);
+        $agents = array_values(array_map(static fn (Agent $agent): array => [
+            'name' => $agent->name,
+            'email' => $agent->email,
+            'role' => $agent->role,
+            'active' => $agent->active,
+        ], array_filter($this->agents->latest(), static fn (Agent $agent): bool => $agent->userId === $userid)));
+
+        if ($agents !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'agent'], (object) ['agents' => $agents]);
+        }
     }
 
     public function deleteDataForAllUsersInContext(context $context): void
@@ -87,22 +161,22 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             return;
         }
 
-        foreach ($this->attachments->uploaderIds() as $userid) {
-            $this->attachments->deleteUploadedBy($this->files, $userid);
+        foreach ($this->userIds() as $userid) {
+            $this->deleteFor($userid);
         }
     }
 
     public function deleteDataForUser(approved_contextlist $contextlist): void
     {
         if (self::holdsSystem($contextlist->get_contextids())) {
-            $this->attachments->deleteUploadedBy($this->files, (int) $contextlist->get_user()->id);
+            $this->deleteFor((int) $contextlist->get_user()->id);
         }
     }
 
     public function addUsersInContext(userlist $userlist): void
     {
         if ((int) $userlist->get_context()->id === (int) context_system::instance()->id) {
-            $userlist->add_users($this->attachments->uploaderIds());
+            $userlist->add_users($this->userIds());
         }
     }
 
@@ -113,8 +187,47 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
         }
 
         foreach ($userlist->get_userids() as $userid) {
-            $this->attachments->deleteUploadedBy($this->files, (int) $userid);
+            $this->deleteFor((int) $userid);
         }
+    }
+
+    /**
+     * Every user the help desk holds data of, in ascending order.
+     *
+     * @return list<int>
+     */
+    private function userIds(): array
+    {
+        $ids = array_filter(
+            [...$this->attachments->uploaderIds(), ...$this->tickets->userIds(), ...$this->comments->authorIds(), ...$this->agents->linkedUserIds()],
+            static fn (int $id): bool => $id > 0,
+        );
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * Delete one user's data: the tickets and comments stay anonymised and the
+     * responsible and the agent link clear, in one transaction; then the
+     * uploads go, the row with its file.
+     */
+    private function deleteFor(int $userid): void
+    {
+        if ($userid <= 0) {
+            return;
+        }
+
+        $this->tickets->transaction(function () use ($userid): void {
+            $this->comments->anonymiseWrittenBy($userid, time());
+            $this->tickets->anonymiseOpenedBy($userid);
+            $this->tickets->unassignUser($userid);
+            $this->agents->unlinkUser($userid);
+        });
+
+        // The files go after the commit: a rollback cannot bring a file back.
+        $this->attachments->deleteUploadedBy($this->files, $userid);
     }
 
     /**

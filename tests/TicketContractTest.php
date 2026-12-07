@@ -18,6 +18,8 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Http\TicketQueueQuery;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -206,7 +208,10 @@ final class TicketContractTest extends DemoTestCase
         ]);
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertCount(1, Ticket::query()->where('subject', 'Printer offline')->get());
+        $stored = Ticket::query()->where('subject', 'Printer offline')->get();
+        self::assertCount(1, $stored);
+        self::assertSame((int) $this->service(UserRepository::class)->findByEmail(UserSeeder::AGENT_EMAIL)?->getId(), $stored[0]->user_id, 'the opener is the signed-in user, kept for a privacy request');
+        self::assertGreaterThan(0, $stored[0]->user_id);
     }
 
     #[Test]
