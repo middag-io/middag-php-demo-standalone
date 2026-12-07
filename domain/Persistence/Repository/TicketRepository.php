@@ -169,7 +169,7 @@ final class TicketRepository extends ModelRepository
 
         $mapper = new CommentMapper();
         $comments = [];
-        foreach ($ticket->comments()->getQuery()->orderBy('created_at', 'asc')->get() as $comment) {
+        foreach (CommentModel::query()->where('ticket_id', $id)->orderBy('created_at', 'asc')->get() as $comment) {
             $comments[] = $mapper->dbToDomain($this->attributes($comment), []);
         }
 
