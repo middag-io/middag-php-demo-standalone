@@ -98,6 +98,7 @@ final class PersonalDataTest extends DemoTestCase
         $ticket = $this->tickets()->get($alices);
         self::assertSame(TicketRepository::DELETED_SUBJECT, $ticket->subject);
         self::assertNull($ticket->body);
+        self::assertNull($ticket->tags, 'the tags the opener typed go');
         self::assertSame(0, $ticket->userId);
         $feed = $this->comments()->forTicket($alices);
         self::assertSame([true, false], array_map(static fn (Comment $c): bool => $c->isDeleted(), $feed), 'the order of the conversation stays');
@@ -114,8 +115,13 @@ final class PersonalDataTest extends DemoTestCase
         self::assertSame(1, $this->tickets()->unassignUser(self::BRUNO));
         self::assertSame(0, $this->tickets()->get($alices)->assigneeUserId);
         self::assertSame($bruno, $this->tickets()->get($alices)->agentId, 'the assigned agent stays');
+        self::assertSame([$bruno], array_map(static fn (Agent $agent): ?int => $agent->getId(), $this->service(AgentRepository::class)->linkedTo(self::BRUNO)));
         self::assertSame(1, $this->service(AgentRepository::class)->unlinkUser(self::BRUNO));
         self::assertNotContains(self::BRUNO, $this->service(AgentRepository::class)->linkedUserIds());
+        self::assertSame([], $this->service(AgentRepository::class)->linkedTo(self::BRUNO));
+        $agent = $this->service(AgentRepository::class)->find($bruno);
+        self::assertInstanceOf(Agent::class, $agent);
+        self::assertSame([AgentRepository::DELETED_NAME, ''], [$agent->name, $agent->email], "the agent's identity goes with the link");
     }
 
     #[Test]
@@ -146,7 +152,7 @@ final class PersonalDataTest extends DemoTestCase
 
     private function createTicket(int $userId, ?int $agentId): int
     {
-        $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: 'Printer jam', body: 'It jams.', customerId: 1, agentId: $agentId, userId: $userId));
+        $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: 'Printer jam', body: 'It jams.', customerId: 1, agentId: $agentId, tags: 'printer,urgent', userId: $userId));
 
         return (int) $envelope->last(HandledStamp::class)?->getResult();
     }

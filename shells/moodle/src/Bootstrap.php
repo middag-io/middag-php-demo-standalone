@@ -176,8 +176,9 @@ final class Bootstrap
             ->setArguments([Kernel::CAPABILITIES]);
         $bootstrap = new MoodleBootstrap(Kernel::COMPONENT, failureTable: self::FAILURE_TABLE);
         $bootstrap->configure($builder);
-        // middag-io/moodle 2.0.0-rc.17 registers the config resolver without
-        // its component, which the constructor requires; give it the plugin's.
+        // Provisional, remove after the moodle fix: middag-io/moodle 2.0.0-rc.17
+        // registers the config resolver without its component, which the
+        // constructor requires; give it the plugin's.
         $builder->getDefinition(ConfigResolverInterface::class)->setArguments([Kernel::COMPONENT]);
         $builder->register(InertiaConfiguration::class, InertiaConfiguration::class)
             ->setFactory([self::class, 'inertia'])

@@ -59,7 +59,7 @@ final class CommentRepository extends ModelRepository
     {
         $ids = [];
 
-        foreach ($this->query()->where('user_id', Operator::Gt, 0)->get() as $row) {
+        foreach ($this->query()->select('user_id')->distinct()->where('user_id', Operator::Gt, 0)->get() as $row) {
             $ids[(int) $row['user_id']] = (int) $row['user_id'];
         }
 

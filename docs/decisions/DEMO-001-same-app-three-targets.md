@@ -128,8 +128,9 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 - Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads and their agent link are exported too.
 - Delete keeps each row in place, so the conversation of the other users keeps its order and context, as Moodle's forums do:
   - a comment loses its user, author name and body and gets `deleted_at`;
-  - a ticket the user opened loses its opener, its description, and its subject, which becomes `[deleted]`;
-  - the responsible and the agent link go to 0, and the assigned agent stays;
+  - a ticket the user opened loses its opener, its description, the tags its opener typed (column and pivot), and its subject, which becomes `[deleted]`;
+  - the responsible and the agent link go to 0; the assigned agent stays, but its name becomes `[deleted]` and its email goes, since they were the user's identity;
+  - the Messenger failure table is emptied: a message that failed for good may quote a subject, and no column ties it to a user;
   - an upload goes, the row and its file, and so does the summary file of each ticket the user opened (`tickets/<id>/summary.txt`, which quotes the subject), after the other changes commit.
 - No row the domain writes on its own quotes personal text: the SLA monitor's comment names the ticket by its id, not by its subject.
 - The new-ticket mail goes to the help desk's own mailbox outside the site. The provider declares it as an external location.

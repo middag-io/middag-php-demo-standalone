@@ -268,17 +268,23 @@ final class TicketRepository extends ModelRepository
      */
     public function userIds(): array
     {
-        return $this->positiveIds($this->query()->get(), 'user_id', 'assignee_user_id');
+        // Two filtered reads, never the whole table.
+        return $this->positiveIds([
+            ...$this->query()->select('user_id')->distinct()->where('user_id', Operator::Gt, 0)->get(),
+            ...$this->query()->select('assignee_user_id')->distinct()->where('assignee_user_id', Operator::Gt, 0)->get(),
+        ], 'user_id', 'assignee_user_id');
     }
 
     /**
      * Anonymise the tickets this user opened, for the host's privacy request:
      * the ticket stays, with the comments and files of others, but loses its
-     * opener, subject and description. Returns how many tickets changed.
+     * opener, subject, description and the tags its opener typed (the tag
+     * pivot of each ticket is the caller's, through TagRepository::syncTicket()).
+     * Returns how many tickets changed.
      */
     public function anonymiseOpenedBy(int $userId): int
     {
-        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0, 'subject' => self::DELETED_SUBJECT, 'body' => null]);
+        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0, 'subject' => self::DELETED_SUBJECT, 'body' => null, 'tags' => null]);
     }
 
     /**

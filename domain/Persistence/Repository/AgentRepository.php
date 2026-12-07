@@ -33,6 +33,9 @@ use Middag\Framework\Shared\Enum\Operator;
  */
 final class AgentRepository extends AbstractRepository
 {
+    /** The name of an agent whose user's data was deleted. */
+    public const string DELETED_NAME = '[deleted]';
+
     /** @return list<Agent> */
     public function latest(): array
     {
@@ -68,12 +71,24 @@ final class AgentRepository extends AbstractRepository
     }
 
     /**
-     * Unlink the user from every agent, for the host's privacy request.
-     * Returns how many agents changed.
+     * Unlink the user from every agent, for the host's privacy request: the
+     * agent row stays, so its tickets keep their assignment, but its name and
+     * email are the deleted user's identity and go too. Returns how many
+     * agents changed.
      */
     public function unlinkUser(int $userId): int
     {
-        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0]);
+        return $this->query()->where('user_id', Operator::Eq, $userId)->update(['user_id' => 0, 'name' => self::DELETED_NAME, 'email' => '']);
+    }
+
+    /**
+     * The agents linked to this user, by name.
+     *
+     * @return list<Agent>
+     */
+    public function linkedTo(int $userId): array
+    {
+        return $this->hydrate($this->query()->where('user_id', Operator::Eq, $userId)->orderBy('name', 'asc')->get());
     }
 
     /**
@@ -83,7 +98,7 @@ final class AgentRepository extends AbstractRepository
      */
     public function linkedUserIds(): array
     {
-        $ids = array_map(static fn (array $row): int => (int) $row['user_id'], $this->query()->where('user_id', Operator::Gt, 0)->get());
+        $ids = array_map(static fn (array $row): int => (int) $row['user_id'], $this->query()->select('user_id')->distinct()->where('user_id', Operator::Gt, 0)->get());
         $ids = array_values(array_unique($ids));
         sort($ids);
 

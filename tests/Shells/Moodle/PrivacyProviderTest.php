@@ -92,6 +92,13 @@ final class PrivacyProviderTest extends provider_testcase
         $DB->insert_record(self::PREFIX . 'tickets', $this->ticket('Dora asks', 'Dora writes.', (int) $this->dora->id, $agent, (int) $this->eva->id));
         $DB->insert_record(self::PREFIX . 'attachments', ['ticket_id' => $this->ticketA, 'user_id' => (int) $this->alice->id, 'token' => str_repeat('a', 32), 'name' => 'jam.txt', 'type' => 'text/plain', 'size' => 3, 'status' => 'attached', 'created_at' => 40]);
 
+        // A message that failed for good: its body quotes Alice's subject.
+        $DB->insert_record(self::PREFIX . 'failed', ['body' => 'New ticket #1: Alice cannot print', 'headers' => '{}', 'transport' => 'async', 'timecreated' => 50]);
+        // Alice's ticket carries the tags she typed, in the column and the pivot.
+        $tag = $DB->insert_record(self::PREFIX . 'tags', ['name' => 'printer']);
+        $DB->set_field(self::PREFIX . 'tickets', 'tags', 'printer', ['id' => $this->ticketA]);
+        $DB->insert_record(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA, 'tag_id' => $tag]);
+
         // The files the plugin keeps in its moodledata folder: Alice's upload
         // and the summary of each ticket, which quotes the subject.
         $this->writeFile('attachments/' . str_repeat('a', 32), 'jam');
@@ -171,6 +178,8 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertNotNull($ticketA->agent_id, 'the assigned agent stays');
         self::assertSame(0, $DB->count_records(self::PREFIX . 'agents', ['user_id' => (int) $this->bruno->id]));
         self::assertSame(1, $DB->count_records(self::PREFIX . 'agents'), 'the agent stays');
+        $agent = $DB->get_record(self::PREFIX . 'agents', [], '*', MUST_EXIST);
+        self::assertSame(['[deleted]', ''], [$agent->name, $agent->email], "the agent's identity goes with the link");
         self::assertSame([TicketRepository::DELETED_SUBJECT, 0], [$DB->get_field(self::PREFIX . 'tickets', 'subject', ['id' => $this->ticketB]), (int) $DB->get_field(self::PREFIX . 'tickets', 'user_id', ['id' => $this->ticketB])]);
         self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
 
@@ -193,6 +202,7 @@ final class PrivacyProviderTest extends provider_testcase
             'comments' => ['user_id', 'author', 'body', 'created_at', 'deleted_at'],
             'attachments' => ['user_id', 'ticket_id', 'name', 'type', 'size', 'created_at'],
             'agents' => ['user_id', 'name', 'email'],
+            'failed' => ['body', 'headers', 'timecreated'],
             'customers' => ['name', 'email', 'phone', 'company'],
         ] as $table => $expected) {
             self::assertEqualsCanonicalizing($expected, $fields[self::PREFIX . $table] ?? [], $table);
@@ -256,6 +266,9 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame(0, $DB->count_records(self::PREFIX . 'comments', ['user_id' => (int) $this->alice->id]));
         self::assertSame(0, $DB->count_records(self::PREFIX . 'attachments', ['user_id' => (int) $this->alice->id]));
         self::assertFalse($this->pluginFileExists('attachments/' . str_repeat('a', 32)), 'the upload file goes with its row');
+        self::assertNull($ticket->tags, 'the tags Alice typed go');
+        self::assertSame(0, $DB->count_records(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA]));
+        self::assertSame(0, $DB->count_records(self::PREFIX . 'failed'), 'a failed message may quote her subject');
         self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)), 'the summary quotes the subject');
         self::assertSame([], provider::get_contexts_for_userid((int) $this->alice->id)->get_contextids());
     }

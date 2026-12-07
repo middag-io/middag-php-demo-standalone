@@ -77,6 +77,14 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
             ],
             'summary' => 'privacy:metadata:comments',
         ],
+        'local_middaghelpdesk_failed' => [
+            'fields' => [
+                'body' => 'privacy:metadata:failed:body',
+                'headers' => 'privacy:metadata:failed:headers',
+                'timecreated' => 'privacy:metadata:failed:timecreated',
+            ],
+            'summary' => 'privacy:metadata:failed',
+        ],
         'local_middaghelpdesk_customers' => [
             'fields' => [
                 'name' => 'privacy:metadata:customers:name',

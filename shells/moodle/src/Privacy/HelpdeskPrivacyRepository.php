@@ -36,7 +36,9 @@ use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
+use Middag\Demo\Helpdesk\Shell\Moodle\Bootstrap;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
@@ -71,6 +73,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
         private TicketRepository $tickets,
         private CommentRepository $comments,
         private AgentRepository $agents,
+        private TagRepository $tags,
         private FilesystemInterface $files,
     ) {}
 
@@ -150,7 +153,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             'email' => $agent->email,
             'role' => $agent->role,
             'active' => $agent->active,
-        ], array_filter($this->agents->latest(), static fn (Agent $agent): bool => $agent->userId === $userid)));
+        ], $this->agents->linkedTo($userid)));
 
         if ($agents !== []) {
             $writer->export_data([Kernel::COMPONENT, 'agent'], (object) ['agents' => $agents]);
@@ -221,14 +224,20 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             return;
         }
 
+        $opened = array_map(static fn (Ticket $ticket): int => (int) $ticket->getId(), $this->tickets->openedBy($userid));
         // The summary file of each opened ticket quotes its subject.
-        $summaries = array_map(static fn (Ticket $ticket): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, (int) $ticket->getId()), $this->tickets->openedBy($userid));
+        $summaries = array_map(static fn (int $id): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id), $opened);
 
-        $this->tickets->transaction(function () use ($userid): void {
+        $this->tickets->transaction(function () use ($userid, $opened): void {
             $this->comments->anonymiseWrittenBy($userid, time());
             $this->tickets->anonymiseOpenedBy($userid);
+            // The tags the opener typed: the ticket's pivot rows go with the column.
+            foreach ($opened as $id) {
+                $this->tags->syncTicket($id, null);
+            }
             $this->tickets->unassignUser($userid);
             $this->agents->unlinkUser($userid);
+            $this->purgeFailedMessages();
         });
 
         // The files go after the commit: a rollback cannot bring a file back.
@@ -239,6 +248,19 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
                 $this->files->delete($path);
             }
         }
+    }
+
+    /**
+     * Empty the Messenger failure table: a message that failed for good keeps
+     * its body and headers (a new-ticket mail quotes the subject), and no
+     * column ties a row to a user, so a privacy delete removes every row. The
+     * table is the plugin's retry backlog, not its record (MDL-027).
+     */
+    private function purgeFailedMessages(): void
+    {
+        global $DB;
+
+        $DB->delete_records(Bootstrap::FAILURE_TABLE);
     }
 
     /**
