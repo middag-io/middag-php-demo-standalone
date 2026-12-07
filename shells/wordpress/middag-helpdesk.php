@@ -28,7 +28,8 @@ if (!defined('ABSPATH')) {
 require_once __DIR__ . '/vendor/autoload.php';
 
 // The adapter's boot (WP-011): the kernel boots once on plugins_loaded, and
-// WordPress calls its lifecycle on activation and deactivation.
+// WordPress calls its lifecycle on activation and deactivation. Activation
+// first checks that Action Scheduler is loaded (Kernel::activatePlugin()).
 add_action('plugins_loaded', [Kernel::class, 'init']);
-register_activation_hook(__FILE__, [Kernel::class, 'activate']);
+register_activation_hook(__FILE__, [Kernel::class, 'activatePlugin']);
 register_deactivation_hook(__FILE__, [Kernel::class, 'deactivate']);
