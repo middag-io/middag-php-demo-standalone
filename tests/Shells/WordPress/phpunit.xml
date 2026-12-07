@@ -22,6 +22,7 @@
     <testsuites>
         <testsuite name="middag-helpdesk">
             <file>AccessDeclarationsTest.php</file>
+            <file>AttachmentStoreTest.php</file>
             <file>NonceBindingTest.php</file>
             <file>RestNonceTest.php</file>
             <file>SecurityBindingsTest.php</file>

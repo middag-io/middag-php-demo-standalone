@@ -53,7 +53,7 @@ The plugin has no `domain/`, `languages/` or `ui/` folder in the repository:
 
 The compiled container is dumped under the uploads directory
 (`middaglib-cache/middag-helpdesk`) and attachments go to the adapter's
-protected store (`middaglib-private/`), both with deny files for Apache and IIS;
+protected store (`middaglib-private/`, as `attachments/<token>.bin`), both with deny files for Apache and IIS;
 on nginx deny both locations as the adapter's
 [API-STABILITY.md](https://github.com/middag-io/middag-php-wordpress/blob/main/API-STABILITY.md#protected-store)
 shows.
@@ -116,9 +116,6 @@ This folder adds no prefixing of its own.
   the page URL of the domain path (`/tickets/new`), not the admin URL, so the
   browser address leaves wp-admin after the first Inertia visit (DEMO-002,
   "Pending on the WordPress adapter", item 5).
-- **Attachments.** The adapter's protected store refuses a file name without
-  an extension, and the domain stores attachments under random names without
-  one, so uploads fail on WordPress until that point closes (item 3).
 
 ## Licence
 
