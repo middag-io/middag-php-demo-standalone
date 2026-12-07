@@ -189,22 +189,25 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame([], provider::get_contexts_for_userid((int) $this->carla->id)->get_contextids());
     }
 
-    public function testAFailedMessageBelongsToItsLastUserStampAndOnlyToADecimalId(): void
+    public function testAFailedMessageBelongsToEveryUserItsStampsNameAndOnlyToADecimalId(): void
     {
         global $DB;
 
-        // Two stamps: the runtime runs the message as the last one, Carla.
+        // Two stamps: the runtime runs the message as the last one, Carla, and
+        // the earlier one names Alice: the row is the data of both.
         $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (int) $this->carla->id, 60, (int) $this->alice->id));
         // A zero-padded id is not an id the adapter accepts: no owner.
         $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, '0' . $this->dora->id, 61));
         // A decimal string is.
         $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (string) $this->eva->id, 62));
+        // A decimal string beyond the integer range is not an id the adapter accepts.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, '99999999999999999999', 63));
 
         $this->export($this->carla);
         self::assertSame([60], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
         writer::reset();
         $this->export($this->alice);
-        self::assertSame([50], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'), 'an earlier stamp is not the owner');
+        self::assertSame([50, 60], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'), 'an earlier stamp names Alice too');
         writer::reset();
         $this->export($this->dora);
         self::assertEmpty(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages']));
@@ -213,7 +216,7 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame([62], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
 
         provider::delete_data_for_user(new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]));
-        self::assertSame([51, 52, 60, 61, 62], $this->failedTimes(), "Alice's delete leaves the row that ran as Carla");
+        self::assertSame([51, 52, 61, 62, 63], $this->failedTimes(), "Alice's delete removes the row her earlier stamp names, and no row that only overflows");
     }
 
     public function testDeletingOneUserAnonymisesTheirRowsInPlaceAndLeavesTheOtherUserIntact(): void
