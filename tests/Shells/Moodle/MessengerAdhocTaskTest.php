@@ -19,6 +19,7 @@ use core\task\manager;
 use local_middaghelpdesk\task\messenger_adhoc_task;
 use LogicException;
 use Middag\Demo\Helpdesk\Shell\Moodle\Bootstrap;
+use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\ConformanceAdhocTask;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\ConformanceKernel;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\FailableAdhocService;
@@ -174,6 +175,9 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
         global $DB;
 
         $task = new ConformanceAdhocTask();
+        // Under the help desk's component, as its own tasks are: Moodle cannot
+        // tell the component of a class outside the plugin's namespace.
+        $task->set_component(Kernel::COMPONENT);
         $task->set_custom_data((new CommandSerializer())->encode($envelope) + [MoodleAdhocTransport::TRANSPORT_KEY => Bootstrap::QUEUE]);
 
         $this->originalId = (int) manager::queue_adhoc_task($task);

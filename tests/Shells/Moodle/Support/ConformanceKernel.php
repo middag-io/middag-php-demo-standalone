@@ -39,7 +39,7 @@ use Symfony\Component\Routing\RouteCollection;
  * process where the help desk's own kernel runs. On top
  * of the composition it adds only what the kit needs to see and to break:
  * the kit's handler, an in-memory failure transport in place of the failure
- * table, an adhoc service whose writes can be refused, and public ids for the
+ * table (it takes the place of the composition's, without calling it), an adhoc service whose writes can be refused, and public ids for the
  * retry strategy and the event dispatcher. The bus stack, the retry and
  * failure listeners and the async transport are the help desk's.
  */
@@ -78,8 +78,9 @@ final class ConformanceKernel extends MoodleKernel
             $builder = Bootstrap::definitions($CFG->dirroot . '/local/middaghelpdesk');
             $builder->register(ConformanceCommandHandler::class, ConformanceCommandHandler::class)
                 ->addTag(MessengerAutoconfiguration::HANDLER_TAG);
-            // A decorator, so the composition's own failure transport (the DSN
-            // the adapter's boot check reads) stays declared.
+            // Declared as a decorator so the composition's own failure
+            // transport definition (the DSN the adapter's boot check reads)
+            // stays; it replaces that transport and never calls it.
             $builder->register('conformance.failure_transport', FailableFailureTransport::class)
                 ->setDecoratedService('messenger.transport.' . MoodleFailureTransport::NAME)
                 ->setPublic(true);

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "80f0e082e811b5146363f98045732997",
+    "content-hash": "54c80e294093eb862c2920fe6c7b10d2",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -6671,21 +6671,21 @@
         },
         {
             "name": "middag-io/moodle",
-            "version": "v2.0.0-rc.18",
+            "version": "v2.0.0-rc.19",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-moodle.git",
-                "reference": "fd087331cb87b77b5da677a595bd474e769d8c51"
+                "reference": "e6802eb0aed9d15662ca67835d7b6f5e97f6d996"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-moodle/zipball/fd087331cb87b77b5da677a595bd474e769d8c51",
-                "reference": "fd087331cb87b77b5da677a595bd474e769d8c51",
+                "url": "https://api.github.com/repos/middag-io/middag-php-moodle/zipball/e6802eb0aed9d15662ca67835d7b6f5e97f6d996",
+                "reference": "e6802eb0aed9d15662ca67835d7b6f5e97f6d996",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "middag-io/framework": "^2.0.0-rc.17",
+                "middag-io/framework": "^2.0.0-rc.18",
                 "middag-io/ui": "^2.0.0-rc.7",
                 "nyholm/psr7": "^1.8",
                 "php": "^8.3",
@@ -6761,8 +6761,8 @@
                 "security": "https://github.com/middag-io/middag-php-moodle/security/policy",
                 "source": "https://github.com/middag-io/middag-php-moodle"
             },
-            "time": "2026-12-07T13:42:24+00:00",
-            "published-time": "2026-12-07T13:49:00+00:00"
+            "time": "2026-12-07T16:48:44+00:00",
+            "published-time": "2026-12-07T16:54:35+00:00"
         },
         {
             "name": "myclabs/deep-copy",

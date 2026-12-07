@@ -54,10 +54,10 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  *  - the comments the user wrote (`user_id`);
  *  - the files the user uploaded (`user_id`);
  *  - the agent linked to the user (`user_id`), with its name and email;
- *  - the Messenger messages that failed for good while running as the user:
- *    a row has an owner only when whoever dispatched the message put a
- *    `UserContextStamp` on it, and the user id is then in the `user-context`
- *    header. The demo's escalations (TicketHooks, the SLA sweep) are
+ *  - the Messenger messages that failed for good and name the user: a row
+ *    names a user only when a `UserContextStamp` on it does, and every user
+ *    id of its `user-context` header is tied to it, not only the last one
+ *    the message ran as. The demo's escalations (TicketHooks, the SLA sweep) are
  *    dispatched without the stamp, so their rows have no owner, and they
  *    carry no personal data.
  *
@@ -287,7 +287,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     }
 
     /**
-     * The failed messages that ran as the user. A failed row keeps the
+     * The failed messages in which the user appears. A failed row keeps the
      * envelope the framework's CommandSerializer wrote: the body is the
      * command's payload (the escalation's ticket id, priority and reason, no
      * personal data), and the headers carry the `user-context` stamps when
@@ -303,7 +303,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
 
         $rows = [];
         foreach ($DB->get_records(Bootstrap::FAILURE_TABLE, null, 'id', 'id, body, headers, transport, timecreated') as $id => $row) {
-            if (self::stampedUserId((string) $row->headers) === $userid) {
+            if (\in_array($userid, self::stampedUserIds((string) $row->headers), true)) {
                 $rows[(int) $id] = $row;
             }
         }
@@ -320,8 +320,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
 
         $ids = [];
         foreach ($DB->get_records(Bootstrap::FAILURE_TABLE, null, 'id', 'id, headers') as $row) {
-            $id = self::stampedUserId((string) $row->headers);
-            if ($id !== null) {
+            foreach (self::stampedUserIds((string) $row->headers) as $id) {
                 $ids[] = $id;
             }
         }
@@ -340,30 +339,50 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     }
 
     /**
-     * The user id of the last `user-context` stamp in a failed row's headers,
-     * the stamp the runtime runs the message as (`AdhocUserId`), or null when
-     * the row has none. The id is accepted as the adapter accepts it (MDL-027,
-     * item 5): an integer above zero, or a decimal string matching
-     * `^[1-9][0-9]*$`.
+     * The user ids of every `user-context` stamp in a failed row's headers.
+     * The runtime runs the message as the last one (`AdhocUserId`), but an
+     * earlier stamp names a user too, so the row is that user's data as well:
+     * it is exported to and deleted for every user a stamp names. An id is
+     * read as the adapter reads it (MDL-027, item 5): an integer above zero,
+     * or a decimal string matching `^[1-9][0-9]*$` that fits a PHP integer;
+     * anything else names no user.
+     *
+     * @return list<int>
      */
-    private static function stampedUserId(string $headers): ?int
+    private static function stampedUserIds(string $headers): array
     {
         $decoded = json_decode($headers, true);
         $stamps = \is_array($decoded) && \is_string($decoded[self::USER_CONTEXT_HEADER] ?? null)
             ? json_decode($decoded[self::USER_CONTEXT_HEADER], true)
             : null;
-        if (!\is_array($stamps) || !array_is_list($stamps) || $stamps === []) {
-            return null;
+        if (!\is_array($stamps) || !array_is_list($stamps)) {
+            return [];
         }
 
-        $last = $stamps[\count($stamps) - 1];
-        $userId = \is_array($last) ? ($last['userId'] ?? null) : null;
+        $ids = [];
+        foreach ($stamps as $stamp) {
+            $id = self::userId(\is_array($stamp) ? ($stamp['userId'] ?? null) : null);
+            if ($id !== null && !\in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
 
+        return $ids;
+    }
+
+    private static function userId(mixed $userId): ?int
+    {
         if (\is_int($userId)) {
             return $userId > 0 ? $userId : null;
         }
 
-        return \is_string($userId) && 1 === preg_match('/^[1-9][0-9]*$/', $userId) ? (int) $userId : null;
+        if (!\is_string($userId) || 1 !== preg_match('/^[1-9][0-9]*$/', $userId)) {
+            return null;
+        }
+
+        $id = filter_var($userId, FILTER_VALIDATE_INT);
+
+        return \is_int($id) ? $id : null;
     }
 
     /**

@@ -34,8 +34,11 @@ use Middag\Demo\Helpdesk\Http\ParityController;
 use Middag\Demo\Helpdesk\Http\TicketApiController;
 use Middag\Demo\Helpdesk\Http\TicketController;
 use Middag\Demo\Helpdesk\Http\UiController;
+use Middag\Demo\Helpdesk\Page\HelpdeskNavigationRegistry;
+use Middag\Demo\Helpdesk\Page\HelpdeskSharedPropsProvider;
 use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskFacade;
 use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskHookFacade;
+use Middag\Demo\Helpdesk\Shell\Moodle\Navigation\MoodleNavigation;
 use Middag\Demo\Helpdesk\Shell\Moodle\Privacy\HelpdeskPrivacyRepository;
 use Middag\Framework\Bus\DependencyInjection\MessengerConfigurator;
 use Middag\Framework\Bus\DependencyInjection\MessengerDefinitions;
@@ -63,6 +66,7 @@ use Middag\Moodle\Runtime\MoodleBootstrap;
 use Middag\Moodle\Runtime\MoodleContainerCache;
 use Middag\Moodle\Security\MoodleCapabilityMap;
 use Middag\Moodle\Support\OutputSupport;
+use Middag\Ui\Navigation\Contract\NavigationRegistryInterface;
 use moodle_url;
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
@@ -216,6 +220,17 @@ final class Bootstrap
 
         // 5. The modules: the domain's, then the shell's.
         (new ModuleLoader(self::MODULES))->applyTo($builder);
+
+        // On Moodle the adapter's shared props provider owns `auth`,
+        // `navigation`, `theme`, `scope` and `locale`, and a shared prop has one
+        // provider: the domain's provider leaves the composition, and the app
+        // navigation reaches the adapter through the navigation registry, with
+        // the help desk's items for the capabilities the user holds, per page.
+        $builder->removeDefinition(HelpdeskSharedPropsProvider::class);
+        $builder->register(NavigationRegistryInterface::class, HelpdeskNavigationRegistry::class)
+            ->setFactory([MoodleNavigation::class, 'registry'])
+            ->setAutowired(true)
+            ->setShared(false);
 
         // 6. The ids code outside the container reads by id: the privacy
         // delegate reads the repository through Kernel::get().

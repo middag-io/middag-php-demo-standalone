@@ -612,6 +612,9 @@ jobs:
           docroot=moodle
           [ -d moodle/public ] && docroot=moodle/public
           cp -a "$PLUGIN_BUILD" "${docroot}/local/middaghelpdesk"
+          # The second framework-based plugin of TwoPluginsOneSiteTest, a test
+          # fixture that loads the help desk's vendor/.
+          cp -a demo/tests/Shells/Moodle/fixtures/local_helpdeskfixture "${docroot}/local/helpdeskfixture"
           echo "MOODLE_DOCROOT=$GITHUB_WORKSPACE/${docroot}" >> "$GITHUB_ENV"
 
       - name: Write config.php
