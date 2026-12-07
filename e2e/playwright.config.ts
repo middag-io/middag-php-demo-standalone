@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 import { resolveTarget } from './targets';
+import { DIFFERENCES } from './targets/differences';
 
 /**
  * Full-stack E2E for the MIDDAG help-desk demo, run against one target picked
@@ -11,7 +12,8 @@ import { resolveTarget } from './targets';
  * The target contract (targets/) gives the base URL, the login, the triggers
  * and the servers to start; locally an already-running server is reused, in
  * CI a fresh one is started. The core/ suite is the same on every target; the
- * other folders are the extended suite.
+ * other folders are the extended suite, which runs on every target but for the
+ * specs the target lists in its excludedSpecs.
  */
 
 // The seeded logins read their password from DEMO_USER_PASSWORD and no password
@@ -24,8 +26,26 @@ process.env.DEMO_USER_PASSWORD ||= randomBytes(12).toString('hex');
 const target = resolveTarget();
 const STORAGE = 'fixtures/.auth/user.json';
 
+// The specs this target does not run, each with the catalog entry that says
+// why: an unknown id, or an entry that does not name the target, fails here.
+const excluded = Object.entries(target.excludedSpecs).map(([spec, id]) => {
+  const entry = DIFFERENCES.find((difference) => difference.id === id);
+  if (!entry || (entry.targets !== '*' && !entry.targets.includes(target.id))) {
+    throw new Error(`${target.id} excludes ${spec} with "${id}", which is not a differences catalog entry for this target.`);
+  }
+
+  return { spec, id, reason: entry.reason };
+});
+if (excluded.length > 0 && process.env.TEST_WORKER_INDEX === undefined) {
+  console.log(`E2E target ${target.id}: specs not run on this target:`);
+  for (const { spec, id, reason } of excluded) {
+    console.log(`  ${spec} [${id}] ${reason}`);
+  }
+}
+
 export default defineConfig({
   testDir: '.',
+  testIgnore: excluded.map(({ spec }) => `**/${spec}`),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

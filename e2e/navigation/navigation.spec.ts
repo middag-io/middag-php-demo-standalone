@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { test, expect } from '@playwright/test';
+import { route, target } from '../targets';
+import { expectPath } from '../helpers/route';
 
 /**
  * Authenticated (storageState from the setup project). Navigation is driven by
@@ -12,14 +14,14 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('primary navigation', () => {
   test('dashboard renders at the root', async ({ page }) => {
-    await page.goto('/');
-    await expect(page).toHaveURL(/\/$/);
+    await page.goto(route(target, '/'));
+    await expectPath(page, /^\/$/);
     await expect(page.getByText('Help-desk dashboard')).toBeVisible();
   });
 
   test('tickets list renders', async ({ page }) => {
-    await page.goto('/tickets');
-    await expect(page).toHaveURL(/\/tickets$/);
+    await page.goto(route(target, '/tickets'));
+    await expectPath(page, /^\/tickets$/);
     await expect(page.getByRole('link', { name: /new ticket/i })).toBeVisible();
     // A seeded ticket subject proves the queue rendered its rows — and survives
     // the responsive switch from a desktop table to mobile cards (no columnheaders).
@@ -29,14 +31,14 @@ test.describe('primary navigation', () => {
   });
 
   test('opens a ticket detail', async ({ page }) => {
-    await page.goto('/tickets/1');
-    await expect(page).toHaveURL(/\/tickets\/1$/);
+    await page.goto(route(target, '/tickets/1'));
+    await expectPath(page, /^\/tickets\/1$/);
     await expect(page.getByText(/Ticket detail/i)).toBeVisible();
   });
 
   test('agents page renders', async ({ page }) => {
-    await page.goto('/agents');
-    await expect(page).toHaveURL(/\/agents$/);
+    await page.goto(route(target, '/agents'));
+    await expectPath(page, /^\/agents$/);
     // A seeded agent name proves the page rendered its data (not just the shell).
     await expect(page.getByText(/Ana Souza|Bruno Lima|Carla Dias|Diego Melo/).first()).toBeVisible();
   });

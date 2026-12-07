@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { test, expect, type Page, type Request } from '@playwright/test';
+import { route, target } from '../targets';
+import { isPath } from '../helpers/route';
 
 /**
  * The ticket queue in server mode keeps the whole query on every change: the
@@ -22,7 +24,7 @@ const ADDRESS = 'Update billing address';
 async function queueRequest(page: Page, action: () => Promise<void>): Promise<URLSearchParams> {
   const [request] = await Promise.all([
     page.waitForRequest(
-      (r: Request) => new URL(r.url()).pathname === '/tickets' && r.headers()['x-inertia'] === 'true',
+      (r: Request) => isPath(r.url(), '/tickets') && r.headers()['x-inertia'] === 'true',
     ),
     action(),
   ]);
@@ -48,7 +50,7 @@ async function expectRows(page: Page, visible: string[], absent: string[]): Prom
 
 test.describe('ticket queue keeps the query on every change', () => {
   test('the pager keeps search, sort, page size and filters', async ({ page }) => {
-    await page.goto('/tickets?search=billing&sort=subject&direction=asc&per_page=2&filter[status]=new,closed');
+    await page.goto(route(target, '/tickets?search=billing&sort=subject&direction=asc&per_page=2&filter[status]=new,closed'));
     await expectRows(page, [INVOICE, REFUND], [ADDRESS]);
 
     const params = await queueRequest(page, () => page.getByRole('button', { name: 'Next page' }).click());
@@ -67,7 +69,7 @@ test.describe('ticket queue keeps the query on every change', () => {
 
   test('a sort keeps page, search, page size and filters', async ({ page, isMobile }) => {
     test.skip(isMobile, '[mobile-no-column-headers] The mobile card list has no sortable column headers.');
-    await page.goto('/tickets?search=billing&sort=subject&direction=asc&per_page=2&page=2&filter[status]=new,closed');
+    await page.goto(route(target, '/tickets?search=billing&sort=subject&direction=asc&per_page=2&page=2&filter[status]=new,closed'));
     await expectRows(page, [ADDRESS], [INVOICE, REFUND]);
 
     // Subject is sorted ascending, so the header click asks for descending.
@@ -85,7 +87,7 @@ test.describe('ticket queue keeps the query on every change', () => {
   });
 
   test('a search keeps sort, page size and filters and goes back to page 1', async ({ page }) => {
-    await page.goto('/tickets?sort=subject&direction=asc&per_page=2&page=2&filter[status]=closed');
+    await page.goto(route(target, '/tickets?sort=subject&direction=asc&per_page=2&page=2&filter[status]=closed'));
 
     const params = await queueRequest(page, () => page.getByPlaceholder('Search subject or tag').fill('billing'));
 
@@ -101,7 +103,7 @@ test.describe('ticket queue keeps the query on every change', () => {
   });
 
   test('a filter keeps search, sort and page size and goes back to page 1', async ({ page }) => {
-    await page.goto('/tickets?search=billing&sort=subject&direction=desc&per_page=2&page=2');
+    await page.goto(route(target, '/tickets?search=billing&sort=subject&direction=desc&per_page=2&page=2'));
     await expectRows(page, [INVOICE], [ADDRESS, REFUND]);
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
@@ -121,10 +123,12 @@ test.describe('ticket queue keeps the query on every change', () => {
   });
 
   test('the page size keeps search, sort and filters and goes back to page 1', async ({ page }) => {
-    await page.goto('/tickets?search=billing&sort=subject&direction=desc&per_page=1&page=2&filter[priority]=high');
+    await page.goto(route(target, '/tickets?search=billing&sort=subject&direction=desc&per_page=1&page=2&filter[priority]=high'));
     await expectRows(page, [INVOICE], [REFUND, ADDRESS]);
 
-    const params = await queueRequest(page, () => page.getByLabel('Rows per page').selectOption('25'));
+    const params = await queueRequest(page, async () => {
+      await page.getByLabel('Rows per page').selectOption('25');
+    });
 
     expectQuery(params, {
       page: '1',
