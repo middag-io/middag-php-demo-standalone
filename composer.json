@@ -78,6 +78,7 @@
     "test": "phpunit",
     "test:highest": "phpunit --exclude-group api-coverage",
     "coverage:md": "@php bin/coverage-md.php",
+    "coverage:gaps": "@php bin/coverage-gaps.php",
     "post-install-cmd": "git config core.hooksPath .githooks 2>/dev/null || true",
     "post-update-cmd": "git config core.hooksPath .githooks 2>/dev/null || true",
     "check": [
