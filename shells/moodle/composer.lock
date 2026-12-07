@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "179cf8739267ef6c1d312f1ff09fa849",
+    "content-hash": "bf4f6e615ca2a6eac84e959ccddb3ce5",
     "packages": [
         {
             "name": "doctrine/deprecations",
@@ -266,16 +266,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.15",
+            "version": "v2.0.0-rc.17",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37"
+                "reference": "a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/c24a1cf8b6572e4e304de14056f681570e3aaf37",
-                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8",
+                "reference": "a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8",
                 "shasum": ""
             },
             "require": {
@@ -335,6 +335,13 @@
                 "symfony/validator": "^7.4 || ^8.1"
             },
             "conflict": {
+                "doctrine/dbal": "<4.4.5",
+                "sentry/sentry": "<4.0",
+                "symfony/amqp-messenger": "<7.4 || >=8.0,<8.1",
+                "symfony/doctrine-messenger": "<7.4 || >=8.0,<8.1",
+                "symfony/expression-language": "<7.4 || >=8.0,<8.1",
+                "symfony/lock": "<7.4 || >=8.0,<8.1",
+                "symfony/redis-messenger": "<7.4 || >=8.0,<8.1",
                 "webmozart/assert": "<1.11"
             },
             "require-dev": {
@@ -404,26 +411,26 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-07T10:51:26+00:00",
-            "published-time": "2026-12-07T10:53:17+00:00"
+            "time": "2026-12-07T13:07:47+00:00",
+            "published-time": "2026-12-07T13:09:32+00:00"
         },
         {
             "name": "middag-io/moodle",
-            "version": "v2.0.0-rc.17",
+            "version": "v2.0.0-rc.18",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-moodle.git",
-                "reference": "4bd65adfc53a2265debaca0748e6ced1ca10f8c4"
+                "reference": "fd087331cb87b77b5da677a595bd474e769d8c51"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-moodle/zipball/4bd65adfc53a2265debaca0748e6ced1ca10f8c4",
-                "reference": "4bd65adfc53a2265debaca0748e6ced1ca10f8c4",
+                "url": "https://api.github.com/repos/middag-io/middag-php-moodle/zipball/fd087331cb87b77b5da677a595bd474e769d8c51",
+                "reference": "fd087331cb87b77b5da677a595bd474e769d8c51",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "middag-io/framework": "^2.0.0-rc.15",
+                "middag-io/framework": "^2.0.0-rc.17",
                 "middag-io/ui": "^2.0.0-rc.7",
                 "nyholm/psr7": "^1.8",
                 "php": "^8.3",
@@ -499,8 +506,8 @@
                 "security": "https://github.com/middag-io/middag-php-moodle/security/policy",
                 "source": "https://github.com/middag-io/middag-php-moodle"
             },
-            "time": "2026-12-07T11:23:28+00:00",
-            "published-time": "2026-12-07T11:29:11+00:00"
+            "time": "2026-12-07T13:42:24+00:00",
+            "published-time": "2026-12-07T13:49:00+00:00"
         },
         {
             "name": "middag-io/ui",

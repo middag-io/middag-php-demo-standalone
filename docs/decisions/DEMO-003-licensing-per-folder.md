@@ -155,7 +155,7 @@ Tests under `tests/Build/` run on plain PHPUnit. `BuildTargetLicenseTest` builds
 ## Consumer impact
 
 - **Someone who installs the Moodle or WordPress plugin** gets a zip that states its license in `LICENSE`, carries the texts of every license it uses in `LICENSES/`, keeps the Apache-2.0 notice of the domain in `NOTICE`, and, for Moodle, lists its bundled code in `thirdpartylibs.xml`. The plugin directory reads the license it expects.
-- **Someone who forks the demo** reads the license of a file from its header and the license of the folder from its manifest and `LICENSE`, and the two agree because a test says so. To reuse the domain in a GPL product, the Apache-2.0 headers stay and `NOTICE` travels.
+- **Someone who forks the demo** reads the license of a file from its header and the license of the folder from its manifest and `LICENSE`, and the two agree because a test says so. To reuse the domain in a GPL plugin, the Apache-2.0 headers stay and `NOTICE` travels.
 - **A contributor** adds the two SPDX lines to every new source file with the id of its folder. The test names the file and the expected id when a header is missing or wrong. Moving a file between a host shell and another folder changes its header in the same commit.
 - **A maintainer** who adds a Composer package to a shell sees the build fail when its license is outside the list of the target, before a zip exists.
 - **Existing code.** The repository today carries the root `LICENSE` and `NOTICE` and no per-file headers. The change that applies this record adds the headers, `LICENSES/`, the `license` fields, the "Licenses by folder" section of `NOTICE`, the shell `LICENSE` files as each shell lands, the build steps above and the two test classes; it changes no behavior of the app.

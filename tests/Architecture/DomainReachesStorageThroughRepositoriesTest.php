@@ -46,7 +46,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * - a class under domain/Entity/, or anywhere in domain/ outside
  *   domain/Persistence/Model/, extends Model;
  * - a class under domain/Persistence/Model/ lacks #[Exclude];
- * - a file under shells/ references a model, except the product Kernel of a
+ * - a file under shells/ references a model, except the plugin Kernel of a
  *   host shell, which may name the abstract HelpdeskModel only;
  * - a public method of a repository declares a Model, a ModelQuery or a
  *   builder as its return type;

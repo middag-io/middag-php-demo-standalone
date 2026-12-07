@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 
 use advanced_testcase;
+use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskFacade;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\HelpdeskTestContainer;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
@@ -25,6 +26,7 @@ use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Framework\Http\Security\AccessDefault;
 use Middag\Framework\Http\Security\AccessGate;
 use Middag\Framework\Http\Security\CsrfTokenVerifierInterface;
+use Middag\Framework\Kernel\Facade\FacadeSwapPass;
 use Middag\Moodle\Http\Security\MoodleAuthenticator;
 use Middag\Moodle\Http\Security\MoodleSesskeyVerifier;
 use Middag\Moodle\Security\MoodleCapabilityChecker;
@@ -88,5 +90,14 @@ final class SecurityBindingsTest extends advanced_testcase
         // default is the one the gate is registered with.
         self::assertFalse($container->hasParameter(AccessConfigurationPass::DEFAULT_PARAMETER));
         self::assertSame(AccessDefault::RequireLogin, (new ReflectionProperty(AccessGate::class, 'default'))->getValue($container->get(HttpKernelFactory::ACCESS_GATE_ID)));
+    }
+
+    public function testTheFacadeBaseIsThePluginsOwnSoTheCompileRefusesAForeignSlot(): void
+    {
+        $container = HelpdeskTestContainer::compile();
+
+        // MoodleBootstrap sets middag.facade_base from `facadeBase:`; without
+        // it the framework's FacadeSwapPass would accept a facade on any slot.
+        self::assertSame(HelpdeskFacade::class, $container->getParameter(FacadeSwapPass::FACADE_BASE_PARAMETER));
     }
 }

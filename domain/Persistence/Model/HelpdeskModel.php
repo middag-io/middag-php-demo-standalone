@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 /**
  * The base of the help-desk models: its own Model slot, so the
  * help-desk models never share a connection, a dispatcher or global scopes
- * with another product's models. Each composition writes the slot.
+ * with another plugin's models. Each composition writes the slot.
  */
 #[Exclude]
 abstract class HelpdeskModel extends Model

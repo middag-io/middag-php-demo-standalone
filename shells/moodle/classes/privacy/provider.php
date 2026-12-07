@@ -36,7 +36,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 
 /**
  * The plugin's privacy provider. Every request goes to the adapter's
- * delegate with the product's kernel (MDL-009), which calls the plugin's
+ * delegate with the plugin's kernel (MDL-009), which calls the plugin's
  * HelpdeskPrivacyRepository; a failed boot throws, so the privacy manager
  * reports the component failed instead of reading an empty answer.
  */
@@ -76,6 +76,15 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
                 'deleted_at' => 'privacy:metadata:comments:deleted_at',
             ],
             'summary' => 'privacy:metadata:comments',
+        ],
+        'local_middaghelpdesk_failed' => [
+            'fields' => [
+                'body' => 'privacy:metadata:failed:body',
+                'headers' => 'privacy:metadata:failed:headers',
+                'transport' => 'privacy:metadata:failed:transport',
+                'timecreated' => 'privacy:metadata:failed:timecreated',
+            ],
+            'summary' => 'privacy:metadata:failed',
         ],
         'local_middaghelpdesk_customers' => [
             'fields' => [

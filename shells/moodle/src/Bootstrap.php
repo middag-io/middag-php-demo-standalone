@@ -34,6 +34,7 @@ use Middag\Demo\Helpdesk\Http\ParityController;
 use Middag\Demo\Helpdesk\Http\TicketApiController;
 use Middag\Demo\Helpdesk\Http\TicketController;
 use Middag\Demo\Helpdesk\Http\UiController;
+use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskFacade;
 use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskHookFacade;
 use Middag\Demo\Helpdesk\Shell\Moodle\Privacy\HelpdeskPrivacyRepository;
 use Middag\Framework\Bus\DependencyInjection\MessengerConfigurator;
@@ -46,7 +47,6 @@ use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Framework\Http\Inertia\InertiaConfiguration;
 use Middag\Framework\Kernel\Container\HostVisibilityPass;
 use Middag\Framework\Kernel\Container\KernelPasses;
-use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
 use Middag\Framework\Kernel\FrameworkDefaults;
 use Middag\Framework\Kernel\Module\AbstractModule;
 use Middag\Framework\Kernel\Module\ModuleLoader;
@@ -136,7 +136,7 @@ final class Bootstrap
     private function __construct() {}
 
     /**
-     * The builder of the product's kernel: the dumped container on a warm boot,
+     * The builder of the plugin's kernel: the dumped container on a warm boot,
      * else the container built, compiled and dumped now; then the router and
      * its routes handed in.
      */
@@ -174,11 +174,8 @@ final class Bootstrap
         $facades = FrameworkDefaults::register($builder, [HelpdeskHookFacade::class], false);
         $builder->register(MoodleCapabilityMap::class, MoodleCapabilityMap::class)
             ->setArguments([Kernel::CAPABILITIES]);
-        $bootstrap = new MoodleBootstrap(Kernel::COMPONENT, failureTable: self::FAILURE_TABLE);
+        $bootstrap = new MoodleBootstrap(Kernel::COMPONENT, failureTable: self::FAILURE_TABLE, facadeBase: HelpdeskFacade::class);
         $bootstrap->configure($builder);
-        // middag-io/moodle 2.0.0-rc.17 registers the config resolver without
-        // its component, which the constructor requires; give it the plugin's.
-        $builder->getDefinition(ConfigResolverInterface::class)->setArguments([Kernel::COMPONENT]);
         $builder->register(InertiaConfiguration::class, InertiaConfiguration::class)
             ->setFactory([self::class, 'inertia'])
             ->setArguments([new Reference(RouterInterface::class)]);
@@ -226,12 +223,10 @@ final class Bootstrap
             ->setAutowired(true)
             ->addTag(HostVisibilityPass::HOST_ENTRY_TAG);
 
-        // 7. The facade slots, then the framework passes, last before the
-        // compile: a facade on the default slot would resolve through
-        // whichever plugin booted last (MDL-026), so the build refuses it here.
-        $facades = array_values(array_unique($facades));
-        $bootstrap->checkFacadeSlots($facades);
-        KernelPasses::register($builder, $facades);
+        // 7. The framework passes, last before the compile. The facade base
+        // given to MoodleBootstrap makes the compile refuse a facade on the
+        // default slot or on another plugin's slot (MDL-026).
+        KernelPasses::register($builder, array_values(array_unique($facades)));
 
         return $builder;
     }

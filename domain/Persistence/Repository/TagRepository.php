@@ -54,6 +54,45 @@ final class TagRepository extends ModelRepository
         }
     }
 
+    /**
+     * The ids of the tags a ticket carries.
+     *
+     * @return list<int>
+     */
+    public function idsOfTicket(int $ticketId): array
+    {
+        $ids = [];
+        foreach ((new TicketTag())->newQuery()->where('ticket_id', $ticketId)->get() as $pivot) {
+            $ids[] = (int) $pivot->getAttribute('tag_id');
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Delete each of these tags that no ticket carries any more; a tag another
+     * ticket carries stays. Returns the number deleted.
+     *
+     * @param list<int> $ids
+     */
+    public function deleteUnused(array $ids): int
+    {
+        $deleted = 0;
+        foreach (array_values(array_unique($ids)) as $id) {
+            if ((new TicketTag())->newQuery()->where('tag_id', $id)->count() > 0) {
+                continue;
+            }
+
+            $tag = $this->modelQuery()->find($id);
+            if ($tag instanceof TagModel) {
+                $tag->delete();
+                ++$deleted;
+            }
+        }
+
+        return $deleted;
+    }
+
     protected function table(): string
     {
         return 'tags';

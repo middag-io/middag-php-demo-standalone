@@ -36,7 +36,9 @@ use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
+use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
+use Middag\Demo\Helpdesk\Shell\Moodle\Bootstrap;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
@@ -51,26 +53,41 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  *    agent was the user at assignment time (`assignee_user_id`);
  *  - the comments the user wrote (`user_id`);
  *  - the files the user uploaded (`user_id`);
- *  - the agent linked to the user (`user_id`).
+ *  - the agent linked to the user (`user_id`), with its name and email;
+ *  - the Messenger messages that failed for good while running as the user:
+ *    the user id is in the `user-context` stamp of the row's headers.
  *
  * Export writes the opened tickets and the comments whole, the tickets the
  * user was responsible of without their subject or description (they are the
- * opener's data), the uploads and the agent link. Delete keeps every ticket
- * and comment in place, so the conversation of other users keeps its order:
- * an opened ticket loses its opener, subject and description, a comment its
- * author and text and gets the deletion mark, the responsible and the agent
- * link go to 0; the uploads go, the row with its file, and so does the summary
- * file of each opened ticket, which quotes its subject. Customers and agents
- * carry a name and an email but no user id: the provider declares them in its
- * metadata, and no request reaches them by user.
+ * opener's data), the uploads, the linked agent and the failed messages.
+ * Delete keeps every ticket and comment in place, so the conversation of other
+ * users keeps its order:
+ *  - an opened ticket loses its opener, subject, description and tags, and a
+ *    tag no other ticket carries goes;
+ *  - a comment loses its author and text and gets the deletion mark;
+ *  - the responsible goes to 0;
+ *  - the linked agent stays, with user id 0, the name `[deleted]` and no email;
+ *  - the user's failed messages go, and the other rows of the retry backlog
+ *    stay;
+ *  - after the commit, the uploads go, the row with its file, and so does the
+ *    summary file of each opened ticket, which quotes its subject.
+ * Customers carry a name and an email but no user id: the provider declares
+ * them in its metadata, and no request reaches them by user.
  */
 final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInterface
 {
+    /**
+     * The header the framework's CommandSerializer writes the `UserContextStamp`
+     * under.
+     */
+    private const string USER_CONTEXT_HEADER = 'X-Message-Stamp-user-context';
+
     public function __construct(
         private AttachmentRepository $attachments,
         private TicketRepository $tickets,
         private CommentRepository $comments,
         private AgentRepository $agents,
+        private TagRepository $tags,
         private FilesystemInterface $files,
     ) {}
 
@@ -150,10 +167,20 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             'email' => $agent->email,
             'role' => $agent->role,
             'active' => $agent->active,
-        ], array_filter($this->agents->latest(), static fn (Agent $agent): bool => $agent->userId === $userid)));
+        ], $this->agents->linkedTo($userid)));
 
         if ($agents !== []) {
             $writer->export_data([Kernel::COMPONENT, 'agent'], (object) ['agents' => $agents]);
+        }
+
+        $failed = array_map(static fn (object $row): array => [
+            'body' => (string) $row->body,
+            'transport' => (string) $row->transport,
+            'timecreated' => (int) $row->timecreated,
+        ], array_values(self::failedRows($userid)));
+
+        if ($failed !== []) {
+            $writer->export_data([Kernel::COMPONENT, 'failed_messages'], (object) ['messages' => $failed]);
         }
     }
 
@@ -201,7 +228,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     private function userIds(): array
     {
         $ids = array_filter(
-            [...$this->attachments->uploaderIds(), ...$this->tickets->userIds(), ...$this->comments->authorIds(), ...$this->agents->linkedUserIds()],
+            [...$this->attachments->uploaderIds(), ...$this->tickets->userIds(), ...$this->comments->authorIds(), ...$this->agents->linkedUserIds(), ...self::failedUserIds()],
             static fn (int $id): bool => $id > 0,
         );
         $ids = array_values(array_unique($ids));
@@ -211,9 +238,12 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     }
 
     /**
-     * Delete one user's data: the tickets and comments stay anonymised and the
-     * responsible and the agent link clear, in one transaction; then the
-     * uploads go, the row with its file.
+     * Delete one user's data (DEMO-001, "Personal data"). In one transaction:
+     * the tickets and comments stay anonymised, the opened tickets lose their
+     * tags and an unused tag goes, the responsible clears, the linked agent
+     * loses its identity and the user's failed messages go. After the commit:
+     * the uploads, the row with its file, and the summaries of the opened
+     * tickets.
      */
     private function deleteFor(int $userid): void
     {
@@ -221,14 +251,25 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             return;
         }
 
+        $opened = array_map(static fn (Ticket $ticket): int => (int) $ticket->getId(), $this->tickets->openedBy($userid));
         // The summary file of each opened ticket quotes its subject.
-        $summaries = array_map(static fn (Ticket $ticket): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, (int) $ticket->getId()), $this->tickets->openedBy($userid));
+        $summaries = array_map(static fn (int $id): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id), $opened);
 
-        $this->tickets->transaction(function () use ($userid): void {
+        $this->tickets->transaction(function () use ($userid, $opened): void {
             $this->comments->anonymiseWrittenBy($userid, time());
             $this->tickets->anonymiseOpenedBy($userid);
+            // The tags the opener typed: the ticket's pivot rows go with the
+            // column, and a tag no other ticket carries goes with them.
+            $typed = [];
+            foreach ($opened as $id) {
+                $typed = [...$typed, ...$this->tags->idsOfTicket($id)];
+                $this->tags->syncTicket($id, null);
+            }
+
+            $this->tags->deleteUnused($typed);
             $this->tickets->unassignUser($userid);
             $this->agents->unlinkUser($userid);
+            self::deleteFailedRows($userid);
         });
 
         // The files go after the commit: a rollback cannot bring a file back.
@@ -239,6 +280,76 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
                 $this->files->delete($path);
             }
         }
+    }
+
+    /**
+     * The failed messages that ran as the user. A failed row keeps the
+     * envelope the framework's CommandSerializer wrote: the body is the
+     * command's payload (the escalation's ticket id, priority and reason, no
+     * personal data), and the headers carry the user id in the `user-context`
+     * stamp (MDL-027). A row without that stamp belongs to no user.
+     *
+     * @return array<int, object>
+     */
+    private static function failedRows(int $userid): array
+    {
+        global $DB;
+
+        $rows = [];
+        foreach ($DB->get_records(Bootstrap::FAILURE_TABLE, null, 'id', 'id, body, headers, transport, timecreated') as $id => $row) {
+            if (self::stampedUserId((string) $row->headers) === $userid) {
+                $rows[(int) $id] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function failedUserIds(): array
+    {
+        global $DB;
+
+        $ids = [];
+        foreach ($DB->get_records(Bootstrap::FAILURE_TABLE, null, 'id', 'id, headers') as $row) {
+            $id = self::stampedUserId((string) $row->headers);
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    private static function deleteFailedRows(int $userid): void
+    {
+        global $DB;
+
+        $ids = array_keys(self::failedRows($userid));
+        if ($ids !== []) {
+            $DB->delete_records_list(Bootstrap::FAILURE_TABLE, 'id', $ids);
+        }
+    }
+
+    /**
+     * The user id of the `user-context` stamp in a failed row's headers, or
+     * null when the row has none or it is not a positive integer.
+     */
+    private static function stampedUserId(string $headers): ?int
+    {
+        $decoded = json_decode($headers, true);
+        $stamps = \is_array($decoded) && \is_string($decoded[self::USER_CONTEXT_HEADER] ?? null)
+            ? json_decode($decoded[self::USER_CONTEXT_HEADER], true)
+            : null;
+        $userId = \is_array($stamps) && \is_array($stamps[0] ?? null) ? ($stamps[0]['userId'] ?? null) : null;
+
+        if (\is_string($userId) && ctype_digit($userId)) {
+            $userId = (int) $userId;
+        }
+
+        return \is_int($userId) && $userId > 0 ? $userId : null;
     }
 
     /**

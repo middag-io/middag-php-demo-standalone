@@ -24,7 +24,7 @@ namespace Middag\Demo\Helpdesk\Shell\Moodle\Facade;
 use Middag\Framework\Kernel\Facade\HookFacade;
 
 /**
- * The hook facade of the help-desk product, in the product's slot: a
+ * The hook facade of the help-desk plugin, in the plugin's slot: a
  * HookFacade on the default slot is refused at the first boot (FW-016, FW-022).
  */
 final class HelpdeskHookFacade extends HookFacade
