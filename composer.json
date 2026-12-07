@@ -32,6 +32,7 @@
     "filp/whoops": "^2.18",
     "friendsofphp/php-cs-fixer": "^3.0",
     "middag-io/moodle": "^2.0.0-rc.20",
+    "middag-io/wordpress": "^2.0.0-rc.11",
     "opis/json-schema": "^2.4",
     "phpstan/phpstan": "^2.0",
     "phpstan/phpstan-deprecation-rules": "^2.0",
@@ -45,7 +46,8 @@
     "psr-4": {
       "Middag\\Demo\\Helpdesk\\": "domain/",
       "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "shells/standalone/src/",
-      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "shells/moodle/src/"
+      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "shells/moodle/src/",
+      "Middag\\Demo\\Helpdesk\\Shell\\WordPress\\": "shells/wordpress/src/"
     }
   },
   "autoload-dev": {
