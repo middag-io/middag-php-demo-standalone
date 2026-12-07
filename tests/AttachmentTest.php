@@ -265,7 +265,7 @@ final class AttachmentTest extends DemoTestCase
         $location = (string) $response->headers->get('Location');
         self::assertStringStartsWith('/tickets/' . $this->ticketId . '/attachments?token=', $location);
 
-        $pending = $this->attachments()->findPending($this->ticketId, (int) $this->service(AuthenticatorInterface::class)->id(), substr($location, (int) strpos($location, '=') + 1));
+        $pending = $this->attachments()->findPending($this->ticketId, (int) $this->signedInId(), substr($location, (int) strpos($location, '=') + 1));
         self::assertInstanceOf(Attachment::class, $pending);
         $this->written[] = $pending->path();
 

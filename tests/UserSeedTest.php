@@ -70,12 +70,12 @@ final class UserSeedTest extends DemoTestCase
 
         $auth->logout();
         $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => self::password()]);
-        self::assertSame(UserSeeder::AGENT_EMAIL, $auth->user()['attributes']['email'] ?? null);
-        self::assertSame([AccessCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
+        self::assertSame(UserSeeder::AGENT_EMAIL, $this->signedInUser()['attributes']['email'] ?? null);
+        self::assertSame([AccessCapability::KEY], $this->signedInUser()['attributes']['capabilities'] ?? null);
 
         $auth->logout();
         $this->handle('POST', '/login', ['email' => UserSeeder::SUPERVISOR_EMAIL, 'password' => self::password()]);
-        self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $auth->user()['attributes']['capabilities'] ?? null);
+        self::assertSame([AccessCapability::KEY, SuperviseCapability::KEY], $this->signedInUser()['attributes']['capabilities'] ?? null);
     }
 
     #[Test]

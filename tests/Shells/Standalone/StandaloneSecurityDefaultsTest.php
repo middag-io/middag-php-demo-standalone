@@ -28,7 +28,6 @@ use Middag\Demo\Helpdesk\Tests\Support\Login\LoginSpyModule;
 use Middag\Demo\Helpdesk\Tests\Support\Login\SpyPasswordHasher;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Auth\CapabilityRequirement;
-use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\Contract\CapabilityDefinitionInterface;
 use Middag\Framework\Kernel\Container\TestServiceContainerPass;
@@ -85,11 +84,11 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     {
         $login = $this->handle('POST', '/login', ['email' => UserSeeder::AGENT_EMAIL, 'password' => self::password()], csrf: false);
         self::assertSame(Response::HTTP_FORBIDDEN, $login->getStatusCode(), 'the anonymous login post needs a token');
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
 
         $this->signIn(UserSeeder::AGENT_EMAIL);
         self::assertSame(Response::HTTP_FORBIDDEN, $this->handle('POST', '/logout', csrf: false)->getStatusCode(), 'the logout post needs a token');
-        self::assertTrue($this->auth()->check());
+        self::assertTrue($this->signedIn());
     }
 
     #[Test]
@@ -98,7 +97,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         $this->signIn(UserSeeder::AGENT_EMAIL);
 
         self::assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $this->handle('GET', '/logout')->getStatusCode());
-        self::assertTrue($this->auth()->check(), 'a GET never signs out');
+        self::assertTrue($this->signedIn(), 'a GET never signs out');
     }
 
     #[Test]
@@ -116,7 +115,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
 
         self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
         self::assertSame('/', $response->headers->get('Location'));
-        self::assertTrue($this->auth()->check());
+        self::assertTrue($this->signedIn());
         self::assertSame('verify', $hasher->calls[0][0] ?? null, 'verify() is the first hasher call');
         self::assertSame([$stored, self::password()], $hasher->calls[0][1], 'the login passes the stored hash first');
     }
@@ -132,7 +131,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         self::assertSame($wrong->getStatusCode(), $unknown->getStatusCode());
         self::assertSame($wrong->headers->get('Location'), $unknown->headers->get('Location'));
         self::assertSame($this->session()->getFlashBag()->peekAll(), $unknownFlash);
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -178,7 +177,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
             self::assertGreaterThan(0, (int) $blocked->headers->get('Retry-After'));
         }
         self::assertSame([], $hasher->names(), 'a refused attempt never reaches verify()');
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -209,7 +208,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
 
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $this->login(UserSeeder::AGENT_EMAIL, $password)->getStatusCode());
         self::assertSame(0, $this->verifies(), 'an over-long password never reaches the hasher');
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -219,7 +218,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
 
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $this->login($email, self::password())->getStatusCode());
         self::assertSame(0, $this->verifies());
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -233,7 +232,7 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         $this->login(UserSeeder::AGENT_EMAIL, self::password());
 
         $stored = $this->user(UserSeeder::AGENT_EMAIL)->passwordHash;
-        self::assertTrue($this->auth()->check());
+        self::assertTrue($this->signedIn());
         self::assertNotSame($weak, $stored);
         self::assertFalse($this->service(PasswordHasherInterface::class)->needsRehash($stored));
         self::assertTrue($this->service(PasswordHasherInterface::class)->verify($stored, self::password()));
@@ -244,21 +243,21 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
     {
         $this->login(UserSeeder::SUPERVISOR_EMAIL, self::password());
 
-        $attributes = $this->auth()->user()['attributes'] ?? [];
+        $attributes = $this->signedInUser()['attributes'] ?? [];
         self::assertSame(['capabilities', 'email', 'name'], $this->sortedKeys($attributes));
-        self::assertStringNotContainsString($this->user(UserSeeder::SUPERVISOR_EMAIL)->passwordHash, (string) json_encode($this->auth()->user()));
+        self::assertStringNotContainsString($this->user(UserSeeder::SUPERVISOR_EMAIL)->passwordHash, (string) json_encode($this->signedInUser()));
     }
 
     #[Test]
     public function superviseNeedsTheSessionKey(): void
     {
         $this->signIn(UserSeeder::AGENT_EMAIL);
-        self::assertFalse($this->checker()->isGranted(CapabilityRequirement::from(SuperviseCapability::KEY)));
+        self::assertFalse($this->grantedToTheNextRequest(CapabilityRequirement::from(SuperviseCapability::KEY)));
         self::assertSame(Response::HTTP_FORBIDDEN, $this->handle('GET', '/agents/1/panel', [], ['HTTP_ACCEPT' => 'application/json'])->getStatusCode());
 
         $this->signOut();
         $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
-        self::assertTrue($this->checker()->isGranted(CapabilityRequirement::from(SuperviseCapability::KEY)));
+        self::assertTrue($this->grantedToTheNextRequest(CapabilityRequirement::from(SuperviseCapability::KEY)));
     }
 
     #[Test]
@@ -291,18 +290,18 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         $this->login(UserSeeder::AGENT_EMAIL, self::password());
 
         $users->save($this->user(UserSeeder::AGENT_EMAIL)->withCapabilities([AccessCapability::KEY, SuperviseCapability::KEY]));
-        self::assertFalse($this->checker()->isGranted($supervise), 'a granted key waits for the next login');
+        self::assertFalse($this->grantedToTheNextRequest($supervise), 'a granted key waits for the next login');
 
         $this->handle('POST', '/logout');
         $this->login(UserSeeder::AGENT_EMAIL, self::password());
-        self::assertTrue($this->checker()->isGranted($supervise));
+        self::assertTrue($this->grantedToTheNextRequest($supervise));
 
         $users->save($this->user(UserSeeder::AGENT_EMAIL)->withCapabilities([AccessCapability::KEY]));
-        self::assertTrue($this->checker()->isGranted($supervise), 'a revoked key stays until the next login');
+        self::assertTrue($this->grantedToTheNextRequest($supervise), 'a revoked key stays until the next login');
 
         $this->handle('POST', '/logout');
         $this->login(UserSeeder::AGENT_EMAIL, self::password());
-        self::assertFalse($this->checker()->isGranted($supervise));
+        self::assertFalse($this->grantedToTheNextRequest($supervise));
     }
 
     #[Test]
@@ -436,14 +435,9 @@ final class StandaloneSecurityDefaultsTest extends DemoTestCase
         return $this->handle('POST', '/login', ['email' => $email, 'password' => $password]);
     }
 
-    private function auth(): AuthenticatorInterface
+    private function grantedToTheNextRequest(CapabilityRequirement $requirement): bool
     {
-        return $this->service(AuthenticatorInterface::class);
-    }
-
-    private function checker(): CapabilityCheckerInterface
-    {
-        return $this->service(CapabilityCheckerInterface::class);
+        return $this->asNextRequest(fn (): bool => $this->service(CapabilityCheckerInterface::class)->isGranted($requirement));
     }
 
     private function user(string $email): User

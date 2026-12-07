@@ -63,8 +63,8 @@ final class AuthTest extends DemoTestCase
 
         self::assertSame(303, $response->getStatusCode());
         self::assertSame('/', $response->headers->get('Location'));
-        self::assertTrue($this->auth()->check());
-        self::assertSame(UserSeeder::SUPERVISOR_EMAIL, $this->auth()->user()['attributes']['email'] ?? null);
+        self::assertTrue($this->signedIn());
+        self::assertSame(UserSeeder::SUPERVISOR_EMAIL, $this->signedInUser()['attributes']['email'] ?? null);
     }
 
     #[Test]
@@ -76,7 +76,7 @@ final class AuthTest extends DemoTestCase
 
         self::assertSame(303, $response->getStatusCode());
         self::assertStringContainsString('/login', (string) $response->headers->get('Location'));
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -89,7 +89,7 @@ final class AuthTest extends DemoTestCase
 
         self::assertSame($wrong->getStatusCode(), $unknown->getStatusCode());
         self::assertSame($wrong->headers->get('Location'), $unknown->headers->get('Location'));
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
@@ -105,19 +105,19 @@ final class AuthTest extends DemoTestCase
 
         self::assertSame(429, $blocked->getStatusCode());
         self::assertNotNull($blocked->headers->get('Retry-After'));
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     #[Test]
     public function logoutClearsSession(): void
     {
         // setUp() already logged the demo user in.
-        self::assertTrue($this->auth()->check());
+        self::assertTrue($this->signedIn());
 
         $response = $this->handle('POST', '/logout');
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertFalse($this->auth()->check());
+        self::assertFalse($this->signedIn());
     }
 
     private function auth(): AuthenticatorInterface
