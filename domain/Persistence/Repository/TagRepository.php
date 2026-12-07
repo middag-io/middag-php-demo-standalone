@@ -71,7 +71,10 @@ final class TagRepository extends ModelRepository
 
     /**
      * Delete each of these tags that no ticket carries any more; a tag another
-     * ticket carries stays. Returns the number deleted.
+     * ticket carries stays. Returns the number deleted. The check and the
+     * delete take no lock: a `syncTicket()` that links the same tag between
+     * them leaves a pivot row whose tag is gone. That is a dangling link for
+     * the tag list, not a leak, and the next sync of that ticket rewrites it.
      *
      * @param list<int> $ids
      */

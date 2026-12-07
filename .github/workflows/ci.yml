@@ -656,6 +656,15 @@ jobs:
           MIDDAG_MOODLE_ROOT: ${{ github.workspace }}/moodle
         run: vendor/bin/phpunit -c ../demo/tests/Shells/Moodle/phpunit.xml
 
+      # The framework's conformance kits declare their tests with PHPUnit
+      # attributes (PHPUnit 10 or later); Moodle 4.5 ships PHPUnit 9.6.
+      - name: Run the conformance kits over the Moodle shell
+        if: matrix.moodle != '4.5'
+        working-directory: moodle
+        env:
+          MIDDAG_MOODLE_ROOT: ${{ github.workspace }}/moodle
+        run: vendor/bin/phpunit -c ../demo/tests/Shells/Moodle/phpunit-kits.xml
+
   # One stable check name for the branch rules: it fails if any job above
   # failed or was cancelled, so the rules do not list each PHP version of the
   # matrix. A skipped job does not fail it.

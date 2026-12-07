@@ -189,6 +189,33 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame([], provider::get_contexts_for_userid((int) $this->carla->id)->get_contextids());
     }
 
+    public function testAFailedMessageBelongsToItsLastUserStampAndOnlyToADecimalId(): void
+    {
+        global $DB;
+
+        // Two stamps: the runtime runs the message as the last one, Carla.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (int) $this->carla->id, 60, (int) $this->alice->id));
+        // A zero-padded id is not an id the adapter accepts: no owner.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, '0' . $this->dora->id, 61));
+        // A decimal string is.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (string) $this->eva->id, 62));
+
+        $this->export($this->carla);
+        self::assertSame([60], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
+        writer::reset();
+        $this->export($this->alice);
+        self::assertSame([50], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'), 'an earlier stamp is not the owner');
+        writer::reset();
+        $this->export($this->dora);
+        self::assertEmpty(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages']));
+        writer::reset();
+        $this->export($this->eva);
+        self::assertSame([62], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
+
+        provider::delete_data_for_user(new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]));
+        self::assertSame([51, 52, 60, 61, 62], $this->failedTimes(), "Alice's delete leaves the row that ran as Carla");
+    }
+
     public function testDeletingOneUserAnonymisesTheirRowsInPlaceAndLeavesTheOtherUserIntact(): void
     {
         provider::delete_data_for_user(new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]));
@@ -326,15 +353,17 @@ final class PrivacyProviderTest extends provider_testcase
 
     /**
      * A failure row as the framework's CommandSerializer writes it: the
-     * escalation's payload, and the user it ran as in the `user-context` stamp.
+     * escalation's payload, and the user it ran as in the last `user-context`
+     * stamp, after the earlier stamps given.
      *
      * @return array<string, int|string>
      */
-    private function failed(int $ticketId, ?int $userId, int $time): array
+    private function failed(int $ticketId, int|string|null $userId, int $time, int|string|null ...$earlier): array
     {
         $headers = ['type' => EscalateSlaCommand::class];
         if ($userId !== null) {
-            $headers['X-Message-Stamp-user-context'] = json_encode([['userId' => $userId]], JSON_THROW_ON_ERROR);
+            $stamps = array_map(static fn (int|string|null $id): array => ['userId' => $id], [...$earlier, $userId]);
+            $headers['X-Message-Stamp-user-context'] = json_encode($stamps, JSON_THROW_ON_ERROR);
         }
 
         return [

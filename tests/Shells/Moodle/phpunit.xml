@@ -22,6 +22,7 @@
             <file>MoodleLoginStateTest.php</file>
             <file>SecurityBindingsTest.php</file>
             <file>PrivacyProviderTest.php</file>
+            <file>ScheduledTaskRowsTest.php</file>
         </testsuite>
     </testsuites>
 </phpunit>
