@@ -16,7 +16,8 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 
 use advanced_testcase;
-use context_system;
+use core\session\manager;
+use core\user;
 use FilesystemIterator;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\HelpdeskTestContainer;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
@@ -34,10 +35,14 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 /**
  * The login states of DEMO-002 ("Security per target", Login) on the
  * help-desk composition: the authenticator the plugin binds answers "login
- * required" for a user Moodle still holds at a step (a pending second factor,
- * a forced password change, a site policy not agreed to, a profile not fully
- * set up) and for a user suspended during the session; and no shell file
- * calls require_login() (rule 13).
+ * required" for a user Moodle still holds at a step (a forced password
+ * change, a site policy not agreed to, a profile not fully set up) and for a
+ * user suspended during the session; and no shell file calls require_login()
+ * (rule 13).
+ *
+ * A pending second factor is not here: Moodle's PHPUnit runs without cookies,
+ * and on a cookieless entry Moodle asks no second factor. The adapter proves
+ * it over HTTP (middag-io/moodle, MoodleSecondFactorTest).
  *
  * Runs in Moodle's PHPUnit against the installed plugin, never in the root
  * suite (phpunit.xml excludes it).
@@ -97,29 +102,24 @@ final class MoodleLoginStateTest extends advanced_testcase
 
     public function testAUserSuspendedDuringTheSessionIsLoginRequired(): void
     {
-        global $DB;
+        global $CFG, $DB;
+
+        require_once $CFG->dirroot . '/user/lib.php';
 
         $this->resetAfterTest();
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
         self::assertTrue($this->check());
 
-        $DB->set_field('user', 'suspended', 1, ['id' => $user->id]);
-        context_system::instance()->mark_dirty();
-        $this->setUser($DB->get_record('user', ['id' => $user->id]));
-
-        self::assertFalse($this->check());
-    }
-
-    public function testAPendingSecondFactorIsLoginRequired(): void
-    {
-        global $SESSION;
-
-        $this->resetAfterTest();
-        set_config('enabled', 1, 'tool_mfa');
-        set_config('enabled', 1, 'factor_nosetup');
-        $this->setUser($this->getDataGenerator()->create_user());
-        $SESSION->tool_mfa_authenticated = false;
+        // Suspended as Moodle's user editing page does it: the flag, then every
+        // session of the user ends, so the next request arrives without one.
+        // Moodle 5.3 deprecates user_update_user() for \core\user::update_user().
+        method_exists(user::class, 'update_user')
+            ? user::update_user((object) ['id' => $user->id, 'suspended' => 1], false, false)
+            : user_update_user((object) ['id' => $user->id, 'suspended' => 1], false, false);
+        manager::destroy_user_sessions((int) $user->id);
+        manager::init_empty_session();
+        self::assertSame(1, (int) $DB->get_field('user', 'suspended', ['id' => $user->id]));
 
         self::assertFalse($this->check());
     }

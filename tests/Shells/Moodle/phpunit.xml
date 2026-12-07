@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The Moodle shell's tests: Moodle's own PHPUnit, inside a Moodle site whose
+    PHPUnit environment holds the installed plugin (bin/build-target moodle,
+    then admin/tool/phpunit/cli/init.php). Run from the Moodle dirroot:
+
+        MIDDAG_MOODLE_ROOT=/path/to/moodle vendor/bin/phpunit -c <repo>/tests/Shells/Moodle/phpunit.xml
+
+    Never part of the root suite: phpunit.xml of the repository excludes this
+    folder. The CI job "Moodle PHPUnit" runs it on Moodle 4.5 and 5.3.
+-->
+<phpunit bootstrap="bootstrap.php"
+         colors="true"
+         cacheResult="false"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="local_middaghelpdesk">
+            <!-- The tests that extend Moodle's advanced_testcase; the other files of
+                 this folder belong to the root suite. -->
+            <file>AccessDeclarationsTest.php</file>
+            <file>MoodleLoginStateTest.php</file>
+            <file>SecurityBindingsTest.php</file>
+            <file>PrivacyProviderTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

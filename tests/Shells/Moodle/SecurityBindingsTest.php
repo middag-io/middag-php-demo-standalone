@@ -84,7 +84,9 @@ final class SecurityBindingsTest extends advanced_testcase
     {
         $container = HelpdeskTestContainer::compile();
 
-        self::assertSame(AccessDefault::RequireLogin->name, $container->getParameter(AccessConfigurationPass::DEFAULT_PARAMETER));
+        // The Moodle composition sets no middag.access_default parameter: the
+        // default is the one the gate is registered with.
+        self::assertFalse($container->hasParameter(AccessConfigurationPass::DEFAULT_PARAMETER));
         self::assertSame(AccessDefault::RequireLogin, (new ReflectionProperty(AccessGate::class, 'default'))->getValue($container->get(HttpKernelFactory::ACCESS_GATE_ID)));
     }
 }
