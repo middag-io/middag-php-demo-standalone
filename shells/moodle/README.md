@@ -37,9 +37,6 @@ both are written into the zip by `bin/build-target moodle`.
 
 ## Install the zip
 
-> `bin/build-target moodle` and the zip come with the next change of this
-> shell. Until then this folder is not installable on its own.
-
 1. Build the zip from the repository root: `bin/build-target moodle`. It holds
    this folder, `domain/` without the seeders, the ui build, the language files
    and a `vendor/` installed without development packages from
