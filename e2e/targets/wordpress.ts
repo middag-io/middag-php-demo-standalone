@@ -51,7 +51,7 @@ function url(path: string): string {
     return `${FRONT[pathname]}${query ? `?${query}` : ''}`;
   }
 
-  return `/wp-admin/admin.php?page=${COMPONENT}&route=${encodeURIComponent(pathname)}${query ? `&${query}` : ''}`;
+  return `/wp-admin/admin.php?page=${COMPONENT}&route=${encodeURIComponent(pathname).replace(/%2F/g, '/')}${query ? `&${query}` : ''}`;
 }
 
 export const wordpress: E2ETarget = {

@@ -49,7 +49,9 @@ final readonly class AdminUrlGenerator implements UrlGeneratorInterface
 
         [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
 
-        return admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=' . rawurlencode($route) . ($query === '' ? '' : '&' . $query));
+        // The path stays readable in the route argument: `/` needs no escape
+        // in a query, and every other reserved character is escaped.
+        return admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=' . str_replace('%2F', '/', rawurlencode($route)) . ($query === '' ? '' : '&' . $query));
     }
 
     public function setContext(RequestContext $context): void
