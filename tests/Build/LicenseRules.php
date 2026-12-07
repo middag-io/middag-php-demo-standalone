@@ -38,10 +38,32 @@ final class LicenseRules
 
     public const string COPYRIGHT_TAG = 'SPDX-FileCopyrightText:';
 
+    /**
+     * The licenses a vendored package may declare, per target (DEMO-003,
+     * "Vendored packages"): the host zips also take the GPL "or later" ids.
+     * A change of a list is a change of the record.
+     */
+    public const array VENDOR_LICENSES = [
+        'standalone' => self::PERMISSIVE_LICENSES,
+        'moodle' => [...self::PERMISSIVE_LICENSES, 'GPL-3.0-or-later', 'GPL-2.0-or-later'],
+        'wordpress' => [...self::PERMISSIVE_LICENSES, 'GPL-3.0-or-later', 'GPL-2.0-or-later'],
+    ];
+
     private const string BOM = "\xEF\xBB\xBF";
 
     /** Covered extensions; a file with no extension is covered when it starts with `#!`. */
     private const array EXTENSIONS = ['php', 'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'sh'];
+
+    private const array PERMISSIVE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Apache-2.0', 'MPL-2.0', 'LGPL-2.1-or-later', 'LGPL-3.0-or-later'];
+
+    /** Deprecated SPDX ids and the id each one stands for. */
+    private const array DEPRECATED_IDS = [
+        'GPL-2.0' => 'GPL-2.0-only',
+        'GPL-3.0' => 'GPL-3.0-only',
+        'LGPL-2.1' => 'LGPL-2.1-only',
+        'LGPL-3.0' => 'LGPL-3.0-only',
+        'AGPL-3.0' => 'AGPL-3.0-only',
+    ];
 
     /** Identifiers refused anywhere in the tree. */
     private const string REFUSED = '/^(GPL-2\.0-only|GPL-3\.0-only|GPL-2\.0|GPL-3\.0|AGPL-.*)$|\s(OR|AND|WITH)\s/';
@@ -173,6 +195,71 @@ final class LicenseRules
                 $problems[] = 'an SPDX license identifier line names no identifier';
             } elseif (preg_match('/^[A-Za-z0-9.+-]+$/', $id) !== 1 || !is_file($root . '/LICENSES/' . $id . '.txt')) {
                 $problems[] = 'no text in LICENSES/ for the identifier ' . $id;
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * One declared SPDX id in its current form: a deprecated id becomes the
+     * id it stands for (`GPL-2.0` is `GPL-2.0-only`) and `X+` becomes
+     * `X-or-later`.
+     */
+    public static function normaliseLicense(string $id): string
+    {
+        $id = trim($id, " \t()");
+
+        if (str_ends_with($id, '+')) {
+            return preg_replace('/-(only|or-later)$/', '', substr($id, 0, -1)) . '-or-later';
+        }
+
+        return self::DEPRECATED_IDS[$id] ?? $id;
+    }
+
+    /**
+     * Whether a package's license declaration is in the list: a Composer
+     * array means "or", so one element in the list is enough; an `OR`
+     * expression passes on the same rule, an `AND` expression only when every
+     * operand is in the list, and a `WITH` expression or a non-SPDX name never.
+     *
+     * @param list<string> $declared the license field, as an array
+     * @param list<string> $accepted
+     */
+    public static function licenseAccepted(array $declared, array $accepted): bool
+    {
+        foreach ($declared as $declaration) {
+            foreach (preg_split('/\s+OR\s+/', trim($declaration, " \t()")) ?: [] as $alternative) {
+                $operands = array_map(self::normaliseLicense(...), preg_split('/\s+AND\s+/', trim($alternative, " \t()")) ?: []);
+
+                if ($operands !== [] && array_diff($operands, $accepted) === []) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What keeps a target from shipping its vendored packages: a package with
+     * no declared license, or one outside the list of the target.
+     *
+     * @param array<string, mixed> $packages name => entry of `composer licenses --format=json` (`license` is a list)
+     *
+     * @return list<string>
+     */
+    public static function vendorLicenseProblems(array $packages, string $target): array
+    {
+        $problems = [];
+
+        foreach ($packages as $name => $package) {
+            $declared = \is_array($package) && \is_array($package['license'] ?? null) ? array_values(array_filter($package['license'], \is_string(...))) : [];
+
+            if ($declared === []) {
+                $problems[] = $name . ' declares no license';
+            } elseif (!self::licenseAccepted($declared, self::VENDOR_LICENSES[$target])) {
+                $problems[] = $name . ' is under ' . implode(' or ', $declared) . ', outside the list of the ' . $target . ' target';
             }
         }
 
