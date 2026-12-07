@@ -287,7 +287,7 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     }
 
     /**
-     * The failed messages that ran as the user. A failed row keeps the
+     * The failed messages in which the user appears. A failed row keeps the
      * envelope the framework's CommandSerializer wrote: the body is the
      * command's payload (the escalation's ticket id, priority and reason, no
      * personal data), and the headers carry the `user-context` stamps when

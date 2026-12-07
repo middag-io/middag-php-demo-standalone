@@ -22,6 +22,7 @@ use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Framework\Http\Security\CsrfTokenVerifierInterface;
 use Middag\Moodle\Http\Contract\RouterInterface;
+use Middag\Moodle\Http\Inertia\InertiaSharedProps;
 use Middag\Moodle\Http\Routing\MoodleRouter;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -35,7 +36,7 @@ use Symfony\Component\Routing\RouteCollection;
  */
 final class HelpdeskTestContainer implements CompilerPassInterface
 {
-    /** The ids a test reads: the three ports, the gate, the listener, the dispatcher, the request stack. */
+    /** The ids a test reads: the three ports, the gate, the listener, the dispatcher, the request stack, the adapter's shared props. */
     public const array PUBLISHED = [
         AuthenticatorInterface::class,
         CapabilityCheckerInterface::class,
@@ -44,6 +45,7 @@ final class HelpdeskTestContainer implements CompilerPassInterface
         'middag.listener.route_access',
         'event_dispatcher',
         HttpKernelFactory::REQUEST_STACK_ID,
+        InertiaSharedProps::class,
     ];
 
     public static function compile(): ContainerBuilder
