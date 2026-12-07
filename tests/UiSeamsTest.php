@@ -299,7 +299,7 @@ final class UiSeamsTest extends DemoTestCase
     #[Test]
     public function helpIsAPageClass(): void
     {
-        $page = new HelpPage();
+        $page = $this->service(HelpPage::class);
 
         self::assertSame('help', $page->slug());
         self::assertInstanceOf(PageContract::class, $page->build());

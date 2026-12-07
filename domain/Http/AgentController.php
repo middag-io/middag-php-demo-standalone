@@ -18,6 +18,7 @@ namespace Middag\Demo\Helpdesk\Http;
 use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Form\AgentPanelForm;
+use Middag\Demo\Helpdesk\Http\Concerns\GeneratesRouteTemplates;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
@@ -71,6 +72,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Auth(capabilities: [AccessCapability::KEY])]
 final class AgentController extends AbstractController
 {
+    use GeneratesRouteTemplates;
+
     use RendersPages;
 
     /** Panel width that still fits a phone viewport. */
@@ -161,7 +164,7 @@ final class AgentController extends AbstractController
             ->rowActions($canSupervise
                 ? [new Action(id: 'edit', label: 'Edit', target: ActionTarget::panel(), icon: 'pencil')]
                 : [])
-            ->rowHref('/agents/{id}')
+            ->rowHref($this->routeTemplate('agents.show'))
             ->page(function (PageBuilder $page, string $action) use ($agents, $supervisors, $canSupervise): void {
                 if ($action !== 'index') {
                     return;
@@ -178,7 +181,7 @@ final class AgentController extends AbstractController
                         $region->metricCard('supervisors', $supervisors, 'Supervisors', icon: 'shield');
                     });
                 if ($canSupervise) {
-                    $page->editablePanel('/agents/{id}/panel', null, HttpMethod::Post, self::PANEL_WIDTH);
+                    $page->editablePanel($this->routeTemplate('agents.panel'), null, HttpMethod::Post, self::PANEL_WIDTH);
                 }
             })
             // toProps() carries the editablePanel config next to the contract.
@@ -282,9 +285,9 @@ final class AgentController extends AbstractController
         ];
 
         $links = array_map(
-            static fn (Ticket $t): array => [
+            fn (Ticket $t): array => [
                 'label' => '#' . (int) $t->getId() . ' ' . $t->subject,
-                'href' => '/tickets/' . (int) $t->getId(),
+                'href' => $this->generateUrl('tickets.show', ['id' => (int) $t->getId()]),
                 'description' => ucfirst((string) $t->status) . ' · ' . ucfirst((string) $t->priority),
             ],
             $open,

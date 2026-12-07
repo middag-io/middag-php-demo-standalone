@@ -26,6 +26,7 @@ use Middag\Ui\Block\Section;
 use Middag\Ui\Form\Contract\FieldInterface;
 use Middag\Ui\Form\Group;
 use Middag\Ui\Shared\Enum\ConditionOperator;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -57,6 +58,7 @@ final class TicketForm extends AbstractForm
         FormValidatorInterface $validator,
         private readonly SlaPolicyRepository $sla,
         private readonly CacheInterface $cache,
+        private readonly UrlGeneratorInterface $urls,
     ) {
         parent::__construct($validator);
     }
@@ -85,10 +87,10 @@ final class TicketForm extends AbstractForm
                 Group::of('people')->fields(
                     FieldFactory::entityPicker('customer_id')->label('Customer')->required()
                         ->source('helpdesk_customers')->displayField('label')->valueField('value')
-                        ->autocompleteHref('/api/entities/customers'),
+                        ->autocompleteHref($this->urls->generate('api.entities.customers')),
                     FieldFactory::entityPicker('agent_id')->label('Assignee')
                         ->source('helpdesk_agents')->displayField('label')->valueField('value')
-                        ->autocompleteHref('/api/entities/agents')
+                        ->autocompleteHref($this->urls->generate('api.entities.agents'))
                         // High/urgent tickets must be assigned (IN operator condition).
                         ->requiredWhen('priority', ConditionOperator::In, ['high', 'urgent']),
                 ),

@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http;
 
 use Middag\Demo\Helpdesk\Entity\Ticket;
+use Middag\Demo\Helpdesk\Http\Concerns\GeneratesRouteTemplates;
 use Middag\Demo\Helpdesk\Http\Concerns\MapsEntityLabels;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
@@ -45,6 +46,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Auth(capabilities: [AccessCapability::KEY])]
 final class DashboardController extends AbstractController
 {
+    use GeneratesRouteTemplates;
+
     use RendersPages;
 
     use MapsEntityLabels;
@@ -138,7 +141,7 @@ final class DashboardController extends AbstractController
                     ['key' => 'customer', 'label' => 'Customer'],
                     ['key' => 'agent', 'label' => 'Assignee'],
                     ['key' => 'created', 'label' => 'Created', 'variant' => 'timestamp'],
-                ], $rows, ['rowHref' => '/tickets/{id}'], ['clientSide' => true]);
+                ], $rows, ['rowHref' => $this->routeTemplate('tickets.show')], ['clientSide' => true]);
             });
 
         $contract = $page->build();

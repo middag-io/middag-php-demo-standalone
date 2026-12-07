@@ -36,9 +36,13 @@ final class HelpController extends AbstractController
 {
     use RendersPages;
 
+    public function __construct(
+        private readonly HelpPage $helpPage,
+    ) {}
+
     #[Route('/help', name: 'help.index', methods: ['GET'])]
     public function index(): InertiaResponse
     {
-        return $this->page((new HelpPage())->build());
+        return $this->page($this->helpPage->build());
     }
 }

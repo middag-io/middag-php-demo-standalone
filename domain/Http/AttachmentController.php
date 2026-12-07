@@ -78,11 +78,11 @@ final class AttachmentController extends AbstractController
 
         $schema = $this->renderers->get(RenderTarget::Props)->render($this->form)->props['schema'] ?? [];
         $values = $pending instanceof Attachment ? ['file' => $this->fileValue($pending)] : [];
-        $base = '/tickets/' . $id . '/attachments';
+        $action = $this->generateUrl($pending instanceof Attachment ? 'tickets.attachments.attach' : 'tickets.attachments.upload', ['id' => $id]);
         $links = array_map(
-            static fn (Attachment $a): array => [
+            fn (Attachment $a): array => [
                 'label' => $a->name,
-                'href' => $a->downloadUrl(),
+                'href' => $this->downloadUrl($a),
                 'description' => $a->type . ' · ' . $a->size . ' bytes',
                 // A plain anchor: Inertia would try to render the file as a page.
                 'external' => true,
@@ -96,12 +96,12 @@ final class AttachmentController extends AbstractController
             ->title('Attachments')
             ->subtitle('#' . $id . ' · ' . $ticket->subject)
             ->actions([
-                PageBuilder::action('back', 'Back to ticket', ActionTarget::link('/tickets/' . $id), ActionIntent::Secondary, 'arrow-left'),
+                PageBuilder::action('back', 'Back to ticket', ActionTarget::link($this->generateUrl('tickets.show', ['id' => $id])), ActionIntent::Secondary, 'arrow-left'),
             ])
-            ->region('content', function (RegionBuilder $region) use ($pending, $base, $schema, $values, $links): void {
+            ->region('content', function (RegionBuilder $region) use ($pending, $action, $schema, $values, $links): void {
                 $region->formPanel(
                     'attachment',
-                    $pending instanceof Attachment ? $base : $base . '/upload',
+                    $action,
                     'POST',
                     $schema,
                     $values,
@@ -133,14 +133,14 @@ final class AttachmentController extends AbstractController
         if ($error !== null || !$file instanceof UploadedFile) {
             $this->flash('error', $error ?? 'Choose a file to upload.');
 
-            return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.attachments', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
         $contents = file_get_contents($file->getPathname());
         if ($contents === false) {
             $this->flash('error', 'The upload could not be read.');
 
-            return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.attachments', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
         $attachment = new Attachment(
@@ -158,7 +158,7 @@ final class AttachmentController extends AbstractController
         $this->attachments->save($attachment);
         $this->flash('info', 'Uploaded. Attach the file to keep it on the ticket.');
 
-        return $this->redirect('/tickets/' . $id . '/attachments?token=' . $attachment->token, Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('tickets.attachments', ['id' => $id, 'token' => $attachment->token], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -176,21 +176,21 @@ final class AttachmentController extends AbstractController
         if (!$attachment instanceof Attachment) {
             $this->flash('error', 'Upload a file first.');
 
-            return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.attachments', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
         // Pending uploads made before the ticket filled up must not pass the cap.
         if ($this->attachments->attachedCount($id) >= Attachment::MAX_ATTACHED_PER_TICKET) {
             $this->flash('error', $this->ticketFullMessage());
 
-            return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.attachments', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
         $attachment->status = Attachment::ATTACHED;
         $this->attachments->save($attachment);
         $this->flash('success', 'File attached.');
 
-        return $this->redirect('/tickets/' . $id . '/attachments', Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('tickets.attachments', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -222,6 +222,12 @@ final class AttachmentController extends AbstractController
         return $response;
     }
 
+    /** The download route of an attachment. */
+    private function downloadUrl(Attachment $attachment): string
+    {
+        return $this->generateUrl('tickets.attachments.download', ['id' => $attachment->ticketId, 'attachment' => (int) $attachment->getId()]);
+    }
+
     /** The session user's id; the route is login-gated, so it is set. */
     private function userId(): int
     {
@@ -232,7 +238,7 @@ final class AttachmentController extends AbstractController
     private function fileValue(Attachment $attachment): FileValue
     {
         return new FileValue(
-            url: $attachment->downloadUrl(),
+            url: $this->downloadUrl($attachment),
             name: $attachment->name,
             size: $attachment->size,
             type: $attachment->type,

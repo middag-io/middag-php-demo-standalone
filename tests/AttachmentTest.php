@@ -79,7 +79,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame('/tickets/' . $this->ticketId . '/attachments', $form['action']);
         self::assertSame('file', $form['schema'][0]['component'] ?? null);
         self::assertSame([
-            'url' => $pending->downloadUrl(),
+            'url' => $this->downloadUrl($pending),
             'name' => 'notes.txt',
             'size' => strlen(self::CONTENTS),
             'type' => 'text/plain',
@@ -101,7 +101,7 @@ final class AttachmentTest extends DemoTestCase
         self::assertCount(1, $attached);
         self::assertSame($pending->token, $attached[0]->token);
 
-        $download = $this->handle('GET', $attached[0]->downloadUrl());
+        $download = $this->handle('GET', $this->downloadUrl($attached[0]));
         self::assertSame(200, $download->getStatusCode());
         self::assertSame(self::CONTENTS, $download->getContent());
         self::assertStringStartsWith('text/plain', (string) $download->headers->get('Content-Type'));
@@ -147,12 +147,12 @@ final class AttachmentTest extends DemoTestCase
     {
         $pending = $this->upload('notes.txt', self::CONTENTS);
 
-        $own = $this->handle('GET', $pending->downloadUrl(), [], ['HTTP_ACCEPT' => 'application/json']);
+        $own = $this->handle('GET', $this->downloadUrl($pending), [], ['HTTP_ACCEPT' => 'application/json']);
         self::assertSame(200, $own->getStatusCode());
         self::assertSame(self::CONTENTS, $own->getContent());
 
         $this->service(AuthenticatorInterface::class)->login(self::OTHER_USER, ['name' => 'Other', 'capabilities' => ['helpdesk:access']]);
-        $foreign = $this->handle('GET', $pending->downloadUrl(), [], ['HTTP_ACCEPT' => 'application/json']);
+        $foreign = $this->handle('GET', $this->downloadUrl($pending), [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertSame(404, $foreign->getStatusCode());
         self::assertStringNotContainsString(self::CONTENTS, (string) $foreign->getContent());
@@ -244,6 +244,12 @@ final class AttachmentTest extends DemoTestCase
         $this->post('large.txt', str_repeat('a', 1024 * 1024 + 1));
 
         self::assertSame(0, $this->attachments()->countAll());
+    }
+
+    /** The download URL of an attachment at the root of the app. */
+    private function downloadUrl(Attachment $attachment): string
+    {
+        return '/tickets/' . $attachment->ticketId . '/attachments/' . $attachment->getId();
     }
 
     private function attachments(): AttachmentRepository

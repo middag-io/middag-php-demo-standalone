@@ -62,7 +62,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
                 return new SharedAuth(
                     identity: new Identity(id: (string) ($record['id'] ?? ''), name: (string) ($attributes['name'] ?? ''), email: $email !== '' ? $email : null),
                     capabilities: $this->capabilities(),
-                    logoutUrl: '/logout',
+                    logoutUrl: $this->urls->generate('logout'),
                 );
             },
             // The app navigation, only for a signed-in user (the login page uses
