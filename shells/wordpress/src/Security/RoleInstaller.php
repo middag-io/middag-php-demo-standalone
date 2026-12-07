@@ -40,7 +40,8 @@ final class RoleInstaller
 
     /**
      * Activation: the agent role (with the core `read` capability, so its
-     * users reach wp-admin), then the grants.
+     * users reach wp-admin), then the grants. Running it again changes
+     * nothing: add_role() keeps an existing role and add_cap() an existing grant.
      */
     public static function install(): void
     {
