@@ -7,7 +7,8 @@ import { standalone } from './standalone';
 import { wordpress } from './wordpress';
 
 export type { E2ETarget, Credentials, RecurringCommandName } from './contract';
-export { route } from './contract';
+export { pathOf, route } from './contract';
+export { differs } from './differences';
 
 /** The filled-in targets, by E2E_TARGET value. */
 const TARGETS: Readonly<Record<string, E2ETarget>> = { standalone, moodle, wordpress };
