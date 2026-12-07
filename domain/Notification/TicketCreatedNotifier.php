@@ -37,6 +37,9 @@ readonly class TicketCreatedNotifier
 {
     public const string HELPDESK = 'helpdesk@middag.io';
 
+    /** The summary of a ticket in the filesystem; it quotes the subject, so a privacy delete removes it. */
+    public const string SUMMARY_PATH = 'tickets/%d/summary.txt';
+
     public function __construct(
         private MailerInterface $mailer,
         private FilesystemInterface $files,
@@ -50,7 +53,7 @@ readonly class TicketCreatedNotifier
             return;
         }
 
-        $path = sprintf('tickets/%d/summary.txt', $ticketId);
+        $path = sprintf(self::SUMMARY_PATH, $ticketId);
         $this->files->write($path, sprintf("#%d %s\nPriority: %s\nChannel: %s\n", $ticketId, $ticket->subject, $ticket->priority, $ticket->channel));
 
         $this->mailer->send((new Email())

@@ -47,13 +47,13 @@ final class TicketSavingGuardTest extends DemoTestCase
         $this->service(EventDispatcherInterface::class)->addListener(TicketCreated::class, static function () use (&$events): void {
             ++$events;
         });
-        $tickets = $this->rows('helpdesk_tickets');
-        $tags = $this->rows('helpdesk_tags');
+        $tickets = $this->rows('tickets');
+        $tags = $this->rows('tags');
 
         $this->assertRefused(fn (): Envelope => $this->bus()->dispatch(new CreateTicketCommand(subject: 'Bad priority', priority: 'critical', customerId: 1, tags: 'orphan-tag')));
 
-        self::assertSame($tickets, $this->rows('helpdesk_tickets'), 'no row');
-        self::assertSame($tags, $this->rows('helpdesk_tags'), 'no tag');
+        self::assertSame($tickets, $this->rows('tickets'), 'no row');
+        self::assertSame($tags, $this->rows('tags'), 'no tag');
         self::assertSame(0, $this->hooks()->didAction('demo.ticket.created'), 'no hook');
         self::assertSame(0, $events, 'no event');
         self::assertSame(0, $this->queued(), 'no escalation queued');
@@ -63,15 +63,15 @@ final class TicketSavingGuardTest extends DemoTestCase
     public function aRefusedUpdateOrTransitionHasNoSideEffect(): void
     {
         $id = (int) $this->bus()->dispatch(new CreateTicketCommand(subject: 'Fine', priority: 'normal', customerId: 1))->last(HandledStamp::class)?->getResult();
-        $tags = $this->rows('helpdesk_tags');
+        $tags = $this->rows('tags');
 
         $this->assertRefused(fn (): Envelope => $this->bus()->dispatch(new UpdateTicketCommand(id: $id, subject: 'Fine', priority: 'critical', tags: 'orphan-tag')));
         $this->assertRefused(fn (): Envelope => $this->bus()->dispatch(new TransitionTicketCommand(id: $id, toStatus: 'archived')));
 
-        self::assertSame($tags, $this->rows('helpdesk_tags'), 'no tag');
+        self::assertSame($tags, $this->rows('tags'), 'no tag');
         self::assertSame(0, $this->hooks()->didAction('demo.ticket.updated'));
         self::assertSame(0, $this->hooks()->didAction('demo.ticket.transitioned'));
-        $row = $this->service(ConnectionAdapterInterface::class)->fetch('SELECT priority, status FROM helpdesk_tickets WHERE id = ?', [$id]);
+        $row = $this->service(ConnectionAdapterInterface::class)->fetch('SELECT priority, status FROM tickets WHERE id = ?', [$id]);
         self::assertSame(['priority' => 'normal', 'status' => 'new'], $row);
     }
 

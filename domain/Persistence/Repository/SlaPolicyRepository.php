@@ -22,7 +22,7 @@ use Middag\Framework\Persistence\Repository\AbstractRepository;
 use Middag\Framework\Shared\Enum\Operator;
 
 /**
- * Data-Mapper repository over `helpdesk_sla_policies`.
+ * Data-Mapper repository over `sla_policies`.
  *
  * @extends AbstractRepository<SlaPolicy>
  */
@@ -45,7 +45,7 @@ final class SlaPolicyRepository extends AbstractRepository
 
     protected function table(): string
     {
-        return 'helpdesk_sla_policies';
+        return 'sla_policies';
     }
 
     /** @return MapperInterface<SlaPolicy> */

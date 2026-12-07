@@ -24,7 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * never by the client file name.
  *
  * @property null|int $id
- * @property int      $ticket_id  helpdesk_tickets.id
+ * @property int      $ticket_id  tickets.id
  * @property int      $user_id    standalone_users.id of the uploader
  * @property string   $token      upload token (32 hex characters)
  * @property string   $name       client file name, for display and download only
@@ -37,7 +37,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[ScopedBy(UnexpiredUploadScope::class)]
 final class Attachment extends HelpdeskModel
 {
-    protected string $table = 'helpdesk_attachments';
+    protected string $table = 'attachments';
 
     /** @var list<string> */
     protected array $fillable = ['ticket_id', 'user_id', 'token', 'name', 'type', 'size', 'status', 'created_at'];

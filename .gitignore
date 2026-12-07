@@ -251,3 +251,6 @@ skills-lock.json
 *.temp
 *.bak
 *.orig
+
+# Composer vendor directories of the shells (the artifact installs its own).
+/shells/*/vendor/

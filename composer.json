@@ -14,7 +14,7 @@
     "ext-pdo_sqlite": "*",
     "php": "^8.3",
     "doctrine/dbal": "^4.4.5",
-    "middag-io/framework": "^2.0.0-rc.13",
+    "middag-io/framework": "^2.0.0-rc.15",
     "middag-io/ui": "^2.0.0-rc.8",
     "symfony/console": "^7.4 || ^8.1",
     "symfony/doctrine-messenger": "^7.4 || ^8.1",
@@ -31,6 +31,7 @@
   "require-dev": {
     "filp/whoops": "^2.18",
     "friendsofphp/php-cs-fixer": "^3.0",
+    "middag-io/moodle": "^2.0.0-rc.17",
     "opis/json-schema": "^2.4",
     "phpstan/phpstan": "^2.0",
     "phpstan/phpstan-deprecation-rules": "^2.0",
@@ -43,7 +44,8 @@
   "autoload": {
     "psr-4": {
       "Middag\\Demo\\Helpdesk\\": "domain/",
-      "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "shells/standalone/src/"
+      "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "shells/standalone/src/",
+      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "shells/moodle/src/"
     }
   },
   "autoload-dev": {

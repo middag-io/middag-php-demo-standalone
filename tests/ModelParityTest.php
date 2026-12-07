@@ -103,7 +103,11 @@ final class ModelParityTest extends DemoTestCase
         self::assertArrayNotHasKey('token', $attachment->toArray());
         self::assertArrayNotHasKey('user_id', (array) $attachment->jsonSerialize());
 
-        foreach ([new Comment(), new Tag(), new TicketTag()] as $model) {
+        self::assertSame(['user_id'], (new Comment())->getHidden());
+        self::assertArrayNotHasKey('user_id', $ticket->toArray());
+        self::assertArrayNotHasKey('assignee_user_id', $ticket->toArray());
+
+        foreach ([new Tag(), new TicketTag()] as $model) {
             self::assertSame([], $model->getHidden(), $model::class . ' declares $hidden');
         }
     }

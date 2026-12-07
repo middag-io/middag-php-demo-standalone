@@ -40,6 +40,7 @@ final class LicensePerFolderTest extends TestCase
     /** SHA-256 of each text in LICENSES/. */
     private const array TEXTS = [
         'Apache-2.0' => 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30',
+        'GPL-3.0-or-later' => '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986',
     ];
 
     private const string FIXTURES = __DIR__ . '/Fixtures/License/';
@@ -76,6 +77,30 @@ final class LicensePerFolderTest extends TestCase
     public function moodleShellFilesAreGpl3OrLater(): void
     {
         self::assertSame([], $this->violations('/^shells\/moodle\//'));
+    }
+
+    #[Test]
+    public function moodleBoilerplateAgreesWithSpdx(): void
+    {
+        $checked = 0;
+        $problems = [];
+
+        foreach ($this->covered() as $path => $contents) {
+            if (!str_starts_with($path, 'shells/moodle/')) {
+                continue;
+            }
+
+            ++$checked;
+            $boilerplate = str_contains($contents, '// This file is part of Moodle - https://moodle.org/')
+                && str_contains($contents, '// the Free Software Foundation, either version 3 of the License, or');
+
+            if (!$boilerplate || LicenseRules::identifiers($contents) !== ['GPL-3.0-or-later']) {
+                $problems[] = $path;
+            }
+        }
+
+        self::assertGreaterThan(0, $checked, 'the Moodle shell has source files');
+        self::assertSame([], $problems, 'each Moodle file carries the GPL v3 or later boilerplate and the same SPDX id');
     }
 
     #[Test]
@@ -132,6 +157,7 @@ final class LicensePerFolderTest extends TestCase
     public function licenseFilesAreByteIdenticalToTheirTexts(): void
     {
         self::assertSame($this->read('LICENSES/Apache-2.0.txt'), $this->read('LICENSE'));
+        self::assertSame($this->read('LICENSES/GPL-3.0-or-later.txt'), $this->read('shells/moodle/LICENSE'));
 
         foreach (self::TEXTS as $id => $sha) {
             self::assertSame($sha, hash('sha256', $this->read('LICENSES/' . $id . '.txt')), 'LICENSES/' . $id . '.txt is not the published text');

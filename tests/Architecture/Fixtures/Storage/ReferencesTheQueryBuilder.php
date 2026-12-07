@@ -21,6 +21,6 @@ final class ReferencesTheQueryBuilder
 {
     public function rows(): array
     {
-        return QueryBuilder::for('helpdesk_tickets')->toSql() === '' ? [] : ['x'];
+        return QueryBuilder::for('tickets')->toSql() === '' ? [] : ['x'];
     }
 }

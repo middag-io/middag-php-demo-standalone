@@ -11,6 +11,13 @@
     <testsuites>
         <testsuite name="Demo">
             <directory>tests</directory>
+            <!-- Moodle PHPUnit tests: they run inside a Moodle site against the installed plugin. -->
+            <exclude>tests/Shells/Moodle/SecurityBindingsTest.php</exclude>
+            <exclude>tests/Shells/Moodle/MoodleLoginStateTest.php</exclude>
+            <exclude>tests/Shells/Moodle/AccessDeclarationsTest.php</exclude>
+            <exclude>tests/Shells/Moodle/PrivacyProviderTest.php</exclude>
+            <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
+            <exclude>tests/Shells/Moodle/Support</exclude>
         </testsuite>
     </testsuites>
     <source ignoreSuppressionOfDeprecations="true">

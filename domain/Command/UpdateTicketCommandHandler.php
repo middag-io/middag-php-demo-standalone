@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Command;
 
+use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
@@ -34,6 +35,7 @@ final readonly class UpdateTicketCommandHandler
         private HookManagerInterface $hooks,
         private TicketRepository $tickets,
         private TagRepository $tags,
+        private AgentRepository $agents,
     ) {}
 
     public function __invoke(UpdateTicketCommand $command): int
@@ -43,6 +45,11 @@ final readonly class UpdateTicketCommandHandler
         $ticket->body = $command->body;
         $ticket->priority = $command->priority;
         $ticket->channel = $command->channel;
+        if ($ticket->agentId !== $command->agentId) {
+            // The responsible user is the one of the agent at assignment time;
+            // a later change of the agent's user leaves the ticket as it was.
+            $ticket->assigneeUserId = $this->agents->userIdOf($command->agentId);
+        }
         $ticket->agentId = $command->agentId;
         $ticket->slaPolicyId = $command->slaPolicyId;
         $ticket->tags = $command->tags;

@@ -18,7 +18,7 @@ namespace Middag\Demo\Helpdesk\Persistence\Model;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * A row of the helpdesk_ticket_tags pivot (Ticket <-> Tag).
+ * A row of the ticket_tags pivot (Ticket <-> Tag).
  *
  * @property null|int $id
  * @property int      $ticket_id
@@ -27,7 +27,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[Exclude]
 final class TicketTag extends HelpdeskModel
 {
-    protected string $table = 'helpdesk_ticket_tags';
+    protected string $table = 'ticket_tags';
 
     protected array $fillable = ['ticket_id', 'tag_id'];
 

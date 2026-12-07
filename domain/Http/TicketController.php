@@ -268,7 +268,7 @@ final class TicketController extends AbstractController
                 ['key' => 'customer', 'label' => 'Reporter', 'value' => $customer],
                 ['key' => 'agent', 'label' => 'Assignee', 'value' => $assignee],
                 ['key' => 'tags', 'label' => 'Tags', 'value' => $tags !== [] ? implode(', ', array_map(static fn (Tag $tag): string => $tag->name, $tags)) : null],
-                ['key' => 'opened_by', 'label' => 'Opened by', 'value' => $opening instanceof Comment ? $opening->author : null],
+                ['key' => 'opened_by', 'label' => 'Opened by', 'value' => $opening instanceof Comment && !$opening->isDeleted() ? $opening->author : null],
                 ['key' => 'created', 'label' => 'Created', 'value' => $ticket->createdAt ? date('Y-m-d H:i', (int) $ticket->createdAt) : null],
                 ['key' => 'resolved', 'label' => 'Resolved', 'value' => $ticket->resolvedAt ? date('Y-m-d H:i', (int) $ticket->resolvedAt) : null],
                 ['key' => 'satisfaction', 'label' => 'CSAT', 'value' => $ticket->satisfaction !== null ? (int) $ticket->satisfaction : null],
@@ -278,10 +278,10 @@ final class TicketController extends AbstractController
         // activity_timeline: the comment body rides in `action` (the React block
         // renders actor + action + timestamp, not `detail`). timestamp = unix seconds.
         $entries = array_map(
-            static fn (Comment $c): array => [
+            fn (Comment $c): array => [
                 'id' => (string) $c->getId(),
-                'actor' => (string) $c->author,
-                'action' => ($c->isInternal ? '🔒 ' : '') . $c->body,
+                'actor' => $c->isDeleted() ? $this->messages->text('comment_deleted_actor', 'Deleted user') : $c->author,
+                'action' => $c->isDeleted() ? $this->messages->text('comment_deleted', 'This comment was deleted.') : ($c->isInternal ? '🔒 ' : '') . $c->body,
                 'icon' => $c->isInternal ? 'lock' : 'message-circle',
                 'tone' => $c->isInternal ? 'warning' : 'info',
                 'timestamp' => (int) $c->createdAt,
@@ -579,7 +579,7 @@ final class TicketController extends AbstractController
         $attributes = \is_array($record) && \is_array($record['attributes'] ?? null) ? $record['attributes'] : [];
         $author = (string) ($attributes['name'] ?? '');
 
-        $this->bus->dispatch(new AddCommentCommand($id, $author !== '' ? $author : 'Agent', (string) $request->validated()['body']));
+        $this->bus->dispatch(new AddCommentCommand($id, $author !== '' ? $author : 'Agent', (string) $request->validated()['body'], userId: (int) $this->auth->id()));
         $this->flash('success', $this->messages->text('comment_added', 'Comment added.'));
 
         return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
@@ -683,6 +683,7 @@ final class TicketController extends AbstractController
             slaPolicyId: isset($data['sla_policy_id']) && $data['sla_policy_id'] !== '' ? (int) $data['sla_policy_id'] : null,
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
             dueAt: isset($data['due_at']) && $data['due_at'] !== '' ? (strtotime((string) $data['due_at']) ?: null) : null,
+            userId: (int) $this->auth->id(),
         ));
     }
 

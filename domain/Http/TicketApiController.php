@@ -26,6 +26,7 @@ use Middag\Demo\Helpdesk\Security\AccessCapability;
 use Middag\Framework\Form\EntitySourceRegistry;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Attribute\Middleware;
+use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Controller\AbstractApiController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -52,6 +53,7 @@ final class TicketApiController extends AbstractApiController
         private readonly MessageBusInterface $bus,
         private readonly EntitySourceRegistry $sources,
         private readonly TicketRepository $tickets,
+        private readonly AuthenticatorInterface $auth,
     ) {}
 
     #[Route('/api/entities/customers', name: 'api.entities.customers', methods: ['GET'])]
@@ -106,6 +108,7 @@ final class TicketApiController extends AbstractApiController
             slaPolicyId: isset($data['sla_policy_id']) && $data['sla_policy_id'] !== '' ? (int) $data['sla_policy_id'] : null,
             tags: isset($data['tags']) && $data['tags'] !== '' ? (string) $data['tags'] : null,
             dueAt: isset($data['due_at']) && $data['due_at'] !== '' ? (strtotime((string) $data['due_at']) ?: null) : null,
+            userId: (int) $this->auth->id(),
         );
     }
 
@@ -121,6 +124,7 @@ final class TicketApiController extends AbstractApiController
             slaPolicyId: $dto->slaPolicyId,
             tags: $dto->tags !== null && $dto->tags !== '' ? $dto->tags : null,
             dueAt: $dto->dueAt !== null && $dto->dueAt !== '' ? (strtotime($dto->dueAt) ?: null) : null,
+            userId: (int) $this->auth->id(),
         );
     }
 

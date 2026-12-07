@@ -27,6 +27,7 @@ final readonly class AddCommentCommand implements CommandInterface
         public string $author,
         public string $body,
         public bool $isInternal = false,
+        public int $userId = 0,
     ) {}
 
     /** @return array<string, mixed> */
@@ -37,6 +38,7 @@ final readonly class AddCommentCommand implements CommandInterface
             'author' => $this->author,
             'body' => $this->body,
             'is_internal' => $this->isInternal,
+            'user_id' => $this->userId,
         ];
     }
 
@@ -48,6 +50,7 @@ final readonly class AddCommentCommand implements CommandInterface
             author: (string) ($payload['author'] ?? ''),
             body: (string) ($payload['body'] ?? ''),
             isInternal: (bool) ($payload['is_internal'] ?? false),
+            userId: (int) ($payload['user_id'] ?? 0),
         );
     }
 }

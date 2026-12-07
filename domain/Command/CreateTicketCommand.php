@@ -34,6 +34,7 @@ final readonly class CreateTicketCommand implements CommandInterface
         public ?int $slaPolicyId = null,
         public ?string $tags = null,
         public ?int $dueAt = null,
+        public int $userId = 0,
     ) {}
 
     /** @return array<string, mixed> */
@@ -49,6 +50,7 @@ final readonly class CreateTicketCommand implements CommandInterface
             'sla_policy_id' => $this->slaPolicyId,
             'tags' => $this->tags,
             'due_at' => $this->dueAt,
+            'user_id' => $this->userId,
         ];
     }
 
@@ -65,6 +67,7 @@ final readonly class CreateTicketCommand implements CommandInterface
             slaPolicyId: isset($payload['sla_policy_id']) && $payload['sla_policy_id'] !== '' ? (int) $payload['sla_policy_id'] : null,
             tags: isset($payload['tags']) ? (string) $payload['tags'] : null,
             dueAt: isset($payload['due_at']) && $payload['due_at'] !== '' ? (int) $payload['due_at'] : null,
+            userId: (int) ($payload['user_id'] ?? 0),
         );
     }
 }

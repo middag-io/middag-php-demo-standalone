@@ -2,7 +2,7 @@
 title: 'Same app, three targets: one domain folder, three shells, one ui build, one E2E suite'
 status: accepted
 date: 2026-12-04
-last-updated: 2026-12-04
+last-updated: 2026-12-06
 lang: en
 domains: [demo, architecture, portability]
 deciders: [leadership]
@@ -108,13 +108,32 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 
 ### Table names
 
-- The logical name of a table is `helpdesk_<entity>` (`helpdesk_tickets`, `helpdesk_sla_policies`). It is the only table name `domain/` writes: in `#[Table]` and in the `table()` of a repository.
-- The physical name is the entity part of the logical name (`tickets`, `sla_policies`) with the target's product part in place of `helpdesk_`, applied by the adapter's dialect (FW-017). The shell configures the product part on the dialect and never writes a prefix in a query:
-  - standalone: the product part is `helpdesk_`, so the physical name equals the logical one (`helpdesk_tickets`);
-  - Moodle: the product part `local_middaghelpdesk_`, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
-  - WordPress: `$wpdb->prefix` followed by the product part `middag_helpdesk_`, so the table is `wp_middag_helpdesk_tickets` on a default site.
+- The logical name of a table is the entity in the plural, with no prefix (`tickets`, `sla_policies`): each host gives the table its namespace. It is the only table name `domain/` writes: in `#[Table]`, in a model's `$table` and in the `table()` of a repository.
+- The adapter's dialect turns the logical name into the physical one (FW-017); the shell never writes a prefix in a query:
+  - standalone: the physical name equals the logical one (`tickets`), in the shell's own SQLite file; the migration runner renames the `helpdesk_<entity>` tables of a file from demo 2.0.0-rc.3 or earlier before it installs (version 2026120700), and refuses a file that holds both names, whose rows it could not merge;
+  - Moodle: the dialect of `middag-io/moodle` 2.0.0-rc.17 or later puts the plugin's table prefix `local_middaghelpdesk_` before the logical name, inside Moodle's `{table}` form, so the table is `{local_middaghelpdesk_tickets}`, frankenstyle (`mdl_local_middaghelpdesk_tickets` on a default site);
+  - WordPress: `$wpdb->prefix` followed by the plugin's table prefix `middag_helpdesk_` and the logical name, so the table is `wp_middag_helpdesk_tickets` on a default site.
 - The Moodle shell supports Moodle 4.5 or later, where a table name may have 53 characters. The longest name is `local_middaghelpdesk_sla_policies` (33 characters), and no column name has more than 30 characters, a bound the demo sets for itself (Moodle 4.5 allows 63).
 - The queue table of the standalone Doctrine transport and the `standalone_users` table belong to the standalone shell, and the Messenger failure tables `local_middaghelpdesk_failed` and `middag_helpdesk_failed` to the host shells (DEMO-002).
+
+### Personal data
+
+- The domain keeps the id of the site user behind each row a person wrote or is answerable for, so a host's privacy request finds them (Moodle's privacy API, through the adapter's provider, MDL-009):
+  - `tickets.user_id`: who opened the ticket; the controllers pass `AuthenticatorInterface::id()` into `CreateTicketCommand`;
+  - `tickets.assignee_user_id`: the user of the assigned agent (`agents.user_id`), copied when `agent_id` changes. It records who was answerable at assignment time: a later change of `agents.user_id` does not rewrite older tickets;
+  - `comments.user_id`: who wrote the comment, from `AddCommentCommand`;
+  - `attachments.user_id`: who uploaded the file;
+  - `agents.user_id`: the site user who works as the agent, 0 for none.
+- 0 is no user. The user ids never reach JSON: each entity lists them in `HIDDEN`, each model in `$hidden`.
+- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads and their agent link are exported too.
+- Delete keeps each row in place, so the conversation of the other users keeps its order and context, as Moodle's forums do:
+  - a comment loses its user, author name and body and gets `deleted_at`;
+  - a ticket the user opened loses its opener, its description, and its subject, which becomes `[deleted]`;
+  - the responsible and the agent link go to 0, and the assigned agent stays;
+  - an upload goes, the row and its file, and so does the summary file of each ticket the user opened (`tickets/<id>/summary.txt`, which quotes the subject), after the other changes commit.
+- No row the domain writes on its own quotes personal text: the SLA monitor's comment names the ticket by its id, not by its subject.
+- The new-ticket mail goes to the help desk's own mailbox outside the site. The provider declares it as an external location.
+- `customers` and `agents` carry a name and an email but no site user id. The provider declares them in its metadata, and no request reaches them by user.
 
 ### Translations
 
@@ -246,7 +265,8 @@ Tests under `tests/Architecture/`, `tests/Domain/` and `tests/Build/` run on pla
 | `HelpdeskModule` is the only entry that registers the domain; discovery registers its controllers, handlers, listeners, recurring commands and hooks; the container of each composition compiles; no definition has a class in `domain/Persistence/Model/`, `domain/Entity/`, `domain/Schema/` or `domain/Seed/` | `tests/Domain/DomainDiscoveryTest` (`theDomainCompilesInEveryComposition`, `nonServicesAreExcluded`) | coded |
 | `RecurringCommandCatalog::all()` lists `SweepSlaCommand` and `RemindStaleTicketsCommand` in every composition, and no class under `domain/Command/` or `domain/Schedule/` carries `#[Exclude]` | `tests/Domain/DomainDiscoveryTest` (`bothSchedulesAreCatalogued`) | planned |
 | After boot, `HelpdeskModel` resolves the target's connection, cast resolver and dispatcher: through the one domain binder, which the standalone module's `boot()` calls, and through the host base kernel, which reads the Model base of the product `Kernel`; the demo writes nothing to the default `Model` slot: it holds what the kernel set and no connection of the demo | `tests/Domain/HelpdeskModelSlotTest`, run per target | planned |
-| The `#[Table]` classes give the same tables as the Moodle `install.xml` and the WordPress activation; Moodle names start with `local_middaghelpdesk_` and have at most 53 characters, columns at most 30; WordPress names carry `middag_helpdesk_` after the site prefix | `tests/Domain/SchemaParityTest` (`moodleNamesAreFrankenstyleAndFit`, `wordPressNamesCarryTheProductPrefix`) | planned |
+| The `#[Table]` classes give the same tables as the Moodle `install.xml` (columns in order with type, length, null, default and sequence, a primary key on the sequence column, the same indexes), which holds the failure table besides; Moodle names start with `local_middaghelpdesk_` and have at most 53 characters, columns at most 30 | `tests/Domain/SchemaParityTest` (`moodleInstallXmlHasEveryDescriptorAndTheFailureTable`, `moodleInstallXmlMatchesTheDescriptors`, `moodleNamesAreFrankenstyleAndFit`) | coded |
+| The `#[Table]` classes give the same tables as the WordPress activation; WordPress names carry `middag_helpdesk_` after the site prefix | `tests/Domain/SchemaParityTest` (`wordPressNamesCarryTheProductPrefix`) | planned |
 | Catalogue ids match `^[a-z][a-z0-9_]*$`; the built Moodle and WordPress artifacts hold every id | `tests/Domain/TranslationCatalogueTest` | planned |
 | Each domain recurring command has an expression or frequency that Moodle and Action Scheduler can both represent | `tests/Domain/RecurringCommandExpressionTest` | coded |
 | Every domain route that is not `help.index` (GET) names a domain capability by key; no domain route is CSRF-exempt or carries `#[Cors]` or a scope | `tests/Architecture/DomainAccessDeclarationsTest` (DEMO-002) | coded |

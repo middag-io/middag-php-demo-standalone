@@ -22,8 +22,8 @@ use Middag\Demo\Helpdesk\Persistence\Model\TicketTag;
 use Middag\Framework\Persistence\Contract\MapperInterface;
 
 /**
- * Repository of the tags, over the active-record models of `helpdesk_tags`
- * and of the `helpdesk_ticket_tags` pivot.
+ * Repository of the tags, over the active-record models of `tags`
+ * and of the `ticket_tags` pivot.
  *
  * @extends ModelRepository<Tag>
  */
@@ -56,7 +56,7 @@ final class TagRepository extends ModelRepository
 
     protected function table(): string
     {
-        return 'helpdesk_tags';
+        return 'tags';
     }
 
     /** @return MapperInterface<Tag> */

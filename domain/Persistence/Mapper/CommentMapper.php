@@ -39,6 +39,8 @@ final class CommentMapper extends AbstractMapper
             body: (string) ($record['body'] ?? ''),
             isInternal: (bool) ($record['is_internal'] ?? false),
             createdAt: (int) ($record['created_at'] ?? 0),
+            userId: (int) ($record['user_id'] ?? 0),
+            deletedAt: isset($record['deleted_at']) ? (int) $record['deleted_at'] : null,
         );
     }
 

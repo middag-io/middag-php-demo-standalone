@@ -23,6 +23,6 @@ final class MapperReferencesDoctrineDbal
 
     public function wipe(): void
     {
-        $this->connection->executeStatement('DELETE FROM helpdesk_tickets');
+        $this->connection->executeStatement('DELETE FROM tickets');
     }
 }

@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Domain;
 
+use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Attachment;
+use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\Ticket;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,11 +34,27 @@ use PHPUnit\Framework\TestCase;
 final class EntityJsonHidesPrivateFieldsTest extends TestCase
 {
     #[Test]
-    public function aTicketHidesItsSatisfactionAndEscalationMarks(): void
+    public function aTicketHidesItsSatisfactionEscalationMarksAndUsers(): void
     {
-        $ticket = new Ticket(id: 7, subject: 'Hidden', customerId: 1, satisfaction: 5, escalatedAt: 1_000, slaBreachedAt: 2_000, createdAt: 1);
+        $ticket = new Ticket(id: 7, subject: 'Hidden', customerId: 1, satisfaction: 5, escalatedAt: 1_000, slaBreachedAt: 2_000, createdAt: 1, userId: 42, assigneeUserId: 43);
 
-        $this->assertHidden(['satisfaction', 'escalated_at', 'sla_breached_at'], $ticket->toArray(), $this->json($ticket));
+        $this->assertHidden(['satisfaction', 'escalated_at', 'sla_breached_at', 'user_id', 'assignee_user_id'], $ticket->toArray(), $this->json($ticket));
+    }
+
+    #[Test]
+    public function aCommentHidesItsAuthorUser(): void
+    {
+        $comment = new Comment(id: 5, ticketId: 7, author: 'Ana', body: 'Hi', createdAt: 1, userId: 42);
+
+        $this->assertHidden(['user_id'], $comment->toArray(), $this->json($comment));
+    }
+
+    #[Test]
+    public function anAgentHidesItsSiteUser(): void
+    {
+        $agent = new Agent(id: 2, name: 'Bo', email: 'bo@example.test', userId: 42);
+
+        $this->assertHidden(['user_id'], $agent->toArray(), $this->json($agent));
     }
 
     #[Test]
@@ -65,7 +83,7 @@ final class EntityJsonHidesPrivateFieldsTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function json(Attachment|Ticket $entity): array
+    private function json(Agent|Attachment|Comment|Ticket $entity): array
     {
         $decoded = json_decode(json_encode($entity, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);

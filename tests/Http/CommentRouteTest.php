@@ -17,6 +17,7 @@ namespace Middag\Demo\Helpdesk\Tests\Http;
 
 use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
+use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -125,6 +126,8 @@ final class CommentRouteTest extends DemoTestCase
         self::assertSame($this->ticket, $stored[0]->ticket_id);
         self::assertSame('Agent User', $stored[0]->author);
         self::assertFalse($stored[0]->is_internal);
+        self::assertSame((int) $this->service(UserRepository::class)->findByEmail(UserSeeder::AGENT_EMAIL)?->getId(), $stored[0]->user_id, 'the author user is the signed-in one, kept for a privacy request');
+        self::assertGreaterThan(0, $stored[0]->user_id);
     }
 
     protected function seedsHelpdesk(): bool

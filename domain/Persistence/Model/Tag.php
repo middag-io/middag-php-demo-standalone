@@ -19,7 +19,7 @@ use Middag\Framework\Persistence\Attribute\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * A ticket tag (Active Record), joined to tickets through helpdesk_ticket_tags.
+ * A ticket tag (Active Record), joined to tickets through ticket_tags.
  *
  * @property null|int $id
  * @property string   $name
@@ -28,7 +28,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[EntityType(key: 'tag', label: 'Tag')]
 final class Tag extends HelpdeskModel
 {
-    protected string $table = 'helpdesk_tags';
+    protected string $table = 'tags';
 
     protected array $fillable = ['name'];
 

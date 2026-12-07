@@ -168,7 +168,7 @@ final class ApiCoverageTest extends TestCase
         foreach (['domain', 'shells/standalone'] as $dir) {
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->root() . '/' . $dir, FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
-                if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php' || preg_match('#/shells/standalone/(coverage|var)/#', $file->getPathname()) === 1) {
+                if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php' || preg_match('#/shells/standalone/(coverage|var|vendor)/#', $file->getPathname()) === 1) {
                     continue;
                 }
                 preg_match_all('/^use (Middag\\\(?:Framework|Ui)\\\[\w\\\]+);/m', (string) file_get_contents($file->getPathname()), $matches);

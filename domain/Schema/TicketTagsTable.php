@@ -28,7 +28,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @license     Apache-2.0
  */
 #[Exclude]
-#[Table('helpdesk_ticket_tags')]
+#[Table('ticket_tags')]
 #[Column('id', 'bigint', notnull: true, sequence: true)]
 #[Column('ticket_id', 'bigint', notnull: true)]
 #[Column('tag_id', 'bigint', notnull: true)]

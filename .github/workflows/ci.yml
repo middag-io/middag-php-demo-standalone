@@ -521,13 +521,148 @@ jobs:
             webmozart/assert
           source-directories: ${{ matrix.source-directories }}
 
+  # The Moodle shell inside a real Moodle site: bin/build-target moodle builds
+  # the plugin (domain/, the shell, the language file and a vendor/ from the
+  # shell's lock), it is installed into Moodle's PHPUnit environment, and Moodle's
+  # own PHPUnit runs tests/Shells/Moodle/phpunit.xml: the security bindings, the
+  # login states, the access declarations of the compiled routes and the privacy
+  # provider. One cell per end of the supported range: Moodle 4.5 on PHP 8.3 and
+  # Moodle 5.3 on PHP 8.4, both on PostgreSQL 17. The ui build is not needed by
+  # these tests, so the plugin is built over an empty ui directory.
+  moodle-phpunit:
+    name: Moodle PHPUnit (Moodle ${{ matrix.moodle }}, PHP ${{ matrix.php }}, pgsql)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - moodle: '4.5'
+            moodle-tag: v4.5.17
+            php: '8.3'
+          - moodle: '5.3'
+            moodle-tag: v5.3.2
+            php: '8.4'
+    services:
+      db:
+        image: public.ecr.aws/docker/library/postgres:17
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB: moodle
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U moodle -d moodle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+    env:
+      MOODLE_DIR: ${{ github.workspace }}/moodle
+    steps:
+      - name: Export the database port and work directories
+        env:
+          MAPPED_PORT: ${{ job.services.db.ports['5432'] }}
+        run: |
+          {
+            echo "DB_PORT=${MAPPED_PORT}"
+            echo "MOODLE_DATA=${RUNNER_TEMP}/moodledata"
+            echo "PHPUNIT_DATA=${RUNNER_TEMP}/phpudata"
+            echo "PLUGIN_BUILD=${RUNNER_TEMP}/plugin/middaghelpdesk"
+          } >> "$GITHUB_ENV"
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: demo
+          persist-credentials: false
+
+      - name: Check out Moodle ${{ matrix.moodle-tag }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: moodle/moodle
+          ref: ${{ matrix.moodle-tag }}
+          path: moodle
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, exif, gd, iconv, intl, mbstring, pgsql, soap, sodium, xml, xmlreader, zip
+          # The JIT is off: with it on, PHP crashed under Moodle on 8.3 and 8.4.
+          ini-values: max_input_vars=5000, memory_limit=1G, opcache.jit=disable
+          coverage: none
+          tools: composer:v2
+
+      - name: Build the plugin
+        working-directory: demo
+        run: |
+          mkdir -p "${RUNNER_TEMP}/empty-ui"
+          php bin/build-target moodle --out="$PLUGIN_BUILD" --ui-dist="${RUNNER_TEMP}/empty-ui" --no-zip
+
+      # Moodle's PHPUnit is a development dependency of Moodle itself; 5.1+
+      # serves from public/.
+      - name: Install Moodle's Composer dependencies and the plugin
+        run: |
+          composer install --working-dir=moodle --no-interaction --no-progress --prefer-dist
+          docroot=moodle
+          [ -d moodle/public ] && docroot=moodle/public
+          cp -a "$PLUGIN_BUILD" "${docroot}/local/middaghelpdesk"
+          echo "MOODLE_DOCROOT=$GITHUB_WORKSPACE/${docroot}" >> "$GITHUB_ENV"
+
+      - name: Write config.php
+        run: |
+          mkdir -p "$MOODLE_DATA" "$PHPUNIT_DATA"
+          cat > "$MOODLE_DIR/config.php" <<'PHP'
+          <?php
+          unset($CFG);
+          global $CFG;
+          $CFG = new stdClass();
+          $CFG->dbtype    = 'pgsql';
+          $CFG->dblibrary = 'native';
+          $CFG->dbhost    = '127.0.0.1';
+          $CFG->dbname    = 'moodle';
+          $CFG->dbuser    = 'moodle';
+          $CFG->dbpass    = 'moodle';
+          $CFG->prefix    = 'mdl_';
+          $CFG->dboptions = ['dbpersist' => 0, 'dbport' => (int) getenv('DB_PORT'), 'dbsocket' => ''];
+          $CFG->wwwroot   = 'http://127.0.0.1:8000';
+          $CFG->dataroot  = getenv('MOODLE_DATA');
+          $CFG->admin     = 'admin';
+          $CFG->directorypermissions = 02777;
+          $CFG->phpunit_prefix = 'phpu_';
+          $CFG->phpunit_dataroot = getenv('PHPUNIT_DATA');
+          // Moodle 5.1+ keeps lib/ under public/.
+          require_once(is_file(__DIR__ . '/lib/setup.php') ? __DIR__ . '/lib/setup.php' : __DIR__ . '/public/lib/setup.php');
+          PHP
+
+      # Moodle's PHPUnit refuses to start without the en_AU.UTF-8 locale,
+      # which the runner image does not ship.
+      - name: Generate the locale Moodle's PHPUnit requires
+        run: |
+          sudo locale-gen en_AU.UTF-8
+          locale -a | grep -qi '^en_AU\.utf-\?8$'
+
+      - name: Initialise Moodle's PHPUnit environment with the plugin
+        run: php "$MOODLE_DOCROOT/admin/tool/phpunit/cli/init.php"
+
+      - name: Run the Moodle shell's tests
+        working-directory: moodle
+        env:
+          MIDDAG_MOODLE_ROOT: ${{ github.workspace }}/moodle
+        run: vendor/bin/phpunit -c ../demo/tests/Shells/Moodle/phpunit.xml
+
   # One stable check name for the branch rules: it fails if any job above
   # failed or was cancelled, so the rules do not list each PHP version of the
   # matrix. A skipped job does not fail it.
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

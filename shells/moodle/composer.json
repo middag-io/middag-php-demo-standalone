@@ -1,0 +1,26 @@
+{
+  "name": "middag-io/demo-helpdesk-moodle",
+  "description": "The Moodle shell of the MIDDAG help-desk demo: the local_middaghelpdesk plugin over middag-io/moodle.",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": "^8.3",
+    "middag-io/framework": "^2.0.0-rc.15",
+    "middag-io/moodle": "^2.0.0-rc.17",
+    "middag-io/ui": "^2.0.0-rc.8"
+  },
+  "autoload": {
+    "psr-4": {
+      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "src/",
+      "Middag\\Demo\\Helpdesk\\": "domain/"
+    }
+  },
+  "minimum-stability": "stable",
+  "config": {
+    "platform": {
+      "php": "8.3.0"
+    },
+    "sort-packages": true,
+    "allow-plugins": false
+  }
+}

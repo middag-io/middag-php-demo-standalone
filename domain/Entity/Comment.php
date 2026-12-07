@@ -22,6 +22,9 @@ use Middag\Framework\Persistence\Contract\EntityInterface;
  */
 final class Comment implements EntityInterface
 {
+    /** The fields toArray() carries for the mapper and jsonSerialize() leaves out: the author's user id. */
+    public const array HIDDEN = ['user_id'];
+
     public function __construct(
         private readonly ?int $id,
         public int $ticketId,
@@ -29,7 +32,15 @@ final class Comment implements EntityInterface
         public string $body,
         public bool $isInternal = false,
         public int $createdAt = 0,
+        public int $userId = 0,
+        public ?int $deletedAt = null,
     ) {}
+
+    /** Whether the author's privacy request anonymised the comment. */
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
+    }
 
     public function getId(): ?int
     {
@@ -46,11 +57,14 @@ final class Comment implements EntityInterface
             'body' => $this->body,
             'is_internal' => $this->isInternal,
             'created_at' => $this->createdAt,
+            'user_id' => $this->userId,
+            'deleted_at' => $this->deletedAt,
         ];
     }
 
-    public function jsonSerialize(): mixed
+    /** @return array<string, mixed> every field of {@see toArray()} except the HIDDEN ones */
+    public function jsonSerialize(): array
     {
-        return $this->toArray();
+        return array_diff_key($this->toArray(), array_flip(self::HIDDEN));
     }
 }

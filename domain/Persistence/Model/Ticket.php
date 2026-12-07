@@ -37,9 +37,9 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * @property string      $status          new|open|pending|resolved|closed
  * @property string      $priority        low|normal|high|urgent
  * @property string      $channel         email|web|phone
- * @property int         $customer_id     helpdesk_customers.id (reporter)
- * @property null|int    $agent_id        helpdesk_agents.id (assignee)
- * @property null|int    $sla_policy_id   helpdesk_sla_policies.id
+ * @property int         $customer_id     customers.id (reporter)
+ * @property null|int    $agent_id        agents.id (assignee)
+ * @property null|int    $sla_policy_id   sla_policies.id
  * @property null|string $tags            comma-separated labels
  * @property null|int    $satisfaction    1..5 CSAT, set on close
  * @property null|int    $due_at          unix timestamp (SLA due)
@@ -52,23 +52,24 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[EntityType(key: 'ticket', label: 'Ticket')]
 final class Ticket extends HelpdeskModel
 {
-    protected string $table = 'helpdesk_tickets';
+    protected string $table = 'tickets';
 
     /** @var list<string> */
     protected array $fillable = [
         'ref', 'subject', 'body', 'status', 'priority', 'channel', 'customer_id',
         'agent_id', 'sla_policy_id', 'tags', 'satisfaction', 'due_at',
-        'resolved_at', 'created_at',
+        'resolved_at', 'created_at', 'user_id', 'assignee_user_id',
     ];
 
     /**
      * The satisfaction score is the customer's private answer: it stays out
      * of toArray() and jsonSerialize() (agents read it on the ticket page).
-     * The SLA escalation marks are internal bookkeeping of the sweep.
+     * The SLA escalation marks are internal bookkeeping of the sweep; the user
+     * ids are read only by the host's privacy request.
      *
      * @var list<string>
      */
-    protected array $hidden = ['satisfaction', 'escalated_at', 'sla_breached_at'];
+    protected array $hidden = ['satisfaction', 'escalated_at', 'sla_breached_at', 'user_id', 'assignee_user_id'];
 
     /** @var array<string, string> */
     protected array $casts = [
@@ -82,6 +83,8 @@ final class Ticket extends HelpdeskModel
         'escalated_at' => 'int',
         'sla_breached_at' => 'int',
         'created_at' => 'int',
+        'user_id' => 'int',
+        'assignee_user_id' => 'int',
     ];
 
     /**
@@ -101,11 +104,11 @@ final class Ticket extends HelpdeskModel
     }
 
     /**
-     * The tags of the ticket, through the helpdesk_ticket_tags pivot.
+     * The tags of the ticket, through the ticket_tags pivot.
      */
     public function tagModels(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class, 'helpdesk_ticket_tags', 'ticket_id', 'tag_id');
+        return $this->belongsToMany(Tag::class, 'ticket_tags', 'ticket_id', 'tag_id');
     }
 
     /**

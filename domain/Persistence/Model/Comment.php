@@ -27,7 +27,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * customer-visible replies.
  *
  * @property null|int $id
- * @property int      $ticket_id   helpdesk_tickets.id
+ * @property int      $ticket_id   tickets.id
  * @property string   $author      display name of the author
  * @property string   $body
  * @property bool     $is_internal agent-only note when true
@@ -37,18 +37,18 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 #[EntityType(key: 'comment', label: 'Comment')]
 final class Comment extends HelpdeskModel
 {
-    protected string $table = 'helpdesk_comments';
+    protected string $table = 'comments';
 
     /** @var list<string> */
-    protected array $fillable = ['ticket_id', 'author', 'body', 'is_internal', 'created_at'];
+    protected array $fillable = ['ticket_id', 'author', 'body', 'is_internal', 'created_at', 'user_id', 'deleted_at'];
 
     /**
-     * Nothing of a comment is secret: the agent-only flag decides who sees
-     * it, not which columns serialize.
+     * The agent-only flag decides who sees a comment; the author's user id
+     * is read only by the host's privacy request.
      *
      * @var list<string>
      */
-    protected array $hidden = [];
+    protected array $hidden = ['user_id'];
 
     /** @var array<string, string> */
     protected array $casts = [
@@ -57,6 +57,8 @@ final class Comment extends HelpdeskModel
         'is_internal' => 'bool',
         'author' => TrimmedStringCast::class,
         'created_at' => 'int',
+        'user_id' => 'int',
+        'deleted_at' => 'int',
     ];
 
     /**

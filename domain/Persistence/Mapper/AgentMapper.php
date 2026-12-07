@@ -39,6 +39,7 @@ final class AgentMapper extends AbstractMapper
             role: (string) ($record['role'] ?? 'agent'),
             active: (bool) ($record['active'] ?? true),
             createdAt: (int) ($record['created_at'] ?? 0),
+            userId: (int) ($record['user_id'] ?? 0),
         );
     }
 

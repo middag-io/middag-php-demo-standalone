@@ -21,7 +21,7 @@ use Middag\Framework\Persistence\Contract\EntityInterface;
  * A support ticket: the central aggregate of the help desk.
  *
  * Persistence-ignorant: TicketRepository reads and writes it through the
- * active-record model of `helpdesk_tickets`, and TicketMapper translates the
+ * active-record model of `tickets`, and TicketMapper translates the
  * model attributes. The closed lists of status and priority are the ones the
  * model's saving guard enforces.
  *
@@ -38,9 +38,10 @@ final class Ticket implements EntityInterface
      * The fields toArray() carries for the mapper and jsonSerialize() leaves
      * out: the satisfaction score is the customer's private answer (agents
      * read it on the ticket page), the escalation marks are internal
-     * bookkeeping of the SLA sweep.
+     * bookkeeping of the SLA sweep, and the user ids are the host's personal
+     * data, read only by its privacy request.
      */
-    public const array HIDDEN = ['satisfaction', 'escalated_at', 'sla_breached_at'];
+    public const array HIDDEN = ['satisfaction', 'escalated_at', 'sla_breached_at', 'user_id', 'assignee_user_id'];
 
     public function __construct(
         private readonly ?int $id,
@@ -60,6 +61,8 @@ final class Ticket implements EntityInterface
         public readonly ?int $escalatedAt = null,
         public readonly ?int $slaBreachedAt = null,
         public int $createdAt = 0,
+        public int $userId = 0,
+        public int $assigneeUserId = 0,
     ) {}
 
     public function getId(): ?int
@@ -104,6 +107,8 @@ final class Ticket implements EntityInterface
             'escalated_at' => $this->escalatedAt,
             'sla_breached_at' => $this->slaBreachedAt,
             'created_at' => $this->createdAt,
+            'user_id' => $this->userId,
+            'assignee_user_id' => $this->assigneeUserId,
         ];
     }
 

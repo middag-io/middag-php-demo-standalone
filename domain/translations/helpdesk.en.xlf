@@ -18,6 +18,14 @@
                 <source>comment_added</source>
                 <target>Comment added.</target>
             </trans-unit>
+            <trans-unit id="comment_deleted">
+                <source>comment_deleted</source>
+                <target>This comment was deleted.</target>
+            </trans-unit>
+            <trans-unit id="comment_deleted_actor">
+                <source>comment_deleted_actor</source>
+                <target>Deleted user</target>
+            </trans-unit>
             <trans-unit id="escalation_queued">
                 <source>escalation_queued</source>
                 <target>SLA escalation queued for a supervisor.</target>

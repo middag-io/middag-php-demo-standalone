@@ -92,7 +92,7 @@ final class PersistenceSeamsTest extends DemoTestCase
     #[Test]
     public function customersWithOpenTicketsComeFromARelationRefJoin(): void
     {
-        $ref = new RelationRef('helpdesk_tickets', 'id', 'customer_id', 't', 'one-to-many');
+        $ref = new RelationRef('tickets', 'id', 'customer_id', 't', 'one-to-many');
         self::assertSame('t.customer_id = c.id', $ref->onExpression(null, 'c'));
 
         $names = $this->service(CustomerRepository::class)->withOpenTickets();

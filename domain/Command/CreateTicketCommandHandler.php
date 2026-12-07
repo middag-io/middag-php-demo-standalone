@@ -17,6 +17,7 @@ namespace Middag\Demo\Helpdesk\Command;
 
 use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Event\TicketCreated;
+use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
@@ -40,6 +41,7 @@ final readonly class CreateTicketCommandHandler
         private EventDispatcherInterface $events,
         private TicketRepository $tickets,
         private TagRepository $tags,
+        private AgentRepository $agents,
     ) {}
 
     public function __invoke(CreateTicketCommand $command): int
@@ -62,6 +64,8 @@ final readonly class CreateTicketCommandHandler
             tags: $command->tags,
             dueAt: $command->dueAt,
             createdAt: time(),
+            userId: $command->userId,
+            assigneeUserId: $this->agents->userIdOf($command->agentId),
         ));
         if ($id === null) {
             throw TicketNotSavedException::refused('create');

@@ -23,6 +23,6 @@ final class ReferencesTheConnectionInPersistence
 
     public function wipe(): void
     {
-        $this->connection->execute('DELETE FROM helpdesk_tickets');
+        $this->connection->execute('DELETE FROM tickets');
     }
 }
