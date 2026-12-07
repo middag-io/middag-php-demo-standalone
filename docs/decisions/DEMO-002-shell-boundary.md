@@ -132,7 +132,7 @@ The standalone shell has no queue receiver and no scheduler projection: its dura
 
 | File | Host reason | Calls | Shipped |
 |---|---|---|---|
-| `shells/standalone/app.php` | Returns the one `StandaloneApp::create()` call; the only place the options are built, the `inertia` option included: an `InertiaConfiguration` with the manifest under `public/build`, the asset base URL `/build/` and the standalone mount id (FW-025, FW-016). | `require` | yes |
+| `shells/standalone/app.php` | Returns the one `StandaloneApp::create()` call; the only place the options are built, the `inertia` option included: an `InertiaConfiguration` with the manifest under `public/build`, the asset base URL `build/` under the request's base path and the standalone mount id (FW-025, FW-016). | `require` | yes |
 | `shells/standalone/public/index.php` | The web entry: requires `app.php` and calls `run()`; under the built-in server it serves an existing static file, read from `$_SERVER['REQUEST_URI']`; it loads only its own `vendor/` in the artifact and exits 1 when that is missing. | `require`, `$_SERVER`, `exit` | yes |
 | `shells/standalone/bin/console` | The console entry: requires `app.php` and calls `console()->run()`; it loads only its own `vendor/` in the artifact and exits 1 when that is missing. | `require`, `exit` | yes |
 | `shells/standalone/bin/debug.php` | A local debugging entry: requires `app.php` and calls `handle()` for a request given on the command line. | `require`, `$_SERVER` | no |

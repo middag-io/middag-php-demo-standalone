@@ -10,9 +10,10 @@
  *
  * Builds src/entry-custom.tsx as an APP entry (side effects: registerDefaults +
  * createInertiaApp), NOT a library — so the bundle self-executes when the PHP
- * shell loads `<script type="module" src="/build/app.js">`. `base: '/build/'`
- * scopes the (lazy) chunk import URLs to where the assets are served. The dev
- * server (`npm run dev`) uses vite.config.ts instead.
+ * shell loads `<script type="module" src="<base path>/build/app.js">`. `base: './'`
+ * imports every (lazy) chunk relative to the file that imports it, so the bundle
+ * works at the root and under a sub-path. The dev server (`npm run dev`) uses
+ * vite.config.ts instead.
  */
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -23,10 +24,10 @@ export default defineConfig({
   plugins: [react()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   resolve: { alias: { "@/": resolve(__dirname, "src") + "/" } },
-  // The PHP shell serves assets from `/build/`; chunk imports resolve there.
-  base: "/build/",
+  // Chunk imports resolve next to app.js, wherever the shell serves `build/`.
+  base: "./",
   build: {
-    // The PHP shell loads `/build/app.js` (+ `/build/style.css`), i.e.
+    // The PHP shell loads `build/app.js` (+ `build/style.css`) under its base path, i.e.
     // `shells/standalone/public/build/` under the doc root. Build straight there (gitignored).
     outDir: resolve(__dirname, "../shells/standalone/public/build"),
     emptyOutDir: true,
