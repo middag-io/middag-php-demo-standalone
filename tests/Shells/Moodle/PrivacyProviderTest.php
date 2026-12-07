@@ -202,6 +202,8 @@ final class PrivacyProviderTest extends provider_testcase
         $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (string) $this->eva->id, 62));
         // A decimal string beyond the integer range is not an id the adapter accepts.
         $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, '99999999999999999999', 63));
+        // A JSON integer beyond the integer range decodes to a float, which is not an id either.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failedWithRawStamps($this->ticketB, '[{"userId":99999999999999999999}]', 64));
 
         $this->export($this->carla);
         self::assertSame([60], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
@@ -216,7 +218,7 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame([62], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
 
         provider::delete_data_for_user(new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]));
-        self::assertSame([51, 52, 61, 62, 63], $this->failedTimes(), "Alice's delete removes the row her earlier stamp names, and no row that only overflows");
+        self::assertSame([51, 52, 61, 62, 63, 64], $this->failedTimes(), "Alice's delete removes the row her earlier stamp names, and no row that only overflows");
     }
 
     public function testDeletingOneUserAnonymisesTheirRowsInPlaceAndLeavesTheOtherUserIntact(): void
@@ -375,6 +377,24 @@ final class PrivacyProviderTest extends provider_testcase
             'transport' => 'async',
             'timecreated' => $time,
         ];
+    }
+
+    /**
+     * A failed row whose user-context header is the given JSON, written as is,
+     * so a literal json_encode() cannot write (an integer beyond the integer
+     * range) reaches the adapter.
+     *
+     * @return array<string, int|string>
+     */
+    private function failedWithRawStamps(int $ticketId, string $stampsJson, int $time): array
+    {
+        $row = $this->failed($ticketId, null, $time);
+        $headers = json_decode((string) $row['headers'], true, 512, JSON_THROW_ON_ERROR);
+        \assert(\is_array($headers));
+        $headers['X-Message-Stamp-user-context'] = $stampsJson;
+        $row['headers'] = json_encode($headers, JSON_THROW_ON_ERROR);
+
+        return $row;
     }
 
     /**
