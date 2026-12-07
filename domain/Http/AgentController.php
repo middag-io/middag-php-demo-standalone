@@ -252,6 +252,7 @@ final class AgentController extends AbstractController
             (string) $data['role'],
             (bool) ($data['active'] ?? false),
             $agent->createdAt,
+            $agent->userId,
         ));
         $this->flash('success', 'Agent saved.');
 

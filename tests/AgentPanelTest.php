@@ -99,6 +99,26 @@ final class AgentPanelTest extends DemoTestCase
     }
 
     #[Test]
+    public function panelSaveKeepsTheLinkedUserSoAPrivacyDeleteStillClearsTheIdentity(): void
+    {
+        $agents = $this->agents();
+        $agents->save(new Agent(null, 'Linked Agent', 'linked.agent@test.local', 'agent', true, time(), 42));
+
+        $linked = (int) $agents->linkedTo(42)[0]->getId();
+        $this->loginAsSupervisor();
+
+        $this->handle('POST', '/agents/' . $linked . '/panel', ['name' => 'Linked Renamed', 'role' => 'agent', 'active' => '1']);
+
+        self::assertSame(42, $agents->find($linked)?->userId);
+        self::assertSame([$linked], array_map(static fn (Agent $agent): ?int => $agent->getId(), $agents->linkedTo(42)));
+        self::assertContains(42, $agents->linkedUserIds());
+
+        self::assertSame(1, $agents->unlinkUser(42));
+        $cleared = $agents->find($linked);
+        self::assertSame([0, AgentRepository::DELETED_NAME, ''], [$cleared?->userId, $cleared?->name, $cleared?->email]);
+    }
+
+    #[Test]
     public function panelSaveRejectsAnInvalidRole(): void
     {
         $this->loginAsSupervisor();
