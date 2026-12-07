@@ -18,6 +18,7 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 use advanced_testcase;
 use Middag\Demo\Helpdesk\Shell\Moodle\Facade\HelpdeskFacade;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\HelpdeskTestContainer;
+use Middag\Framework\Http\Auth\CapabilityRequirement;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\DependencyInjection\AccessConfigurationPass;
@@ -99,5 +100,32 @@ final class SecurityBindingsTest extends advanced_testcase
         // MoodleBootstrap sets middag.facade_base from `facadeBase:`; without
         // it the framework's FacadeSwapPass would accept a facade on any slot.
         self::assertSame(HelpdeskFacade::class, $container->getParameter(FacadeSwapPass::FACADE_BASE_PARAMETER));
+    }
+
+    public function testAnUnmappedKeyIsDeniedAndLoggedWithTheKey(): void
+    {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $checker = HelpdeskTestContainer::compile()->get(CapabilityCheckerInterface::class);
+        self::assertInstanceOf(CapabilityCheckerInterface::class, $checker);
+
+        $log = tempnam(sys_get_temp_dir(), 'helpdesk-errlog-');
+        self::assertIsString($log);
+        $previous = ini_set('error_log', $log);
+
+        try {
+            self::assertFalse($checker->isGranted(CapabilityRequirement::from('helpdesk:unmapped')));
+        } finally {
+            ini_set('error_log', $previous === false ? '' : $previous);
+        }
+
+        $written = (string) file_get_contents($log);
+        unlink($log);
+
+        // The composition hands the kernel's error logger to the adapter's
+        // checker: the line names the key, never the user.
+        self::assertStringContainsString('helpdesk:unmapped', $written);
+        self::assertStringNotContainsString((string) $user->username, $written);
     }
 }
