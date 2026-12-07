@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 
 use core\task\manager;
+use local_middaghelpdesk\task\messenger_adhoc_task;
+use LogicException;
 use Middag\Demo\Helpdesk\Shell\Moodle\Bootstrap;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\ConformanceAdhocTask;
 use Middag\Demo\Helpdesk\Tests\Shells\Moodle\Support\ConformanceKernel;
@@ -31,7 +33,6 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\Retry\RetryStrategyInterface;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * The help desk's adhoc task keeps the failure semantics of FW-008 (DEMO-002,
@@ -55,7 +56,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
 
     private string $errorLog = '';
 
-    private string|false $previousErrorLog = false;
+    private false|string $previousErrorLog = false;
 
     protected function setUp(): void
     {
@@ -114,7 +115,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
         $serializer = new CommandSerializer();
         $queued = [];
 
-        foreach ($DB->get_records('task_adhoc', ['classname' => '\\' . \local_middaghelpdesk\task\messenger_adhoc_task::class], 'id') as $row) {
+        foreach ($DB->get_records('task_adhoc', ['classname' => '\\' . messenger_adhoc_task::class], 'id') as $row) {
             $data = json_decode((string) $row->customdata, true);
             \assert(\is_array($data));
             $queued[] = $serializer->decode(['body' => $data['body'], 'headers' => $data['headers']]);
@@ -123,7 +124,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
         return $queued;
     }
 
-    protected function failureTransport(): InMemoryTransport
+    protected function failureTransport(): FailableFailureTransport
     {
         if (ConformanceKernel::$failBoot) {
             // The boot failed: no failure transport was ever built to send to.
@@ -174,6 +175,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
 
         $task = new ConformanceAdhocTask();
         $task->set_custom_data((new CommandSerializer())->encode($envelope) + [MoodleAdhocTransport::TRANSPORT_KEY => Bootstrap::QUEUE]);
+
         $this->originalId = (int) manager::queue_adhoc_task($task);
 
         $loaded = manager::adhoc_task_from_record($DB->get_record('task_adhoc', ['id' => $this->originalId], '*', MUST_EXIST));
@@ -189,7 +191,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
     {
         ConformanceKernel::init();
 
-        return ConformanceKernel::$container ?? throw new \LogicException('The conformance kernel did not boot.');
+        return ConformanceKernel::$container ?? throw new LogicException('The conformance kernel did not boot.');
     }
 
     private function deleteRows(): void
@@ -198,7 +200,7 @@ final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTe
 
         $DB->delete_records_select('task_adhoc', 'classname IN (?, ?)', [
             '\\' . ConformanceAdhocTask::class,
-            '\\' . \local_middaghelpdesk\task\messenger_adhoc_task::class,
+            '\\' . messenger_adhoc_task::class,
         ]);
     }
 }
