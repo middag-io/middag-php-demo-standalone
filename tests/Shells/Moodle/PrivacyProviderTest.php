@@ -110,7 +110,7 @@ final class PrivacyProviderTest extends provider_testcase
 
         // The files the plugin keeps in its moodledata folder: Alice's upload
         // and the summary of each ticket, which quotes the subject.
-        $this->writeFile('attachments/' . str_repeat('a', 32), 'jam');
+        $this->writeFile('attachments/' . str_repeat('a', 32) . '.bin', 'jam');
         $this->writeFile(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA), 'Alice cannot print');
         $this->writeFile(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB), 'Bruno needs a laptop');
     }
@@ -248,7 +248,7 @@ final class PrivacyProviderTest extends provider_testcase
         // Alice keeps her ticket, its subject and her comments.
         self::assertSame(['Alice cannot print', (int) $this->alice->id], [$ticketA->subject, (int) $ticketA->user_id]);
         self::assertSame(2, $DB->count_records(self::PREFIX . 'comments', ['user_id' => (int) $this->alice->id]));
-        self::assertTrue($this->pluginFileExists('attachments/' . str_repeat('a', 32)));
+        self::assertTrue($this->pluginFileExists('attachments/' . str_repeat('a', 32) . '.bin'));
         self::assertTrue($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)));
     }
 
@@ -328,7 +328,7 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertNotNull($comments[0]->deleted_at);
         self::assertSame(0, $DB->count_records(self::PREFIX . 'comments', ['user_id' => (int) $this->alice->id]));
         self::assertSame(0, $DB->count_records(self::PREFIX . 'attachments', ['user_id' => (int) $this->alice->id]));
-        self::assertFalse($this->pluginFileExists('attachments/' . str_repeat('a', 32)), 'the upload file goes with its row');
+        self::assertFalse($this->pluginFileExists('attachments/' . str_repeat('a', 32) . '.bin'), 'the upload file goes with its row');
         self::assertNull($ticket->tags, 'the tags Alice typed go');
         self::assertSame(0, $DB->count_records(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA]));
         self::assertSame([51, 52], $this->failedTimes(), 'her failed message goes, the others stay');

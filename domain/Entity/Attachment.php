@@ -73,10 +73,15 @@ final class Attachment implements EntityInterface
             || ($this->status === self::PENDING && $this->userId === $userId);
     }
 
-    /** The file's path in the files area. */
+    /**
+     * The file's path in the files area: the random token with the inert
+     * `.bin` extension, never the client's name or extension (DEMO-002, rule
+     * 6). A store that refuses a name without an extension, as the WordPress
+     * protected store does, accepts it; the download keeps the original name.
+     */
     public function path(): string
     {
-        return 'attachments/' . $this->token;
+        return 'attachments/' . $this->token . '.bin';
     }
 
     /** @return array<string, mixed> */

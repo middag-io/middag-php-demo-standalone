@@ -289,7 +289,7 @@ final class WireSchemaTest extends DemoTestCase
         self::assertArrayHasKey('uploadToken', $value);
         $this->assertValid($value, self::SCHEMA_ID . '#/$defs/FileValue', 'pending upload file value');
 
-        $path = 'attachments/' . $value['uploadToken'];
+        $path = 'attachments/' . $value['uploadToken'] . '.bin';
         $files = $this->service(FilesystemInterface::class);
         if ($files->exists($path)) {
             $files->delete($path);
