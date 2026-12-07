@@ -61,6 +61,9 @@ export const standalone: E2ETarget = {
     get agent(): Credentials {
       return { email: 'agent@middag.io', password: password(), name: 'Agent User' };
     },
+    get plain(): Credentials {
+      return { email: 'plain@middag.io', password: password(), name: 'Plain User' };
+    },
   },
 
   async submitLogin(page: Page, user: Credentials): Promise<void> {

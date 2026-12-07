@@ -78,6 +78,9 @@ export const wordpress: E2ETarget = {
     get agent(): Credentials {
       return { email: 'agent@middag.io', password: password(), name: 'Agent' };
     },
+    get plain(): Credentials {
+      return { email: 'plain@middag.io', password: password(), name: 'Plain' };
+    },
   },
 
   async submitLogin(page: Page, user: Credentials): Promise<void> {

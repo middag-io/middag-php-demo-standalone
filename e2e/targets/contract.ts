@@ -48,8 +48,11 @@ export interface E2ETarget {
   path?(url: URL): string;
   /** Path of the login screen of the host. */
   readonly loginPath: string;
-  /** The seeded logins: a supervisor (access + supervise) and an agent (access only). */
-  readonly users: { readonly supervisor: Credentials; readonly agent: Credentials };
+  /**
+   * The seeded logins: a supervisor (access + supervise), an agent (access
+   * only) and a plain account of the host with no help-desk capability.
+   */
+  readonly users: { readonly supervisor: Credentials; readonly agent: Credentials; readonly plain: Credentials };
   /** Fills the login screen of the host with the credentials and submits it, whatever the outcome. */
   submitLogin(page: Page, user: Credentials): Promise<void>;
   /** Signs the page in as the user through the login screen of the host. */
