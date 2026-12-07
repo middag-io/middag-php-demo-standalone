@@ -23,7 +23,8 @@ declare(strict_types=1);
  *    symlinks);
  * 2. copy the tracked files of domain/ to <artifact>/domain/ byte for byte,
  *    except domain/Seed/; copy the ui build to <artifact>/public/build/
- *    (ui/dist/ in a host plugin); write the language files of a host (Moodle:
+ *    (ui/dist/ in a host plugin; a bundle with an absolute asset path
+ *    fails); write the language files of a host (Moodle:
  *    lang/en/local_middaghelpdesk.php; WordPress: languages/*.po and .mo);
  *    add the license set (DEMO-003): the LICENSE of the target, the root
  *    NOTICE unchanged, and LICENSES/<id>.txt for each SPDX identifier in the
@@ -189,6 +190,30 @@ function wordpressPoFile(string $root): string
 }
 
 /**
+ * The files of a ui bundle that name an absolute asset path: a quote or `(`
+ * (as in `url(`) before `/build/`, `/local/` or `/wp-content/`. The one ui
+ * build serves every target from its own base, so it imports its chunks and
+ * assets relative to the importing file (DEMO-001, "One ui build").
+ *
+ * @return list<string> paths relative to the bundle
+ */
+function absoluteBundlePaths(string $bundle): array
+{
+    $files = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($bundle, FilesystemIterator::SKIP_DOTS)) as $entry) {
+        if ($entry instanceof SplFileInfo && $entry->isFile() && in_array($entry->getExtension(), ['js', 'mjs', 'cjs', 'css', 'html', 'json'], true)
+            && preg_match('#["\'`(]/(build|local|wp-content)/#', (string) file_get_contents($entry->getPathname())) === 1) {
+            $files[] = substr($entry->getPathname(), strlen(rtrim($bundle, '/')) + 1);
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
  * The WordPress .mo file of the same strings: the GNU gettext binary format,
  * little-endian, with no hash table.
  */
@@ -329,6 +354,11 @@ if (!is_dir($uiDist)) {
     fail('the ui build ' . $uiDist . ' is missing; build the ui first');
 }
 
+$absolute = absoluteBundlePaths($uiDist);
+if ($absolute !== []) {
+    fail('the ui bundle holds absolute asset paths: ' . implode(', ', $absolute) . '; build it with a relative base (npm run build:dist)');
+}
+
 removeTree($out);
 mkdir($out, 0o755, true);
 
@@ -409,6 +439,7 @@ try {
 
     run([$composer, 'install', '--no-dev', '--no-scripts', '--no-plugins', '--prefer-dist', '--classmap-authoritative', '--no-progress'], $out, $env);
     run([$composer, 'audit', '--locked', '--no-dev'], $out, $env);
+
 } finally {
     removeTree($home);
 }
