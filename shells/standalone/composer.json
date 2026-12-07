@@ -7,7 +7,7 @@
     "ext-pdo_sqlite": "*",
     "php": "^8.3",
     "doctrine/dbal": "^4.4.5",
-    "middag-io/framework": "^2.0.0-rc.18",
+    "middag-io/framework": "^2.0.0-rc.20",
     "middag-io/ui": "^2.0.0-rc.8",
     "symfony/console": "^7.4 || ^8.1",
     "symfony/doctrine-messenger": "^7.4 || ^8.1",

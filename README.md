@@ -48,7 +48,8 @@ declare.
 
 ```bash
 composer install
-composer install:db         # create and seed the SQLite schema
+(cd ui && npm ci && npm run build:host)   # the React bundle, into shells/standalone/public/build
+APP_DEBUG=1 composer install:db   # create and seed the SQLite schema (seed:demo runs only with debug on)
 composer serve              # http://localhost:8080  (login: demo@middag.io; password from DEMO_USER_PASSWORD, or the one seed:demo printed)
 composer test               # PHPUnit against the real stack, in-memory SQLite
 composer check              # PHP-CS-Fixer, Rector (dry run), PHPStan
@@ -57,8 +58,8 @@ composer check              # PHP-CS-Fixer, Rector (dry run), PHPStan
 Two logins are seeded: `demo@middag.io` / `middag` is the help-desk supervisor (it holds
 `helpdesk:supervise`), and `agent@middag.io` / `middag` is a plain agent without it.
 
-The React bundle is built from `ui/` (`npm ci && npm run build:host`); the E2E suite
-lives in `e2e/` ([`e2e/README.md`](e2e/README.md)).
+CI runs this block as written (the `quickstart` job) and checks that the login page and the
+bundle answer 200; the E2E suite lives in `e2e/` ([`e2e/README.md`](e2e/README.md)).
 
 ### Routes
 
@@ -98,7 +99,7 @@ Read through one reader (`$_ENV`, then `$_SERVER`, then `getenv()`):
 | Variable | Effect |
 |---|---|
 | `DATABASE_URL` | DBAL URL; default `pdo-sqlite:///<shell>/var/demo.sqlite` (`.env.test` sets `pdo-sqlite:///:memory:`) |
-| `APP_DEBUG` | `1` renders a debug stack trace on a server error |
+| `APP_DEBUG` | `1` renders a debug stack trace on a server error, and lets `seed:demo` (and so `composer install:db`) seed the demo logins and tickets |
 | `LOG_LEVEL` | minimum log level; default `debug` |
 | `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer |
 | `DEMO_WEBHOOK_URL`, `DEMO_WEBHOOK_SECRET` | a signed POST per created ticket, retried with backoff |

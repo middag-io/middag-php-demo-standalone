@@ -42,7 +42,7 @@ return [
     'Middag\\Framework\\Bus\\Conformance\\UserContextResolverConformanceTestCase' => ['status' => 'host', 'reason' => 'A host-adapter contract or conformance kit; the moodle and wordpress adapters implement and run it in their own suites.'],
     'Middag\\Framework\\Bus\\Console\\ConsumeMessagesCommand' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
     'Middag\\Framework\\Bus\\Console\\RunRecurringCommand' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
-    'Middag\\Framework\\Bus\\Context\\UserContextStamp' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
+    'Middag\\Framework\\Bus\\Context\\UserContextStamp' => ['status' => 'covered', 'artifact' => 'domain/Hook/TicketHooks.php', 'tests' => ['EscalationTest::anEscalationSentWhileAUserActsCarriesThatUser', 'EscalationTest::theSweepSendsItsEscalationsWithNoUser']],
     'Middag\\Framework\\Bus\\Contract\\CommandInterface' => ['status' => 'covered', 'reason' => 'Reached through AbstractCommand.', 'tests' => ['BusTest::syncDispatchPersistsTicketAndReturnsIdViaHandledStamp']],
     'Middag\\Framework\\Bus\\Contract\\UserContextResolverInterface' => ['status' => 'host', 'reason' => 'OSS default SessionUserContextResolver (used by the demo); moodle and wordpress implement their own.'],
     'Middag\\Framework\\Bus\\DependencyInjection\\BusOptions' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],

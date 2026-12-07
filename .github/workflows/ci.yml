@@ -671,10 +671,42 @@ jobs:
   # One stable check name for the branch rules: it fails if any job above
   # failed or was cancelled, so the rules do not list each PHP version of the
   # matrix. A skipped job does not fail it.
+  # The README "Quick start" block, run as written on a fresh checkout:
+  # composer install, the React bundle, the seeded SQLite database and
+  # composer serve, then /login and /build/app.js must answer 200. The script
+  # fails on any line of the block it does not know, so the README cannot gain
+  # a step this job does not run. Part of CI required.
+  quickstart:
+    name: README quick start
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Run the README quick start
+        env:
+          DEMO_USER_PASSWORD: quickstart-ci
+        run: bash .github/scripts/quickstart.sh README.md
+
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
