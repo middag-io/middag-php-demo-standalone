@@ -79,12 +79,6 @@ final class Attachment implements EntityInterface
         return 'attachments/' . $this->token;
     }
 
-    /** The download route of this attachment. */
-    public function downloadUrl(): string
-    {
-        return \sprintf('/tickets/%d/attachments/%d', $this->ticketId, (int) $this->id);
-    }
-
     /** @return array<string, mixed> */
     public function toArray(): array
     {

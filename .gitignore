@@ -254,3 +254,8 @@ skills-lock.json
 
 # Composer vendor directories of the shells (the artifact installs its own).
 /shells/*/vendor/
+
+# The README quick start, as CI runs it
+quickstart-seed.log
+quickstart-serve.log
+quickstart-cookies.txt

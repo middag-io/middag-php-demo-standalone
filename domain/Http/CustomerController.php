@@ -83,7 +83,7 @@ final class CustomerController extends AbstractController
                         'icon' => 'building',
                         'title' => 'No customers yet',
                         'description' => 'Customers are created with their first ticket.',
-                        'cta' => ['label' => 'Open a ticket', 'href' => '/tickets/new'],
+                        'cta' => ['label' => 'Open a ticket', 'href' => $this->generateUrl('tickets.new')],
                     ],
                 ]);
             })

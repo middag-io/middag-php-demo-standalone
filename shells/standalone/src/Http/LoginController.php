@@ -85,6 +85,7 @@ final class LoginController extends AbstractController
         // The renderer already emits FormSchemaNodeInterface value objects; a
         // header node built from the same value objects heads the form.
         $schema = [new FormHeaderNode('Demo operator sign-in'), ...($rendered['schema'] ?? [])];
+        $login = $this->generateUrl('login');
 
         $contract = PageBuilder::page('demo.login')
             // Custom chromeless shell (registered host-side) — no app sidebar/nav
@@ -93,18 +94,18 @@ final class LoginController extends AbstractController
             ->shell('auth')
             ->title('Sign in')
             ->subtitle('')
-            ->region('content', function (RegionBuilder $region) use ($rendered, $schema): void {
+            ->region('content', function (RegionBuilder $region) use ($rendered, $schema, $login): void {
                 // submit/cancel labels + cancel target ride in form_panel meta (the
                 // React FormPanelBlock reads data.meta.submitLabel/cancelLabel/cancelHref).
-                // Cancel → /login reloads a clean form, so it reads as "Reset".
+                // Cancel → the login route reloads a clean form, so it reads as "Reset".
                 $region->formPanel(
                     'login',
-                    '/login',
+                    $login,
                     'POST',
                     $schema,
                     $rendered['values'] ?? [],
                     null,
-                    ['meta' => ['validation' => 'both', 'submitLabel' => 'Sign in', 'cancelLabel' => 'Reset', 'cancelHref' => '/login']],
+                    ['meta' => ['validation' => 'both', 'submitLabel' => 'Sign in', 'cancelLabel' => 'Reset', 'cancelHref' => $login]],
                 );
             })
             ->build();

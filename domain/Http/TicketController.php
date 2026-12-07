@@ -27,6 +27,7 @@ use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Form\CommentForm;
 use Middag\Demo\Helpdesk\Form\TicketForm;
 use Middag\Demo\Helpdesk\Hook\TicketHooks;
+use Middag\Demo\Helpdesk\Http\Concerns\GeneratesRouteTemplates;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Http\Dto\TicketQueueParams;
 use Middag\Demo\Helpdesk\Http\Request\AddCommentRequest;
@@ -92,6 +93,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Auth(capabilities: [AccessCapability::KEY])]
 final class TicketController extends AbstractController
 {
+    use GeneratesRouteTemplates;
+
     use RendersPages;
 
     /**
@@ -138,7 +141,7 @@ final class TicketController extends AbstractController
         // an {text,sublabel} object for `annotated`, a [{label,href}] list for
         // the custom `tag_chips` cell, and a unix int for `timestamp`.
         $rows = array_map(
-            static function (Ticket $t) use ($customerNames, $agentNames): array {
+            function (Ticket $t) use ($customerNames, $agentNames): array {
                 $tags = $t->tags !== null && $t->tags !== '' ? explode(',', (string) $t->tags) : [];
 
                 return [
@@ -147,8 +150,8 @@ final class TicketController extends AbstractController
                     'status' => (string) $t->status,
                     'priority' => [
                         'label' => ucfirst((string) $t->priority),
-                        'tone' => self::priorityTone((string) $t->priority),
-                        'icon' => self::priorityIcon((string) $t->priority),
+                        'tone' => $this->priorityTone((string) $t->priority),
+                        'icon' => $this->priorityIcon((string) $t->priority),
                     ],
                     'channel' => (string) $t->channel,
                     'customer' => $customerNames[(int) $t->customerId] ?? '—',
@@ -159,9 +162,9 @@ final class TicketController extends AbstractController
                     // the custom tag_chips cell renders each {label, href} as a
                     // labelled pill that links to the list filtered by that tag.
                     'tags' => array_map(
-                        static fn (string $tag): array => [
+                        fn (string $tag): array => [
                             'label' => trim($tag),
-                            'href' => '/tickets?search=' . rawurlencode(trim($tag)),
+                            'href' => $this->generateUrl('tickets.index', ['search' => trim($tag)]),
                         ],
                         $tags,
                     ),
@@ -182,7 +185,7 @@ final class TicketController extends AbstractController
             // The create wizard had no UI entry point (only reachable by typing
             // /tickets/new). Now that BasicShell renders page.actions, surface it.
             ->actions([
-                PageBuilder::action('new', 'New ticket', ActionTarget::link('/tickets/new'), ActionIntent::Primary, 'plus'),
+                PageBuilder::action('new', 'New ticket', ActionTarget::link($this->generateUrl('tickets.new')), ActionIntent::Primary, 'plus'),
             ])
             // metrics region → StatRow grid (dashboard layout); keeps the cards out of
             // `content` so they are not double-wrapped in a per-block Card.
@@ -205,7 +208,7 @@ final class TicketController extends AbstractController
                     ['key' => 'tags', 'label' => 'Tags', 'variant' => 'tag_chips'],
                     ['key' => 'created', 'label' => 'Created', 'variant' => 'timestamp', 'timestampFormat' => 'date', 'sortable' => true],
                 ], $rows, [
-                    'rowHref' => '/tickets/{id}',
+                    'rowHref' => $this->routeTemplate('tickets.show'),
                     // Server mode: the table sends page, per_page, sort, direction,
                     // search and filter[...] back as query parameters, and
                     // TicketQueueQuery answers with one filtered, sorted page.
@@ -297,16 +300,16 @@ final class TicketController extends AbstractController
             ->layout('sidebar')
             ->title('#' . $id . ' · ' . $ticket->subject)
             ->subtitle('Ticket detail — status lifecycle + tabbed detail/activity/SLA')
-            ->breadcrumbs(static function (BreadcrumbListBuilderInterface $trail) use ($id): void {
+            ->breadcrumbs(function (BreadcrumbListBuilderInterface $trail) use ($id): void {
                 // Inflector::title() turns the entity name into its list title ("Tickets").
-                $trail->item(Inflector::title('ticket'), '/tickets')->current('#' . $id);
+                $trail->item(Inflector::title('ticket'), $this->generateUrl('tickets.index'))->current('#' . $id);
             })
             ->actions(array_values(array_filter([
-                PageBuilder::action('edit', 'Edit', ActionTarget::link('/tickets/' . $id . '/edit'), ActionIntent::Primary, 'pencil'),
+                PageBuilder::action('edit', 'Edit', ActionTarget::link($this->generateUrl('tickets.edit', ['id' => $id])), ActionIntent::Primary, 'pencil'),
                 $ticket->status !== 'closed' ? $this->closeAction($id) : null,
                 $this->statusGuideAction(),
-                PageBuilder::action('attachments', 'Attachments', ActionTarget::link('/tickets/' . $id . '/attachments'), ActionIntent::Secondary, 'paperclip'),
-                PageBuilder::action('back', 'All tickets', ActionTarget::link('/tickets'), ActionIntent::Secondary, 'arrow-left'),
+                PageBuilder::action('attachments', 'Attachments', ActionTarget::link($this->generateUrl('tickets.attachments', ['id' => $id])), ActionIntent::Secondary, 'paperclip'),
+                PageBuilder::action('back', 'All tickets', ActionTarget::link($this->generateUrl('tickets.index')), ActionIntent::Secondary, 'arrow-left'),
             ])))
             // sidebar layout renders the `main` + `aside` regions (not `content`).
             ->region('main', function (RegionBuilder $region) use ($id, $ticket, $section, $entries, $sla, $commentSchema): void {
@@ -324,7 +327,7 @@ final class TicketController extends AbstractController
                             ['label' => 'Comments', 'entries' => $entries],
                         ]),
                         // The comment form posts to tickets.comments.store.
-                        BlockBuilder::formPanel('comment', '/tickets/' . $id . '/comments', 'POST', $commentSchema, [], null, [
+                        BlockBuilder::formPanel('comment', $this->generateUrl('tickets.comments.store', ['id' => $id]), 'POST', $commentSchema, [], null, [
                             'meta' => ['submitLabel' => 'Add comment'],
                         ]),
                     ]),
@@ -357,7 +360,7 @@ final class TicketController extends AbstractController
 
         // Guard: reaching step 2 without a saved step-1 partial restarts the wizard.
         if ($step === 2 && !$session->has(self::WIZARD_SESSION)) {
-            return $this->redirect('/tickets/new?step=1', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.new', ['step' => 1], Response::HTTP_SEE_OTHER);
         }
 
         $form = $this->renderers->get(RenderTarget::Props)->render($this->form)->props;
@@ -366,12 +369,12 @@ final class TicketController extends AbstractController
         $schema = $this->sectionFor($form['schema'] ?? [], self::WIZARD_STEPS[$step]['section']);
 
         // Step 1 → wizardStore (validates + advances); step 2 → wizardConfirm (creates).
-        $action = $step === 1 ? '/tickets/new' : '/tickets/new/confirm';
+        $action = $this->generateUrl($step === 1 ? 'tickets.wizard.store' : 'tickets.wizard.confirm');
         // Footer holds only Back (step 2 → step 1). The form_panel itself carries the
         // primary submit (Continue/Create) and Cancel, so step 1 needs no footer —
         // avoids the duplicate Cancel the older two-footer wiring produced.
         $footer = $step > 1
-            ? [PageBuilder::action('back', 'Back', ActionTarget::link('/tickets/new?step=' . ($step - 1)), ActionIntent::Secondary, 'arrow-left')]
+            ? [PageBuilder::action('back', 'Back', ActionTarget::link($this->generateUrl('tickets.new', ['step' => $step - 1])), ActionIntent::Secondary, 'arrow-left')]
             : [];
         // The submit advances on step 1 and creates on step 2; Cancel abandons to
         // the queue. Labels ride in form_panel meta (read by the React block).
@@ -381,6 +384,7 @@ final class TicketController extends AbstractController
         // Zod builds optional select/date as z.string() (rejects the renderer's null
         // defaults), which would wrongly block submit. wizardConfirm is the real gate.
         $validation = $step === 1 ? 'both' : 'server';
+        $cancelHref = $this->generateUrl('tickets.index');
 
         $contract = PageBuilder::page('demo.tickets.create')
             ->shell('basic')
@@ -391,9 +395,9 @@ final class TicketController extends AbstractController
                 'steps' => $this->stepIndicator($step),
                 'actions' => $footer,
             ])
-            ->region('content', function (RegionBuilder $region) use ($action, $schema, $values, $submitLabel, $validation): void {
+            ->region('content', function (RegionBuilder $region) use ($action, $schema, $values, $submitLabel, $validation, $cancelHref): void {
                 $region->formPanel('ticket_form', $action, 'POST', $schema, $values, null, [
-                    'meta' => ['validation' => $validation, 'submitLabel' => $submitLabel, 'cancelLabel' => 'Cancel', 'cancelHref' => '/tickets'],
+                    'meta' => ['validation' => $validation, 'submitLabel' => $submitLabel, 'cancelLabel' => 'Cancel', 'cancelHref' => $cancelHref],
                 ]);
             })
             ->build();
@@ -422,7 +426,7 @@ final class TicketController extends AbstractController
     {
         $this->session()->set(self::WIZARD_SESSION, $request->validated());
 
-        return $this->redirect('/tickets/new?step=2', Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('tickets.new', ['step' => 2], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -436,7 +440,7 @@ final class TicketController extends AbstractController
         $session = $this->session();
         $core = (array) ($session->get(self::WIZARD_SESSION) ?? []);
         if ($core === []) {
-            return $this->redirect('/tickets/new?step=1', Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('tickets.new', ['step' => 1], Response::HTTP_SEE_OTHER);
         }
 
         $payload = $this->request?->getPayload()->all() ?? [];
@@ -505,10 +509,10 @@ final class TicketController extends AbstractController
             ->title('Edit ticket #' . $id)
             ->subtitle('Update — the prefilled form_panel submits with PUT')
             ->actions([
-                PageBuilder::action('back', 'All tickets', ActionTarget::link('/tickets'), ActionIntent::Secondary, 'arrow-left'),
+                PageBuilder::action('back', 'All tickets', ActionTarget::link($this->generateUrl('tickets.index')), ActionIntent::Secondary, 'arrow-left'),
             ])
             ->region('content', function (RegionBuilder $region) use ($schema, $values, $id): void {
-                $region->formPanel('ticket_form', '/tickets/' . $id, 'PUT', $schema, $values);
+                $region->formPanel('ticket_form', $this->generateUrl('tickets.update', ['id' => $id]), 'PUT', $schema, $values);
             })
             ->build();
 
@@ -556,13 +560,13 @@ final class TicketController extends AbstractController
             return new JsonResponse(new ActionResult(
                 success: true,
                 notifications: [new Notification(NotificationLevel::Success, $this->messages->text('ticket_closed', 'Ticket closed.'))],
-                redirect: '/tickets/' . $id,
+                redirect: $this->generateUrl('tickets.show', ['id' => $id]),
             ));
         }
 
         $this->flash('success', $this->messages->text('ticket_closed', 'Ticket closed.'));
 
-        return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('tickets.show', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -582,7 +586,7 @@ final class TicketController extends AbstractController
         $this->bus->dispatch(new AddCommentCommand($id, $author !== '' ? $author : 'Agent', (string) $request->validated()['body'], userId: (int) $this->auth->id()));
         $this->flash('success', $this->messages->text('comment_added', 'Comment added.'));
 
-        return $this->redirect('/tickets/' . $id, Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('tickets.show', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -593,7 +597,7 @@ final class TicketController extends AbstractController
         return new Action(
             id: 'close',
             label: 'Close ticket',
-            target: ActionTarget::request('/tickets/' . $id . '/close', HttpMethod::Post),
+            target: ActionTarget::request($this->generateUrl('tickets.close', ['id' => $id]), HttpMethod::Post),
             intent: ActionIntent::Danger,
             icon: 'circle-check',
             confirmation: new Confirmation('Close this ticket?', 'The ticket moves to closed. You can reopen it from the edit form.', 'Close ticket', intent: ActionIntent::Danger),
@@ -775,7 +779,7 @@ final class TicketController extends AbstractController
     }
 
     /** rich_status tone for a ticket priority (one of success/warning/danger/info/neutral). */
-    private static function priorityTone(string $priority): string
+    private function priorityTone(string $priority): string
     {
         return match ($priority) {
             'urgent' => 'danger',
@@ -785,7 +789,7 @@ final class TicketController extends AbstractController
         };
     }
 
-    private static function priorityIcon(string $priority): string
+    private function priorityIcon(string $priority): string
     {
         return match ($priority) {
             'urgent', 'high' => 'flame',

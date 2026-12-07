@@ -13,6 +13,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "build:host": "vite build --config vite.config.custom.ts",
+    "build:dist": "vite build --config vite.config.dist.ts",
     "watch:host": "vite build --config vite.config.custom.ts --watch"
   },
   "dependencies": {

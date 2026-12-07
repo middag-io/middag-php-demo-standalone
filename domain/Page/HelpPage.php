@@ -19,14 +19,22 @@ use Middag\Ui\Page\AbstractPage;
 use Middag\Ui\Page\Contract\PageContractInterface;
 use Middag\Ui\Page\PageBuilder;
 use Middag\Ui\Region\RegionBuilder;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The help page as a page class (AbstractPage): its slug and its contract live
- * together, and HelpController only renders build().
+ * together, and HelpController only renders build(). Its links come from the
+ * router by route name; a quick link to a page the host does not serve (the
+ * Moodle plugin has no coverage page) is left out.
  */
 final class HelpPage extends AbstractPage
 {
     public const SLUG = 'help';
+
+    public function __construct(
+        private readonly UrlGeneratorInterface $urls,
+    ) {}
 
     public function build(): PageContractInterface
     {
@@ -43,26 +51,33 @@ final class HelpPage extends AbstractPage
                     'variant' => 'first_use',
                     'icon' => 'sparkles',
                     'description' => 'New here? Open your first ticket to watch the form pipeline, dual-ORM writes and async SLA escalation in action.',
-                    'cta' => ['label' => 'Open a ticket', 'href' => '/tickets/new'],
+                    'cta' => ['label' => 'Open a ticket', 'href' => $this->urls->generate('tickets.new')],
                 ]);
 
-                $region->actionGrid('links', [
-                    $this->link('go-dashboard', 'Dashboard', 'SLA health, metrics and the ticket trend chart.', 'Open dashboard', 'layout-dashboard', '/', 'primary'),
-                    $this->link('go-tickets', 'Tickets', 'The queue: hand-built cell renderers + the form pipeline.', 'Open tickets', 'inbox', '/tickets', 'secondary'),
-                    $this->link('go-parity', 'Dual-ORM parity', 'The same dataset read the data-mapper and active-record ways.', 'Open parity', 'columns', '/parity', 'secondary'),
-                    $this->link('go-coverage', 'Coverage', 'The CI-enforced surface manifest + the catalogued gaps.', 'Open coverage', 'shield-check', '/coverage', 'secondary'),
-                ]);
+                $region->actionGrid('links', array_values(array_filter([
+                    $this->link('go-dashboard', 'Dashboard', 'SLA health, metrics and the ticket trend chart.', 'Open dashboard', 'layout-dashboard', 'dashboard.index', 'primary'),
+                    $this->link('go-tickets', 'Tickets', 'The queue: hand-built cell renderers + the form pipeline.', 'Open tickets', 'inbox', 'tickets.index', 'secondary'),
+                    $this->link('go-parity', 'Dual-ORM parity', 'The same dataset read the data-mapper and active-record ways.', 'Open parity', 'columns', 'parity.index', 'secondary'),
+                    $this->link('go-coverage', 'Coverage', 'The CI-enforced surface manifest + the catalogued gaps.', 'Open coverage', 'shield-check', 'coverage.index', 'secondary'),
+                ])));
             })
             ->build();
     }
 
     /**
-     * One canonical action_grid item (Action shape + card title/description).
+     * One canonical action_grid item (Action shape + card title/description)
+     * linking to a named route, or null when the host does not serve the route.
      *
-     * @return array<string, mixed>
+     * @return null|array<string, mixed>
      */
-    private function link(string $id, string $title, string $description, string $label, string $icon, string $href, string $intent): array
+    private function link(string $id, string $title, string $description, string $label, string $icon, string $route, string $intent): ?array
     {
+        try {
+            $href = $this->urls->generate($route);
+        } catch (RouteNotFoundException) {
+            return null;
+        }
+
         return [
             'id' => $id,
             'title' => $title,

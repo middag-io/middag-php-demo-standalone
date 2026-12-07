@@ -668,20 +668,204 @@ jobs:
           MIDDAG_MOODLE_ROOT: ${{ github.workspace }}/moodle
         run: vendor/bin/phpunit -c ../demo/tests/Shells/Moodle/phpunit-kits.xml
 
-  # One stable check name for the branch rules: it fails if any job above
-  # failed or was cancelled, so the rules do not list each PHP version of the
-  # matrix. A skipped job does not fail it.
+  # Whether the Moodle E2E job runs: always on a push or a manual run, and on
+  # a pull request only when it touches what the Moodle target is built from
+  # or tested by (domain/, shells/moodle/, ui/, e2e/, the build script, the
+  # locks or this workflow). A job-level condition, not a paths filter on the
+  # trigger: CI required must always report.
+  moodle-e2e-changes:
+    name: Moodle E2E path detection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      moodle: ${{ steps.detect.outputs.moodle }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect the paths of the Moodle target
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/moodle-e2e-changes.sh
+
+  # The core E2E suite against a real Moodle 4.5 site (PHP 8.3, PostgreSQL):
+  # the plugin is built from this checkout with the host-neutral ui bundle,
+  # installed, seeded, served by php -S on the port of its wwwroot, and driven
+  # by the same Playwright suite as the standalone target (E2E_TARGET=moodle).
+  # Mail is off ($CFG->noemailever). Part of CI required.
+  moodle-e2e:
+    name: Playwright E2E core (Moodle 4.5, PHP 8.3, pgsql)
+    needs: [moodle-e2e-changes, license-per-folder]
+    if: needs.moodle-e2e-changes.outputs.moodle == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      db:
+        image: public.ecr.aws/docker/library/postgres:17
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB: moodle
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U moodle -d moodle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+    env:
+      MOODLE_DIR: ${{ github.workspace }}/moodle
+      MOODLE_URL: http://127.0.0.1:8000
+    steps:
+      - name: Export the database port, the work directories and a password
+        env:
+          MAPPED_PORT: ${{ job.services.db.ports['5432'] }}
+        run: |
+          {
+            echo "DB_PORT=${MAPPED_PORT}"
+            echo "MOODLE_DATA=${RUNNER_TEMP}/moodledata"
+            echo "PLUGIN_BUILD=${RUNNER_TEMP}/plugin/middaghelpdesk"
+            # Moodle's password policy asks for a digit, a lower and an upper
+            # case letter and a special character.
+            echo "DEMO_USER_PASSWORD=Demo-$(openssl rand -hex 12)"
+            echo "MOODLE_ADMIN_PASSWORD=Admin-$(openssl rand -hex 12)"
+          } >> "$GITHUB_ENV"
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: demo
+          persist-credentials: false
+
+      - name: Check out Moodle v4.5.17
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: moodle/moodle
+          ref: v4.5.17
+          path: moodle
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: curl, exif, gd, iconv, intl, mbstring, pgsql, soap, sodium, xml, xmlreader, zip
+          ini-values: max_input_vars=5000, memory_limit=1G, opcache.jit=disable
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Build the host-neutral ui bundle
+        working-directory: demo/ui
+        run: |
+          npm ci
+          npm run build:dist
+
+      - name: Build and install the plugin
+        working-directory: demo
+        run: |
+          php bin/build-target moodle --out="$PLUGIN_BUILD" --no-zip
+          cp -a "$PLUGIN_BUILD" "$MOODLE_DIR/local/middaghelpdesk"
+          cp -a shells/moodle/cli "$MOODLE_DIR/local/middaghelpdesk/cli"
+
+      - name: Write config.php
+        run: |
+          mkdir -p "$MOODLE_DATA"
+          cat > "$MOODLE_DIR/config.php" <<'PHP'
+          <?php
+          unset($CFG);
+          global $CFG;
+          $CFG = new stdClass();
+          $CFG->dbtype    = 'pgsql';
+          $CFG->dblibrary = 'native';
+          $CFG->dbhost    = '127.0.0.1';
+          $CFG->dbname    = 'moodle';
+          $CFG->dbuser    = 'moodle';
+          $CFG->dbpass    = 'moodle';
+          $CFG->prefix    = 'mdl_';
+          $CFG->dboptions = ['dbpersist' => 0, 'dbport' => (int) getenv('DB_PORT'), 'dbsocket' => ''];
+          // The URL the browser uses, port included: Moodle redirects to its wwwroot.
+          $CFG->wwwroot   = getenv('MOODLE_URL');
+          $CFG->dataroot  = getenv('MOODLE_DATA');
+          $CFG->admin     = 'admin';
+          $CFG->directorypermissions = 02777;
+          // The E2E logins sign in by email; no mail leaves the runner.
+          $CFG->authloginviaemail = 1;
+          $CFG->noemailever = true;
+          $CFG->debug = E_ALL;
+          $CFG->debugdisplay = 0;
+          require_once(__DIR__ . '/lib/setup.php');
+          PHP
+
+      - name: Install Moodle with the plugin and seed the logins and the help desk
+        working-directory: moodle
+        run: |
+          php admin/cli/install_database.php --agree-license --adminuser=admin --adminpass="$MOODLE_ADMIN_PASSWORD" --adminemail=admin@example.com --fullname=E2E --shortname=E2E
+          php local/middaghelpdesk/cli/seed.php
+          php ../demo/e2e/targets/moodle/seed-domain.php "$MOODLE_DIR/config.php"
+
+      - name: Serve Moodle on the port of its wwwroot
+        working-directory: moodle
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8000 -t . > "${RUNNER_TEMP}/php-s.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null "$MOODLE_URL/login/index.php" && break
+            sleep 1
+          done
+          curl -sf -o /dev/null "$MOODLE_URL/login/index.php"
+
+      - name: Install the E2E dependencies and Chromium
+        working-directory: demo/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the core suite against Moodle
+        working-directory: demo/e2e
+        env:
+          E2E_TARGET: moodle
+          MOODLE_PHP: php
+        run: npx playwright test core/ --project=core --reporter=github,list
+
+      - name: Keep the server log and the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: moodle-e2e
+          path: |
+            ${{ runner.temp }}/php-s.log
+            demo/e2e/test-results
+          retention-days: 7
+
   # The README "Quick start" block, run as written on a fresh checkout:
   # composer install, the React bundle, the seeded SQLite database and
-  # composer serve, then /login and /build/app.js must answer 200. The script
-  # fails on any line of the block it does not know, so the README cannot gain
-  # a step this job does not run. Part of CI required.
+  # composer serve, then /login and /build/app.js must answer 200 and the
+  # seeded supervisor signs in, with DEMO_USER_PASSWORD or, without it, with the
+  # password seed:demo prints. The script fails on any line of the block it
+  # does not know, so the README cannot gain a step this job does not run.
+  # Part of CI required.
   quickstart:
-    name: README quick start
-    runs-on: ubuntu-latest
+    name: README quick start (${{ matrix.password }} password)
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        password: [chosen, printed]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -700,13 +884,16 @@ jobs:
 
       - name: Run the README quick start
         env:
-          DEMO_USER_PASSWORD: quickstart-ci
+          DEMO_USER_PASSWORD: ${{ matrix.password == 'chosen' && 'quickstart-ci' || '' }}
         run: bash .github/scripts/quickstart.sh README.md
 
+  # One stable check name for the branch rules: it fails if any job above
+  # failed or was cancelled, so the rules do not list each PHP version of the
+  # matrix. A skipped job does not fail it.
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

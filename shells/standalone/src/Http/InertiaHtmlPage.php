@@ -55,7 +55,7 @@ final class InertiaHtmlPage
             // Inertia v3 reads the initial page from a JSON <script data-page>;
             // escape `</` so a string value cannot close the tag early.
             . '<script data-page="' . self::APP_ID . '" type="application/json">' . str_replace('</', '<\/', $json) . '</script>'
-            . '<div id="' . self::APP_ID . '"></div>'
+            . '<div id="' . self::APP_ID . '" data-middag-helpdesk-app></div>'
             . '<div id="middag-portals" class="middag-root"></div>'
             . '<script type="module" src="/build/app.js"></script>'
             . '</body></html>',

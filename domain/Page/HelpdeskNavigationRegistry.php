@@ -56,13 +56,16 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
     /** @var array<string, Closure> */
     private array $badges = [];
 
+    /** @var null|list<string> the held capabilities, once resolved */
+    private ?array $held = null;
+
     /**
      * @param Closure(string, array<string, mixed>): string $url              route name + params => URL
-     * @param list<string>                                  $heldCapabilities
+     * @param Closure(): list<string>|list<string>          $heldCapabilities the keys the user holds, or a closure that answers them when a node with a capability is first checked
      */
     public function __construct(
         private readonly Closure $url,
-        private readonly array $heldCapabilities = [],
+        private readonly array|Closure $heldCapabilities = [],
     ) {}
 
     /**
@@ -93,10 +96,10 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
      * navigation registry. A host that serves only some of the app's routes
      * passes their names, and an item whose route it does not serve is left out.
      *
-     * @param list<string>      $capabilities held by the session user
-     * @param null|list<string> $routes       the route names the host serves, or null for all
+     * @param Closure(): list<string>|list<string> $capabilities held by the session user, or a closure that answers them when the tree is built
+     * @param null|list<string>                    $routes       the route names the host serves, or null for all
      */
-    public static function forApp(UrlGeneratorInterface $urls, array $capabilities, ?array $routes = null): self
+    public static function forApp(UrlGeneratorInterface $urls, array|Closure $capabilities, ?array $routes = null): self
     {
         $registry = new self(
             static fn (string $route, array $params): string => $urls->generate($route, $params),
@@ -302,6 +305,12 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
 
     private function allowed(string $key): bool
     {
-        return !isset($this->capabilities[$key]) || \in_array($this->capabilities[$key], $this->heldCapabilities, true);
+        if (!isset($this->capabilities[$key])) {
+            return true;
+        }
+
+        $this->held ??= $this->heldCapabilities instanceof Closure ? ($this->heldCapabilities)() : $this->heldCapabilities;
+
+        return \in_array($this->capabilities[$key], $this->held, true);
     }
 }
