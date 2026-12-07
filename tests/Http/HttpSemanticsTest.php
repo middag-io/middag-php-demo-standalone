@@ -100,7 +100,7 @@ final class HttpSemanticsTest extends DemoTestCase
     #[Test]
     public function aMalformedJsonBodyIs400(): void
     {
-        $response = $this->app->handle($this->malformedJsonPost('application/json'));
+        $response = $this->send($this->malformedJsonPost('application/json'));
 
         self::assertSame(400, $response->getStatusCode());
         self::assertSame(['success' => false, 'error' => 'http_error', 'message' => 'Bad Request'], $this->json($response));
@@ -149,7 +149,7 @@ final class HttpSemanticsTest extends DemoTestCase
     #[Test]
     public function problemJsonAnswersA400Too(): void
     {
-        $response = $this->app->handle($this->malformedJsonPost('application/problem+json'));
+        $response = $this->send($this->malformedJsonPost('application/problem+json'));
 
         self::assertSame(400, $response->getStatusCode());
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));

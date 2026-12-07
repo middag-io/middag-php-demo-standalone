@@ -31,6 +31,7 @@ use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
@@ -194,7 +195,23 @@ abstract class DemoTestCase extends TestCase
             $server['HTTP_X_CSRF_TOKEN'] = $this->csrfToken();
         }
 
-        $request = Request::create($path, $method, $params, $this->cookies, $files, $server);
+        return $this->send(Request::create($path, $method, $params, [], $files, $server));
+    }
+
+    /**
+     * Run a built request through the composition's HTTP kernel, then
+     * terminate it, as a browser sends it: with the cookies the previous
+     * responses set (a cookie the request carries wins), keeping the ones this
+     * response sets.
+     */
+    protected function send(Request $request): Response
+    {
+        foreach ($this->cookies as $name => $value) {
+            if (!$request->cookies->has($name)) {
+                $request->cookies->set($name, $value);
+            }
+        }
+
         $response = $this->app->handle($request);
         $this->app->terminate($request, $response);
 
@@ -203,6 +220,58 @@ abstract class DemoTestCase extends TestCase
         }
 
         return $response;
+    }
+
+    /**
+     * Read the identity as the next request of the test sees it. The
+     * authenticator never starts a session to say who is acting: outside a
+     * request it reads none, and in one it reads the session the request's
+     * cookie names. So the read runs under a request that carries the cookies
+     * the previous responses set, and the request leaves the stack afterwards.
+     *
+     * @template T
+     *
+     * @param Closure(AuthenticatorInterface): T $read
+     *
+     * @return T
+     */
+    protected function asNextRequest(Closure $read): mixed
+    {
+        $stack = $this->service(HttpKernelFactory::REQUEST_STACK_ID);
+        \assert($stack instanceof RequestStack);
+
+        $stack->push(Request::create('/', 'GET', [], $this->cookies));
+
+        try {
+            return $read($this->service(AuthenticatorInterface::class));
+        } finally {
+            $stack->pop();
+        }
+    }
+
+    /** Whether the next request of the test is signed in. */
+    protected function signedIn(): bool
+    {
+        return $this->asNextRequest(static fn (AuthenticatorInterface $auth): bool => $auth->check());
+    }
+
+    /**
+     * The id of the user the next request of the test is signed in as.
+     */
+    protected function signedInId(): int|string|null
+    {
+        return $this->asNextRequest(static fn (AuthenticatorInterface $auth): int|string|null => $auth->id());
+    }
+
+    /**
+     * The session record of the user the next request of the test is signed
+     * in as, or null.
+     *
+     * @return null|array<string, mixed>
+     */
+    protected function signedInUser(): ?array
+    {
+        return $this->asNextRequest(static fn (AuthenticatorInterface $auth): ?array => $auth->user());
     }
 
     /**
