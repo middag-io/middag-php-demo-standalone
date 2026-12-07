@@ -20,6 +20,7 @@ use Middag\Demo\Helpdesk\Persistence\Model\Comment;
 use Middag\Demo\Helpdesk\Persistence\Model\Tag;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Persistence\Repository\CustomerRepository;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Form\Schema\FieldSchemaReader;
 use Middag\Framework\Persistence\Query\RelationRef;
@@ -106,7 +107,9 @@ final class PersistenceSeamsTest extends DemoTestCase
     #[Test]
     public function modelsDeclareTheirEntityTypes(): void
     {
-        // The parity page reads the entity-type registry the models fill.
+        // The parity page reads the entity-type registry the models fill; it
+        // is a supervisor page.
+        $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
         $payload = $this->json($this->handle('GET', '/parity', [], ['HTTP_X_INERTIA' => 'true']));
         $types = [];
         foreach ($payload['props']['contract']['layout']['regions']['content'] ?? [] as $block) {
