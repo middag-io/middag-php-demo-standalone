@@ -47,8 +47,9 @@ final class SessionUninstallTest extends TestCase
         set_transient(WpSessionStorage::transientName(self::OTHER, 'anonymous-id'), '{"attributes":[]}', 3600);
 
         try {
-            self::assertSame(1, $this->metaRows(Kernel::COMPONENT));
-            self::assertSame(2, $this->transientRows(Kernel::COMPONENT), 'the transient and its timeout');
+            // The rows written here, beside any session of the site's own users.
+            self::assertGreaterThanOrEqual(1, $this->metaRows(Kernel::COMPONENT));
+            self::assertGreaterThanOrEqual(2, $this->transientRows(Kernel::COMPONENT), 'the transient and its timeout');
 
             HelpdeskUninstall::dropSessions();
 
