@@ -274,13 +274,14 @@ final class Kernel extends WpKernel
 
     /**
      * Uninstall, on each site, after the library's cleanup (WP-011): the
-     * plugin's tables, its role and its capabilities. Every step works on
+     * plugin's tables, its session rows, its role and its capabilities. Every step works on
      * plain objects, so it reaches every site of a network, which a
      * container-bound uninstall entry (booted on one site) would not.
      */
     protected static function onUninstall(): void
     {
         HelpdeskUninstall::dropTables();
+        HelpdeskUninstall::dropSessions();
         RoleInstaller::uninstall();
     }
 
