@@ -84,14 +84,17 @@ export const moodle: E2ETarget = {
   },
 
   async logout(page: Page): Promise<void> {
-    // Moodle's user menu links to login/logout.php with the sesskey; following
-    // it ends the session and lands off the login page.
-    await page.goto('/my/');
+    // Moodle's user menu links to login/logout.php with the sesskey. It is
+    // followed with the page's request context (same cookies), not a
+    // navigation: the redirect chain of a navigation can be aborted by the
+    // page's own scripts of the dashboard it leaves.
+    await page.goto('/my/', { waitUntil: 'networkidle' });
     const href = await page.locator('a[href*="/login/logout.php"]').first().getAttribute('href');
     if (!href) {
       throw new Error('No logout link in the Moodle user menu');
     }
-    await page.goto(href);
+    expect((await page.request.get(href)).ok()).toBe(true);
+    await page.goto('/my/');
     await expect(page.locator('a[href*="/login/logout.php"]')).toHaveCount(0);
   },
 
