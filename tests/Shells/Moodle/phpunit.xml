@@ -24,6 +24,7 @@
             <file>PrivacyProviderTest.php</file>
             <file>ScheduledTaskRowsTest.php</file>
             <file>TwoPluginsOneSiteTest.php</file>
+            <file>SharedPropsTest.php</file>
         </testsuite>
     </testsuites>
 </phpunit>

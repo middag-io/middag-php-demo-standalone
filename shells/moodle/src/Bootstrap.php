@@ -21,6 +21,10 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Shell\Moodle;
 
+use Middag\Demo\Helpdesk\Shell\Moodle\Navigation\MoodleNavigation;
+use Middag\Demo\Helpdesk\Page\HelpdeskSharedPropsProvider;
+use Middag\Ui\Navigation\Contract\NavigationRegistryInterface;
+use Middag\Demo\Helpdesk\Page\HelpdeskNavigationRegistry;
 use local_middaghelpdesk\task\messenger_adhoc_task;
 use Middag\Demo\Helpdesk\Form\AgentEntitySource;
 use Middag\Demo\Helpdesk\Form\CustomerEntitySource;
@@ -216,6 +220,17 @@ final class Bootstrap
 
         // 5. The modules: the domain's, then the shell's.
         (new ModuleLoader(self::MODULES))->applyTo($builder);
+
+        // On Moodle the adapter's shared props provider owns `auth`,
+        // `navigation`, `theme`, `scope` and `locale`, and a shared prop has one
+        // provider: the domain's provider leaves the composition, and the app
+        // navigation reaches the adapter through the navigation registry, with
+        // the help desk's items for the capabilities the user holds, per page.
+        $builder->removeDefinition(HelpdeskSharedPropsProvider::class);
+        $builder->register(NavigationRegistryInterface::class, HelpdeskNavigationRegistry::class)
+            ->setFactory([MoodleNavigation::class, 'registry'])
+            ->setAutowired(true)
+            ->setShared(false);
 
         // 6. The ids code outside the container reads by id: the privacy
         // delegate reads the repository through Kernel::get().

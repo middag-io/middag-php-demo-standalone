@@ -83,19 +83,41 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
             default => 'dashboard.index',
         };
 
-        return (new self(
+        return self::forApp($urls, $capabilities)->build($activeRoute);
+    }
+
+    /**
+     * The app's navigation items, for a user who holds these capabilities: what
+     * {@see tree()} builds from, and what a host that builds the tree itself
+     * from a route name (the Moodle adapter's shared props) binds as its
+     * navigation registry. A host that serves only some of the app's routes
+     * passes their names, and an item whose route it does not serve is left out.
+     *
+     * @param list<string>      $capabilities held by the session user
+     * @param null|list<string> $routes       the route names the host serves, or null for all
+     */
+    public static function forApp(UrlGeneratorInterface $urls, array $capabilities, ?array $routes = null): self
+    {
+        $registry = new self(
             static fn (string $route, array $params): string => $urls->generate($route, $params),
             $capabilities,
-        ))
-            ->item('dashboard', 'Dashboard', 'dashboard.index', icon: 'layout-dashboard', weight: 10)
-            ->item('tickets', 'Tickets', 'tickets.index', icon: 'inbox', weight: 20)
-            ->item('agents', 'Agents', 'agents.index', icon: 'users', weight: 30)
-            ->item('customers', 'Customers', 'customers.index', icon: 'building', weight: 40)
-            ->item('parity', 'Dual-ORM parity', 'parity.index', icon: 'columns', weight: 50)
-            ->item('coverage', 'Coverage', 'coverage.index', icon: 'shield-check', weight: 60)
-            ->capability('coverage', 'helpdesk:supervise')
-            ->item('help', 'Help', 'help.index', icon: 'help-circle', weight: 70)
-            ->build($activeRoute);
+        );
+
+        foreach ([
+            ['dashboard', 'Dashboard', 'dashboard.index', 'layout-dashboard', 10],
+            ['tickets', 'Tickets', 'tickets.index', 'inbox', 20],
+            ['agents', 'Agents', 'agents.index', 'users', 30],
+            ['customers', 'Customers', 'customers.index', 'building', 40],
+            ['parity', 'Dual-ORM parity', 'parity.index', 'columns', 50],
+            ['coverage', 'Coverage', 'coverage.index', 'shield-check', 60],
+            ['help', 'Help', 'help.index', 'help-circle', 70],
+        ] as [$key, $label, $route, $icon, $weight]) {
+            if ($routes === null || \in_array($route, $routes, true)) {
+                $registry->item($key, $label, $route, icon: $icon, weight: $weight);
+            }
+        }
+
+        return isset($registry->nodes['coverage']) ? $registry->capability('coverage', 'helpdesk:supervise') : $registry;
     }
 
     public function group(

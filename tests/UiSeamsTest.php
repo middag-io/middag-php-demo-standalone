@@ -34,6 +34,8 @@ use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
 
 /**
  * The ui surfaces the demo adds on its pages: breadcrumbs, a request action
@@ -126,6 +128,31 @@ final class UiSeamsTest extends DemoTestCase
 
         self::assertSame(['dashboard', 'tickets', 'agents', 'customers', 'parity', 'help'], array_column($navigation['tree'], 'key'), 'the coverage item needs helpdesk:supervise');
         self::assertSame('/tickets', $navigation['tree'][1]['href']);
+    }
+
+    #[Test]
+    public function theAppNavigationLeavesOutTheRoutesAHostDoesNotServe(): void
+    {
+        $urls = new class implements UrlGeneratorInterface {
+            public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
+            {
+                return '/' . $name;
+            }
+
+            public function setContext(RequestContext $context): void {}
+
+            public function getContext(): RequestContext
+            {
+                return new RequestContext();
+            }
+        };
+
+        $all = HelpdeskNavigationRegistry::forApp($urls, ['helpdesk:supervise'])->build('tickets.index');
+        $served = HelpdeskNavigationRegistry::forApp($urls, ['helpdesk:supervise'], ['dashboard.index', 'tickets.index', 'help.index'])->build('tickets.index');
+
+        self::assertSame(['dashboard', 'tickets', 'agents', 'customers', 'parity', 'coverage', 'help'], array_column($all->jsonSerialize()['tree'], 'key'));
+        self::assertSame(['dashboard', 'tickets', 'help'], array_column($served->jsonSerialize()['tree'], 'key'));
+        self::assertSame('tickets', $served->jsonSerialize()['activeKey']);
     }
 
     #[Test]
