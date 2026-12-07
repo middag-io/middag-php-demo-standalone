@@ -26,9 +26,9 @@ if (!is_string($password) || $password === '') {
 }
 
 $users = [
-    ['helpdesksupervisor', 'demo@middag.io', 'administrator'],
-    ['helpdeskagent', 'agent@middag.io', 'middag_helpdesk_agent'],
-    ['helpdeskplain', 'plain@middag.io', 'subscriber'],
+    ['helpdesksupervisor', 'demo@example.com', 'administrator'],
+    ['helpdeskagent', 'agent@example.com', 'middag_helpdesk_agent'],
+    ['helpdeskplain', 'plain@example.com', 'subscriber'],
 ];
 
 foreach ($users as [$login, $email, $role]) {

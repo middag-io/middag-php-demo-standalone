@@ -48,7 +48,7 @@ final class RestNonceTest extends TestCase
 
         $this->cookies = (string) tempnam(sys_get_temp_dir(), 'helpdesk-cookies-');
         $this->request('GET', '/wp-login.php');
-        $login = $this->request('POST', '/wp-login.php', ['log' => 'demo@middag.io', 'pwd' => $password, 'testcookie' => '1']);
+        $login = $this->request('POST', '/wp-login.php', ['log' => 'demo@example.com', 'pwd' => $password, 'testcookie' => '1']);
         self::assertSame(302, $login['status'], 'the supervisor signs in');
     }
 

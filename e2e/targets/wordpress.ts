@@ -62,10 +62,10 @@ export const wordpress: E2ETarget = {
   loginPath: '/wp-login.php',
   users: {
     get supervisor(): Credentials {
-      return { email: 'demo@middag.io', password: password() };
+      return { email: 'demo@example.com', password: password() };
     },
     get agent(): Credentials {
-      return { email: 'agent@middag.io', password: password() };
+      return { email: 'agent@example.com', password: password() };
     },
   },
 
