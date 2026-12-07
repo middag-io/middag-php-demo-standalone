@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import type { Credentials, E2ETarget, RecurringCommandName } from './contract';
@@ -9,7 +10,7 @@ import type { Credentials, E2ETarget, RecurringCommandName } from './contract';
 /**
  * The Moodle target: the help desk installed as local_middaghelpdesk on a
  * Moodle site that is already serving (the CI job installs it, seeds it and
- * starts php-fpm and nginx; MOODLE_URL is its wwwroot). Every route of the
+ * serves it with PHP's built-in server; MOODLE_URL is its wwwroot). Every route of the
  * domain is a path under the plugin's entry script. Login is Moodle's own
  * screen, by email (the site sets $CFG->authloginviaemail). The queue is
  * Moodle's adhoc task table, drained by admin/cli/adhoc_task.php, and a
@@ -36,7 +37,7 @@ function runCli(script: string, ...args: string[]): string {
     throw new Error('Set MOODLE_DIR to the dirroot of the Moodle site under test.');
   }
   // Moodle 5.1+ keeps admin/ under public/.
-  const dirroot = execFileSync('sh', ['-c', `[ -d "${MOODLE_DIR}/public" ] && echo "${MOODLE_DIR}/public" || echo "${MOODLE_DIR}"`], { encoding: 'utf8' }).trim();
+  const dirroot = existsSync(`${MOODLE_DIR}/public`) ? `${MOODLE_DIR}/public` : MOODLE_DIR;
   const [binary, ...prefix] = COMMAND;
 
   return execFileSync(binary, [...prefix, `${dirroot}/${script}`, ...args], {
