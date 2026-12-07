@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ee01735992b21160f7f1b7f0a616854d",
+    "content-hash": "a04cc8261df9888cfb317e3a412460b9",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -374,16 +374,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.15",
+            "version": "v2.0.0-rc.17",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37"
+                "reference": "a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/c24a1cf8b6572e4e304de14056f681570e3aaf37",
-                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8",
+                "reference": "a632a4358a4e99ef8fcaa37ed04cd94ae5f6fad8",
                 "shasum": ""
             },
             "require": {
@@ -443,6 +443,13 @@
                 "symfony/validator": "^7.4 || ^8.1"
             },
             "conflict": {
+                "doctrine/dbal": "<4.4.5",
+                "sentry/sentry": "<4.0",
+                "symfony/amqp-messenger": "<7.4 || >=8.0,<8.1",
+                "symfony/doctrine-messenger": "<7.4 || >=8.0,<8.1",
+                "symfony/expression-language": "<7.4 || >=8.0,<8.1",
+                "symfony/lock": "<7.4 || >=8.0,<8.1",
+                "symfony/redis-messenger": "<7.4 || >=8.0,<8.1",
                 "webmozart/assert": "<1.11"
             },
             "require-dev": {
@@ -512,8 +519,8 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-07T10:51:26+00:00",
-            "published-time": "2026-12-07T10:53:17+00:00"
+            "time": "2026-12-07T13:07:47+00:00",
+            "published-time": "2026-12-07T13:09:32+00:00"
         },
         {
             "name": "middag-io/ui",
