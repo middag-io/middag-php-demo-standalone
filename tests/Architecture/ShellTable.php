@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
 use FilesystemIterator;
+use Middag\Moodle\Runtime\Kernel;
+use Middag\WordPress\Runtime\WpKernel;
 use PhpToken;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -33,6 +35,9 @@ final class ShellTable
     public const array TARGETS = ['standalone' => 'Standalone', 'moodle' => 'Moodle', 'wordpress' => 'WordPress'];
 
     private const string SHELL_NAMESPACE = 'Middag\Demo\Helpdesk\Shell\\';
+
+    /** The base kernels of the host adapters a plugin Kernel extends. */
+    private const array HOST_KERNELS = [Kernel::class, WpKernel::class];
 
     /**
      * @return array<string, array{kind: string, reason: string, calls: string, shipped: string}> class => row
@@ -212,6 +217,103 @@ final class ShellTable
     }
 
     /**
+     * @return list<string> the plugin kernels of the shell: classes that extend the base kernel of a host adapter
+     */
+    public static function pluginKernels(string $shell): array
+    {
+        $kernels = [];
+
+        foreach (self::declaredClasses($shell) as $class => $relative) {
+            if (array_intersect(PhpFacts::of($shell . '/' . $relative)->extends, self::HOST_KERNELS) !== []) {
+                $kernels[] = $class;
+            }
+        }
+
+        return $kernels;
+    }
+
+    /**
+     * @return list<array{callback: string, file: string, kind: string, reaches: string}> the rows of the host callbacks table of a target
+     */
+    public static function callbackRows(string $record, string $target): array
+    {
+        return array_map(
+            static fn (array $cells): array => ['callback' => $cells[0], 'file' => $cells[1] ?? '', 'kind' => $cells[2] ?? '', 'reaches' => $cells[3] ?? ''],
+            self::rows(self::section($record, '### ' . self::TARGETS[$target] . ' host callbacks')),
+        );
+    }
+
+    /**
+     * @return list<string> problems: a callback row whose kind is not "user" or "system"
+     */
+    public static function invalidCallbackKinds(string $record, string $target): array
+    {
+        $problems = [];
+
+        foreach (self::callbackRows($record, $target) as $row) {
+            if (!\in_array($row['kind'], ['user', 'system'], true)) {
+                $problems[] = $row['callback'] . ' has the kind "' . $row['kind'] . '", not "user" or "system"';
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The host callbacks the shell's code declares or registers that are not
+     * a row of its callbacks table: a function declared outside a class (a
+     * Moodle lib.php or db/upgrade.php callback), a Moodle task or privacy
+     * class, a WordPress hook added with add_action(), add_filter() or
+     * add_shortcode(), the activation and deactivation hooks and
+     * uninstall.php.
+     *
+     * @return list<string> problems
+     */
+    public static function unlistedCallbacks(string $shell, string $record, string $target): array
+    {
+        $rows = self::callbackRows($record, $target);
+        $callbacks = implode("\n", array_column($rows, 'callback'));
+        $files = implode("\n", array_column($rows, 'file'));
+        $problems = [];
+
+        foreach (self::phpFiles($shell) as $relative => $path) {
+            $contents = (string) file_get_contents($path);
+
+            foreach (self::functions($path) as $function) {
+                if (!str_contains($callbacks, '`' . $function . '()`')) {
+                    $problems[] = $relative . ': the callback ' . $function . '() has no row';
+                }
+            }
+
+            if (preg_match('#^classes/(task|privacy)/#', $relative) === 1) {
+                $listed = str_contains($callbacks, basename($relative, '.php') . '::') || str_contains($files, '`' . $relative . '`');
+                if (!$listed) {
+                    $problems[] = $relative . ': the host class has no callback row';
+                }
+            }
+
+            preg_match_all("/\\badd_(?:action|filter|shortcode)\\(\\s*'([^']+)'/", $contents, $hooks);
+            foreach ($hooks[1] as $hook) {
+                if (!str_contains($callbacks, '`' . $hook . '`')) {
+                    $problems[] = $relative . ': the hook ' . $hook . ' has no row';
+                }
+            }
+
+            foreach (['activation', 'deactivation'] as $lifecycle) {
+                if (str_contains($contents, 'register_' . $lifecycle . '_hook(') && !\in_array($lifecycle, array_column($rows, 'callback'), true)) {
+                    $problems[] = $relative . ': the ' . $lifecycle . ' hook has no row';
+                }
+            }
+
+            if ($relative === 'uninstall.php' && !\in_array('uninstall', array_column($rows, 'callback'), true)) {
+                $problems[] = $relative . ': the uninstall callback has no row';
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
      * @return array<string, string> fully qualified class => path relative to the shell folder
      */
     public static function declaredClasses(string $shell): array
@@ -287,6 +389,28 @@ final class ShellTable
     }
 
     /**
+     * @return list<string> the functions the file declares outside a class
+     */
+    private static function functions(string $path): array
+    {
+        $tokens = array_values(array_filter(PhpToken::tokenize((string) file_get_contents($path)), static fn (PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT])));
+        $functions = [];
+        $depth = 0;
+
+        foreach ($tokens as $i => $token) {
+            if ($token->text === '{' || $token->is([T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
+                ++$depth;
+            } elseif ($token->text === '}') {
+                --$depth;
+            } elseif ($depth === 0 && $token->is(T_FUNCTION) && isset($tokens[$i + 1]) && $tokens[$i + 1]->is(T_STRING)) {
+                $functions[] = $tokens[$i + 1]->text;
+            }
+        }
+
+        return $functions;
+    }
+
+    /**
      * @param list<PhpToken> $tokens
      */
     private static function attributeThenClass(array $tokens, int $index): bool
@@ -333,7 +457,7 @@ final class ShellTable
             }
 
             $cells = array_map(trim(...), explode(' | ', trim(substr($line, 1, -1))));
-            if (\in_array($cells[0], ['Class', 'File'], true)) {
+            if (\in_array($cells[0], ['Class', 'File', 'Callback'], true)) {
                 continue;
             }
 
