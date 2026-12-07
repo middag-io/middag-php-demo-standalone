@@ -29,6 +29,7 @@
             <exclude>tests/Shells/WordPress/NonceBindingTest.php</exclude>
             <exclude>tests/Shells/WordPress/SiteBrowser.php</exclude>
             <exclude>tests/Shells/WordPress/RestNonceTest.php</exclude>
+            <exclude>tests/Shells/WordPress/RoleInstallerTest.php</exclude>
             <exclude>tests/Shells/WordPress/SecurityBindingsTest.php</exclude>
             <exclude>tests/Shells/WordPress/SessionUninstallTest.php</exclude>
             <exclude>tests/Shells/WordPress/WpSchemaMatchesDomainTest.php</exclude>

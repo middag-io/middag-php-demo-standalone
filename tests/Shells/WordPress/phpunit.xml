@@ -25,6 +25,7 @@
             <file>AttachmentStoreTest.php</file>
             <file>NonceBindingTest.php</file>
             <file>RestNonceTest.php</file>
+            <file>RoleInstallerTest.php</file>
             <file>SecurityBindingsTest.php</file>
             <file>SessionUninstallTest.php</file>
             <file>WpSchemaMatchesDomainTest.php</file>
