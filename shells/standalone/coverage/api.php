@@ -290,6 +290,7 @@ return [
     'Middag\\Framework\\Kernel\\HostContext' => ['status' => 'host', 'reason' => 'A host-adapter contract or conformance kit; the moodle and wordpress adapters implement and run it in their own suites.'],
     'Middag\\Framework\\Kernel\\Loader\\HookfileLoader' => ['status' => 'gap', 'reason' => 'The demo ships its own loader (DemoHookfileLoader) over HookfileLoaderInterface instead of extending this base.'],
     'Middag\\Framework\\Kernel\\Manager\\HookManager' => ['status' => 'covered', 'artifact' => 'tests/HooksModuleTest.php', 'tests' => ['HooksModuleTest::filterChainRespectsPriorityOrder', 'HooksModuleTest::createdActionIsRegistered']],
+    'Middag\\Framework\\Kernel\\Module\\AbstractHookRegister' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
     'Middag\\Framework\\Kernel\\Module\\AbstractModule' => ['status' => 'covered', 'artifact' => 'domain/HelpdeskModule.php', 'tests' => ['HooksModuleTest::filterChainRespectsPriorityOrder']],
     'Middag\\Framework\\Kernel\\Module\\ModuleLoader' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
     'Middag\\Framework\\Kernel\\ServiceDiscovery' => ['status' => 'gap', 'reason' => 'Not exercised directly by the standalone help desk; the composition may reach it internally.'],
