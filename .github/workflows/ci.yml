@@ -640,6 +640,13 @@ jobs:
           require_once(is_file(__DIR__ . '/lib/setup.php') ? __DIR__ . '/lib/setup.php' : __DIR__ . '/public/lib/setup.php');
           PHP
 
+      # Moodle's PHPUnit refuses to start without the en_AU.UTF-8 locale,
+      # which the runner image does not ship.
+      - name: Generate the locale Moodle's PHPUnit requires
+        run: |
+          sudo locale-gen en_AU.UTF-8
+          locale -a | grep -qi '^en_AU\.utf-\?8$'
+
       - name: Initialise Moodle's PHPUnit environment with the plugin
         run: php "$MOODLE_DOCROOT/admin/tool/phpunit/cli/init.php"
 
