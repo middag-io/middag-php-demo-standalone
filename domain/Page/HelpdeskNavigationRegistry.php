@@ -309,10 +309,7 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
             return true;
         }
 
-        if ($this->held === null) {
-            $held = $this->heldCapabilities;
-            $this->held = $held instanceof Closure ? $held() : $held;
-        }
+        $this->held ??= $this->heldCapabilities instanceof Closure ? ($this->heldCapabilities)() : $this->heldCapabilities;
 
         return \in_array($this->capabilities[$key], $this->held, true);
     }
