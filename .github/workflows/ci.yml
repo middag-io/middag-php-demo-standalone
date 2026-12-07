@@ -733,7 +733,10 @@ jobs:
             echo "DB_PORT=${MAPPED_PORT}"
             echo "MOODLE_DATA=${RUNNER_TEMP}/moodledata"
             echo "PLUGIN_BUILD=${RUNNER_TEMP}/plugin/middaghelpdesk"
-            echo "DEMO_USER_PASSWORD=$(openssl rand -hex 12)"
+            # Moodle's password policy asks for a digit, a lower and an upper
+            # case letter and a special character.
+            echo "DEMO_USER_PASSWORD=Demo-$(openssl rand -hex 12)"
+            echo "MOODLE_ADMIN_PASSWORD=Admin-$(openssl rand -hex 12)"
           } >> "$GITHUB_ENV"
 
       - name: Check out the repository
@@ -809,7 +812,7 @@ jobs:
       - name: Install Moodle with the plugin and seed the logins and the help desk
         working-directory: moodle
         run: |
-          php admin/cli/install_database.php --agree-license --adminuser=admin --adminpass="$(openssl rand -hex 12)" --adminemail=admin@example.com --fullname=E2E --shortname=E2E
+          php admin/cli/install_database.php --agree-license --adminuser=admin --adminpass="$MOODLE_ADMIN_PASSWORD" --adminemail=admin@example.com --fullname=E2E --shortname=E2E
           php local/middaghelpdesk/cli/seed.php
           php ../demo/e2e/targets/moodle/seed-domain.php "$MOODLE_DIR/config.php"
 
