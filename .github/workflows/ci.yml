@@ -729,14 +729,18 @@ jobs:
         env:
           MAPPED_PORT: ${{ job.services.db.ports['5432'] }}
         run: |
+          demo_password="Demo-$(openssl rand -hex 12)"
+          admin_password="Admin-$(openssl rand -hex 12)"
+          echo "::add-mask::${demo_password}"
+          echo "::add-mask::${admin_password}"
           {
             echo "DB_PORT=${MAPPED_PORT}"
             echo "MOODLE_DATA=${RUNNER_TEMP}/moodledata"
             echo "PLUGIN_BUILD=${RUNNER_TEMP}/plugin/middaghelpdesk"
             # Moodle's password policy asks for a digit, a lower and an upper
             # case letter and a special character.
-            echo "DEMO_USER_PASSWORD=Demo-$(openssl rand -hex 12)"
-            echo "MOODLE_ADMIN_PASSWORD=Admin-$(openssl rand -hex 12)"
+            echo "DEMO_USER_PASSWORD=${demo_password}"
+            echo "MOODLE_ADMIN_PASSWORD=${admin_password}"
           } >> "$GITHUB_ENV"
 
       - name: Check out the repository
@@ -925,9 +929,11 @@ jobs:
         env:
           MAPPED_PORT: ${{ job.services.db.ports['3306'] }}
         run: |
+          demo_password="Demo-$(openssl rand -hex 12)"
+          echo "::add-mask::${demo_password}"
           {
             echo "WORDPRESS_DB_HOST=127.0.0.1:${MAPPED_PORT}"
-            echo "DEMO_USER_PASSWORD=Demo-$(openssl rand -hex 12)"
+            echo "DEMO_USER_PASSWORD=${demo_password}"
           } >> "$GITHUB_ENV"
 
       - name: Check out the repository
@@ -943,7 +949,7 @@ jobs:
           extensions: curl, gd, intl, mbstring, mysqli, xml, zip
           ini-values: memory_limit=1G, opcache.jit=disable
           coverage: none
-          tools: composer:v2, wp-cli
+          tools: composer:v2, wp-cli:2.12.0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -1048,7 +1054,7 @@ jobs:
           php-version: '8.4'
           extensions: curl, gd, intl, mbstring, mysqli, xml, zip
           coverage: none
-          tools: composer:v2, wp-cli
+          tools: composer:v2, wp-cli:2.12.0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
