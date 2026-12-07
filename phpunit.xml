@@ -18,6 +18,8 @@
             <exclude>tests/Shells/Moodle/PrivacyProviderTest.php</exclude>
             <exclude>tests/Shells/Moodle/ScheduledTaskRowsTest.php</exclude>
             <exclude>tests/Shells/Moodle/MessengerAdhocTaskTest.php</exclude>
+            <exclude>tests/Shells/Moodle/TwoPluginsOneSiteTest.php</exclude>
+            <exclude>tests/Shells/Moodle/fixtures</exclude>
             <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
             <exclude>tests/Shells/Moodle/Support</exclude>
         </testsuite>
