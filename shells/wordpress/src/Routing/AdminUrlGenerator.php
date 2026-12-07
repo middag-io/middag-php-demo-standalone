@@ -35,7 +35,9 @@ final readonly class AdminUrlGenerator implements UrlGeneratorInterface
     public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
     {
         if ($name === self::LOGOUT) {
-            return wp_logout_url();
+            // wp_logout_url() escapes its query for HTML (`&amp;`); the ui
+            // takes the URL itself, so the escape is undone.
+            return html_entity_decode(wp_logout_url(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
 
         $path = $this->router->generate($name, $parameters);
