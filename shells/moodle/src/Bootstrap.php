@@ -22,6 +22,8 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Shell\Moodle;
 
 use local_middaghelpdesk\task\messenger_adhoc_task;
+use Middag\Demo\Helpdesk\Form\AgentEntitySource;
+use Middag\Demo\Helpdesk\Form\CustomerEntitySource;
 use Middag\Demo\Helpdesk\HelpdeskModule;
 use Middag\Demo\Helpdesk\Http\AgentController;
 use Middag\Demo\Helpdesk\Http\AttachmentController;
@@ -38,17 +40,23 @@ use Middag\Framework\Bus\DependencyInjection\MessengerConfigurator;
 use Middag\Framework\Bus\DependencyInjection\MessengerDefinitions;
 use Middag\Framework\Bus\DependencyInjection\MessengerOptions;
 use Middag\Framework\Bus\DependencyInjection\TransportOptions;
+use Middag\Framework\Filesystem\Contract\FilesystemInterface;
+use Middag\Framework\Form\EntitySourceRegistry;
 use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Framework\Http\Inertia\InertiaConfiguration;
 use Middag\Framework\Kernel\Container\HostVisibilityPass;
 use Middag\Framework\Kernel\Container\KernelPasses;
+use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
 use Middag\Framework\Kernel\FrameworkDefaults;
 use Middag\Framework\Kernel\Module\AbstractModule;
 use Middag\Framework\Kernel\Module\ModuleLoader;
 use Middag\Framework\Kernel\ServiceDiscovery;
+use Middag\Framework\Security\Contract\SignatureVerifierInterface;
+use Middag\Framework\Security\HmacSignatureVerifier;
 use Middag\Framework\Shared\Util\Environment;
 use Middag\Moodle\Bus\MoodleFailureTransport;
 use Middag\Moodle\Cache\MoodleMucAdapter;
+use Middag\Moodle\Filesystem\MoodledataFilesystem;
 use Middag\Moodle\Http\Contract\RouterInterface;
 use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
 use Middag\Moodle\Runtime\MoodleBootstrap;
@@ -56,6 +64,7 @@ use Middag\Moodle\Runtime\MoodleContainerCache;
 use Middag\Moodle\Security\MoodleCapabilityMap;
 use Middag\Moodle\Support\OutputSupport;
 use moodle_url;
+use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -167,11 +176,27 @@ final class Bootstrap
             ->setArguments([Kernel::CAPABILITIES]);
         $bootstrap = new MoodleBootstrap(Kernel::COMPONENT, failureTable: self::FAILURE_TABLE);
         $bootstrap->configure($builder);
+        // middag-io/moodle 2.0.0-rc.17 registers the config resolver without
+        // its component, which the constructor requires; give it the plugin's.
+        $builder->getDefinition(ConfigResolverInterface::class)->setArguments([Kernel::COMPONENT]);
         $builder->register(InertiaConfiguration::class, InertiaConfiguration::class)
             ->setFactory([self::class, 'inertia'])
             ->setArguments([new Reference(RouterInterface::class)]);
         $builder->register('cache.app', MoodleMucAdapter::class)
             ->setArguments([Kernel::COMPONENT, self::CACHE_AREA]);
+        // The entity sources of the ticket form's pickers, as the standalone
+        // shell registers them.
+        $builder->register(EntitySourceRegistry::class, EntitySourceRegistry::class)
+            ->addMethodCall('register', ['helpdesk_customers', new Reference(CustomerEntitySource::class)])
+            ->addMethodCall('register', ['helpdesk_agents', new Reference(AgentEntitySource::class)]);
+        // The webhook signer: the framework's HMAC verifier over the clock, as
+        // the standalone runtime binds it (the adapter has no other).
+        $builder->register(SignatureVerifierInterface::class, HmacSignatureVerifier::class)
+            ->setArgument('$clock', new Reference(ClockInterface::class, ContainerBuilder::NULL_ON_INVALID_REFERENCE));
+        // The attachment store: the adapter's filesystem under moodledata,
+        // in the component's folder, which the web server never serves (DEMO-002).
+        $builder->register(FilesystemInterface::class, MoodledataFilesystem::class)
+            ->setArguments([Kernel::COMPONENT]);
 
         // 3. The HTTP kernel and Messenger: the domain's async transport on
         // Moodle's adhoc tasks, failures in the plugin's own table (MDL-027).
