@@ -668,20 +668,23 @@ jobs:
           MIDDAG_MOODLE_ROOT: ${{ github.workspace }}/moodle
         run: vendor/bin/phpunit -c ../demo/tests/Shells/Moodle/phpunit-kits.xml
 
-  # One stable check name for the branch rules: it fails if any job above
-  # failed or was cancelled, so the rules do not list each PHP version of the
-  # matrix. A skipped job does not fail it.
   # The README "Quick start" block, run as written on a fresh checkout:
   # composer install, the React bundle, the seeded SQLite database and
-  # composer serve, then /login and /build/app.js must answer 200. The script
-  # fails on any line of the block it does not know, so the README cannot gain
-  # a step this job does not run. Part of CI required.
+  # composer serve, then /login and /build/app.js must answer 200 and the
+  # seeded supervisor signs in, with DEMO_USER_PASSWORD or, without it, with the
+  # password seed:demo prints. The script fails on any line of the block it
+  # does not know, so the README cannot gain a step this job does not run.
+  # Part of CI required.
   quickstart:
-    name: README quick start
-    runs-on: ubuntu-latest
+    name: README quick start (${{ matrix.password }} password)
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        password: [chosen, printed]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -700,9 +703,12 @@ jobs:
 
       - name: Run the README quick start
         env:
-          DEMO_USER_PASSWORD: quickstart-ci
+          DEMO_USER_PASSWORD: ${{ matrix.password == 'chosen' && 'quickstart-ci' || '' }}
         run: bash .github/scripts/quickstart.sh README.md
 
+  # One stable check name for the branch rules: it fails if any job above
+  # failed or was cancelled, so the rules do not list each PHP version of the
+  # matrix. A skipped job does not fail it.
   ci-required:
     name: CI required
     if: always()

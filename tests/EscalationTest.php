@@ -91,7 +91,9 @@ final class EscalationTest extends DemoTestCase
         $ticket = new Ticket(['subject' => 'Late urgent', 'status' => 'open', 'priority' => 'urgent', 'channel' => 'web', 'customer_id' => 1, 'due_at' => time() - 60, 'created_at' => time()]);
         $ticket->save();
 
-        // The sweep runs as system work: a scheduler or cron run, outside any request.
+        // setUp() signed the agent in, so the session holds a user; the sweep
+        // still runs as system work: a scheduler or cron run, outside any request.
+        self::assertNotNull($this->signedInId(), 'the session holds a user');
         $this->bus()->dispatch(new SweepSlaCommand());
 
         self::assertSame([null], $this->queuedUsers(), 'system work stamps no user, even while the session holds one');
