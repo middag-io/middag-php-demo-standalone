@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6d43615871d7d1362668c661dc5cbf3d",
+    "content-hash": "ee01735992b21160f7f1b7f0a616854d",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -374,16 +374,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.14",
+            "version": "v2.0.0-rc.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "117c1e24d800ff1d9d2bde30ce8284c39c2866cb"
+                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/117c1e24d800ff1d9d2bde30ce8284c39c2866cb",
-                "reference": "117c1e24d800ff1d9d2bde30ce8284c39c2866cb",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/c24a1cf8b6572e4e304de14056f681570e3aaf37",
+                "reference": "c24a1cf8b6572e4e304de14056f681570e3aaf37",
                 "shasum": ""
             },
             "require": {
@@ -398,6 +398,7 @@
                 "nyholm/psr7": "^1.8.2",
                 "php": "^8.3",
                 "phpdocumentor/reflection-docblock": "^5.2 || ^6.0",
+                "psr/cache": "^2.0 || ^3.0",
                 "psr/clock": "^1.0",
                 "psr/container": "^2.0",
                 "psr/event-dispatcher": "^1.0",
@@ -409,6 +410,7 @@
                 "psr/log": "^3.0",
                 "psr/simple-cache": "^2.0 || ^3.0",
                 "symfony/cache": "^7.4 || ^8.1",
+                "symfony/cache-contracts": "^3.6",
                 "symfony/clock": "^7.4 || ^8.1",
                 "symfony/config": "^7.4 || ^8.1",
                 "symfony/console": "^7.4 || ^8.1",
@@ -418,6 +420,7 @@
                 "symfony/event-dispatcher-contracts": "^3.5",
                 "symfony/finder": "^7.4 || ^8.1",
                 "symfony/http-client": "^7.4 || ^8.1",
+                "symfony/http-client-contracts": "^3.4.4",
                 "symfony/http-foundation": "^7.4 || ^8.1",
                 "symfony/http-kernel": "^7.4 || ^8.1",
                 "symfony/mailer": "^7.4 || ^8.1",
@@ -433,6 +436,7 @@
                 "symfony/security-core": "^7.4 || ^8.1",
                 "symfony/security-csrf": "^7.4 || ^8.1",
                 "symfony/serializer": "^7.4 || ^8.1",
+                "symfony/service-contracts": "^3.6",
                 "symfony/translation": "^7.4 || ^8.1",
                 "symfony/translation-contracts": "^3.6",
                 "symfony/uid": "^7.4 || ^8.1",
@@ -462,7 +466,6 @@
             "suggest": {
                 "doctrine/dbal": "DbalSchemaBuilderAdapter — standalone schema/migrations via DBAL (^4.4.5)",
                 "ext-curl": "Recommended transport extension for Symfony HttpClient in production.",
-                "league/flysystem": "FlysystemFilesystem — FilesystemInterface impl for cloud/abstract storage (^3.0)",
                 "middag-io/moodle": "Moodle host adapter (^2.0)",
                 "middag-io/wordpress": "WordPress host adapter (^2.0)",
                 "phpunit/phpunit": "Runs the conformance kits (the Conformance namespaces) in a host adapter's own test suite; never needed in production (^11.0)",
@@ -509,8 +512,8 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-06T20:31:59+00:00",
-            "published-time": "2026-12-06T20:33:41+00:00"
+            "time": "2026-12-07T10:51:26+00:00",
+            "published-time": "2026-12-07T10:53:17+00:00"
         },
         {
             "name": "middag-io/ui",
