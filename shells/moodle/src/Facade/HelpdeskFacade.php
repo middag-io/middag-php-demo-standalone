@@ -25,9 +25,9 @@ use Middag\Framework\Kernel\Facade\AbstractFacade;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * The facade base of the help-desk product on Moodle: its own slot, never the
+ * The facade base of the help-desk plugin on Moodle: its own slot, never the
  * default one (FW-016, FW-022). The domain uses no facade; the base holds the
- * product's slot.
+ * plugin's slot.
  */
 #[Exclude]
 abstract class HelpdeskFacade extends AbstractFacade

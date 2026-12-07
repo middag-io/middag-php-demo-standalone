@@ -39,7 +39,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 /**
  * Adds the ticket list to the site navigation for a user the gate grants the
  * ticket list action. A failed boot leaves the navigation as it is and logs
- * one critical line (MDL-026, "Two products in one process", rule 4).
+ * one critical line (MDL-026, "Two plugins in one process", rule 4).
  */
 function local_middaghelpdesk_extend_navigation(global_navigation $navigation): void
 {

@@ -136,7 +136,7 @@ final class Bootstrap
     private function __construct() {}
 
     /**
-     * The builder of the product's kernel: the dumped container on a warm boot,
+     * The builder of the plugin's kernel: the dumped container on a warm boot,
      * else the container built, compiled and dumped now; then the router and
      * its routes handed in.
      */

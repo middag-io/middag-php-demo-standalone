@@ -31,10 +31,10 @@ use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
- * The help-desk product's kernel on Moodle (MDL-026). Every entry script,
+ * The help-desk plugin's kernel on Moodle (MDL-026). Every entry script,
  * callback and task of the plugin calls a static method of this class, and
- * the adapter's base kernel keeps one instance per product class, so a
- * callback of the help-desk never reads the kernel of another product.
+ * the adapter's base kernel keeps one instance per plugin class, so a
+ * callback of the help-desk never reads the kernel of another plugin.
  */
 #[Exclude]
 final class Kernel extends MoodleKernel

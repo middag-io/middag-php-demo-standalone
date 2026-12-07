@@ -36,7 +36,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 
 /**
  * The plugin's privacy provider. Every request goes to the adapter's
- * delegate with the product's kernel (MDL-009), which calls the plugin's
+ * delegate with the plugin's kernel (MDL-009), which calls the plugin's
  * HelpdeskPrivacyRepository; a failed boot throws, so the privacy manager
  * reports the component failed instead of reading an empty answer.
  */
