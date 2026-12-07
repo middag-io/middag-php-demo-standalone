@@ -81,6 +81,7 @@ final class provider implements \core_privacy\local\metadata\provider, \core_pri
             'fields' => [
                 'body' => 'privacy:metadata:failed:body',
                 'headers' => 'privacy:metadata:failed:headers',
+                'transport' => 'privacy:metadata:failed:transport',
                 'timecreated' => 'privacy:metadata:failed:timecreated',
             ],
             'summary' => 'privacy:metadata:failed',

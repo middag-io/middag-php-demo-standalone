@@ -125,16 +125,16 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
   - `attachments.user_id`: who uploaded the file;
   - `agents.user_id`: the site user who works as the agent, 0 for none.
 - 0 is no user. The user ids never reach JSON: each entity lists them in `HIDDEN`, each model in `$hidden`.
-- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads and their agent link are exported too.
+- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads, their linked agent and their failed messages are exported too.
 - Delete keeps each row in place, so the conversation of the other users keeps its order and context, as Moodle's forums do:
   - a comment loses its user, author name and body and gets `deleted_at`;
-  - a ticket the user opened loses its opener, its description, the tags its opener typed (column and pivot), and its subject, which becomes `[deleted]`;
+  - a ticket the user opened loses its opener, its description, the tags its opener typed (column and pivot), and its subject, which becomes `[deleted]`; a tag no other ticket carries goes, and a tag another ticket carries stays;
   - the responsible and the agent link go to 0; the assigned agent stays, but its name becomes `[deleted]` and its email goes, since they were the user's identity;
-  - the Messenger failure table is emptied: a message that failed for good may quote a subject, and no column ties it to a user;
+  - the user's rows of the Messenger failure table go. A row keeps the envelope of a message that failed for good: its body is the command's payload, and on Moodle the only asynchronous command is the escalation, whose payload is a ticket id, a priority and a reason, with no personal data. The mailer is synchronous. Its headers carry the id of the user the message ran as, in the `user-context` stamp, which ties the row to that user. The other rows stay, so one user's request does not empty the retry backlog of the others;
   - an upload goes, the row and its file, and so does the summary file of each ticket the user opened (`tickets/<id>/summary.txt`, which quotes the subject), after the other changes commit.
 - No row the domain writes on its own quotes personal text: the SLA monitor's comment names the ticket by its id, not by its subject.
 - The new-ticket mail goes to the help desk's own mailbox outside the site. The provider declares it as an external location.
-- `customers` and `agents` carry a name and an email but no site user id. The provider declares them in its metadata, and no request reaches them by user.
+- `customers` carry a name and an email but no site user id. The provider declares them in its metadata, and no request reaches them by user. An agent's name and email are reached through its `user_id`.
 
 ### Translations
 

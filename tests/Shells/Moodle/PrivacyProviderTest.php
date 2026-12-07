@@ -24,6 +24,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use local_middaghelpdesk\privacy\provider;
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
@@ -92,12 +93,20 @@ final class PrivacyProviderTest extends provider_testcase
         $DB->insert_record(self::PREFIX . 'tickets', $this->ticket('Dora asks', 'Dora writes.', (int) $this->dora->id, $agent, (int) $this->eva->id));
         $DB->insert_record(self::PREFIX . 'attachments', ['ticket_id' => $this->ticketA, 'user_id' => (int) $this->alice->id, 'token' => str_repeat('a', 32), 'name' => 'jam.txt', 'type' => 'text/plain', 'size' => 3, 'status' => 'attached', 'created_at' => 40]);
 
-        // A message that failed for good: its body quotes Alice's subject.
-        $DB->insert_record(self::PREFIX . 'failed', ['body' => 'New ticket #1: Alice cannot print', 'headers' => '{}', 'transport' => 'async', 'timecreated' => 50]);
-        // Alice's ticket carries the tags she typed, in the column and the pivot.
-        $tag = $DB->insert_record(self::PREFIX . 'tags', ['name' => 'printer']);
-        $DB->set_field(self::PREFIX . 'tickets', 'tags', 'printer', ['id' => $this->ticketA]);
-        $DB->insert_record(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA, 'tag_id' => $tag]);
+        // Messages that failed for good, as the framework's serializer writes
+        // them: one ran as Alice, one as Bruno, one as no user.
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketA, (int) $this->alice->id, 50));
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (int) $this->bruno->id, 51));
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, null, 52));
+        // Alice's ticket carries the tags she typed, in the column and the
+        // pivot: `printer` only on her ticket, `shared` on Bruno's too.
+        $printer = $DB->insert_record(self::PREFIX . 'tags', ['name' => 'printer']);
+        $shared = $DB->insert_record(self::PREFIX . 'tags', ['name' => 'shared']);
+        $DB->set_field(self::PREFIX . 'tickets', 'tags', 'printer,shared', ['id' => $this->ticketA]);
+        $DB->set_field(self::PREFIX . 'tickets', 'tags', 'shared', ['id' => $this->ticketB]);
+        $DB->insert_record(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA, 'tag_id' => $printer]);
+        $DB->insert_record(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA, 'tag_id' => $shared]);
+        $DB->insert_record(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketB, 'tag_id' => $shared]);
 
         // The files the plugin keeps in its moodledata folder: Alice's upload
         // and the summary of each ticket, which quotes the subject.
@@ -143,6 +152,7 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame(['Alice first', "Alice on Bruno's"], array_column($writer->get_data([Kernel::COMPONENT, 'comments'])->comments, 'body'));
         self::assertSame(['jam.txt'], array_column($writer->get_data([Kernel::COMPONENT, 'attachments'])->attachments, 'name'));
         self::assertEmpty($writer->get_data([Kernel::COMPONENT, 'tickets_responsible']));
+        self::assertSame([50], array_column($writer->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'), 'only the message that ran as her');
 
         writer::reset();
         $this->export($this->bruno);
@@ -157,6 +167,26 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertSame(['Bruno needs a laptop'], array_column($writer->get_data([Kernel::COMPONENT, 'tickets_opened'])->tickets, 'subject'));
         self::assertSame(['Bruno answers'], array_column($writer->get_data([Kernel::COMPONENT, 'comments'])->comments, 'body'));
         self::assertSame(['bruno@example.com'], array_column($writer->get_data([Kernel::COMPONENT, 'agent'])->agents, 'email'));
+    }
+
+    public function testAFailedMessageAloneMakesItsUserKnownExportedAndDeleted(): void
+    {
+        global $DB;
+
+        $system = (int) context_system::instance()->id;
+        $DB->insert_record(self::PREFIX . 'failed', $this->failed($this->ticketB, (int) $this->carla->id, 53));
+
+        self::assertSame([$system], array_map('intval', provider::get_contexts_for_userid((int) $this->carla->id)->get_contextids()));
+        $userlist = new userlist(context_system::instance(), Kernel::COMPONENT);
+        provider::get_users_in_context($userlist);
+        self::assertContains((int) $this->carla->id, array_map('intval', $userlist->get_userids()));
+
+        $this->export($this->carla);
+        self::assertSame([53], array_column(writer::with_context(context_system::instance())->get_data([Kernel::COMPONENT, 'failed_messages'])->messages, 'timecreated'));
+
+        provider::delete_data_for_user(new approved_contextlist($this->carla, Kernel::COMPONENT, [$system]));
+        self::assertSame([50, 51, 52], $this->failedTimes());
+        self::assertSame([], provider::get_contexts_for_userid((int) $this->carla->id)->get_contextids());
     }
 
     public function testDeletingOneUserAnonymisesTheirRowsInPlaceAndLeavesTheOtherUserIntact(): void
@@ -202,7 +232,7 @@ final class PrivacyProviderTest extends provider_testcase
             'comments' => ['user_id', 'author', 'body', 'created_at', 'deleted_at'],
             'attachments' => ['user_id', 'ticket_id', 'name', 'type', 'size', 'created_at'],
             'agents' => ['user_id', 'name', 'email'],
-            'failed' => ['body', 'headers', 'timecreated'],
+            'failed' => ['body', 'headers', 'transport', 'timecreated'],
             'customers' => ['name', 'email', 'phone', 'company'],
         ] as $table => $expected) {
             self::assertEqualsCanonicalizing($expected, $fields[self::PREFIX . $table] ?? [], $table);
@@ -233,6 +263,7 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
         self::assertSame(3, $DB->count_records(self::PREFIX . 'tickets'), 'the tickets stay');
         self::assertSame(3, $DB->count_records(self::PREFIX . 'comments'), 'the comments stay in place');
+        self::assertSame([52], $this->failedTimes(), 'only the message that ran as no user stays');
     }
 
     public function testARequestOutsideTheSystemContextChangesNothing(): void
@@ -268,7 +299,9 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertFalse($this->pluginFileExists('attachments/' . str_repeat('a', 32)), 'the upload file goes with its row');
         self::assertNull($ticket->tags, 'the tags Alice typed go');
         self::assertSame(0, $DB->count_records(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketA]));
-        self::assertSame(0, $DB->count_records(self::PREFIX . 'failed'), 'a failed message may quote her subject');
+        self::assertSame([51, 52], $this->failedTimes(), 'her failed message goes, the others stay');
+        self::assertFalse($DB->record_exists(self::PREFIX . 'tags', ['name' => 'printer']), 'a tag no other ticket carries goes');
+        self::assertTrue($DB->record_exists(self::PREFIX . 'tags', ['name' => 'shared']), "a tag Bruno's ticket carries stays");
         self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)), 'the summary quotes the subject');
         self::assertSame([], provider::get_contexts_for_userid((int) $this->alice->id)->get_contextids());
     }
@@ -288,6 +321,41 @@ final class PrivacyProviderTest extends provider_testcase
         self::assertNull($answer->deleted_at);
         self::assertSame(1, $DB->count_records(self::PREFIX . 'agents', ['user_id' => (int) $this->bruno->id]));
         self::assertTrue($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketB)));
+        self::assertSame(1, $DB->count_records(self::PREFIX . 'ticket_tags', ['ticket_id' => $this->ticketB]));
+    }
+
+    /**
+     * A failure row as the framework's CommandSerializer writes it: the
+     * escalation's payload, and the user it ran as in the `user-context` stamp.
+     *
+     * @return array<string, int|string>
+     */
+    private function failed(int $ticketId, ?int $userId, int $time): array
+    {
+        $headers = ['type' => EscalateSlaCommand::class];
+        if ($userId !== null) {
+            $headers['X-Message-Stamp-user-context'] = json_encode([['userId' => $userId]], JSON_THROW_ON_ERROR);
+        }
+
+        return [
+            'body' => json_encode(['ticketId' => $ticketId, 'priority' => 'high', 'reason' => 'created'], JSON_THROW_ON_ERROR),
+            'headers' => json_encode($headers, JSON_THROW_ON_ERROR),
+            'transport' => 'async',
+            'timecreated' => $time,
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function failedTimes(): array
+    {
+        global $DB;
+
+        $times = array_map('intval', array_values($DB->get_fieldset_sql('SELECT timecreated FROM {' . self::PREFIX . 'failed}')));
+        sort($times);
+
+        return $times;
     }
 
     private function writeFile(string $path, string $contents): void
