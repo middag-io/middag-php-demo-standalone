@@ -5,8 +5,9 @@
  * The differences catalog (DEMO-004): every way a target, or a viewport of a
  * target, departs from the others in something a spec can see. A spec that
  * skips or narrows a check names the id of its entry (see
- * scripts/check-skips.mjs, which CI runs), so no exclusion exists outside this
- * table.
+ * scripts/check-skips.mjs, which CI runs), and a target that does not run a
+ * whole spec lists it in its excludedSpecs with the id of its entry, so no
+ * exclusion exists outside this table.
  */
 export interface Difference {
   /** Stable id a spec cites in its skip reason. */
@@ -68,7 +69,47 @@ export const DIFFERENCES: readonly Difference[] = [
     scenario: 'extended: breadcrumb',
     reason: 'The shell collapses the breadcrumb trail on small screens.',
   },
+  {
+    id: 'fault-server',
+    targets: ['moodle', 'wordpress'],
+    scenario: 'extended: fault/ (maintenance flag, isolated database, mail outbox, crash route)',
+    reason: 'The fault server is a second standalone server (DEMO_FAULT_MODE=1) on its own database, with mail capture and a maintenance flag file; a host serves one site and has no such mode.',
+  },
+  {
+    id: 'coverage-catalogue',
+    targets: ['moodle', 'wordpress'],
+    scenario: 'extended: the coverage page',
+    reason: 'The coverage catalogue (/coverage) is a page of the standalone shell; the host plugins do not serve it.',
+  },
+  {
+    id: 'cors-option',
+    targets: ['moodle', 'wordpress'],
+    scenario: 'extended: ticket API, CORS allowlist',
+    reason: 'The global CORS allowlist is an option of the standalone composition (StandaloneApp::create); a host plugin leaves cross-origin requests to its host.',
+  },
+  {
+    id: 'host-error-page',
+    targets: ['moodle', 'wordpress'],
+    scenario: 'extended: not-found page',
+    reason: 'The body of the 404 page is the host page; the status is the same, so the spec asserts the body and its way back only where the demo draws the page.',
+  },
+  {
+    id: 'no-second-plugin',
+    targets: ['standalone', 'wordpress'],
+    scenario: 'extended: two plugins on one site',
+    reason: 'The probe needs a second framework-based plugin served on the same site and session: the standalone app is one application, and the WordPress site of the E2E job installs no fixture plugin.',
+  },
 ];
 
 /** The ids of the catalog, for the skip check. */
 export const DIFFERENCE_IDS: ReadonlySet<string> = new Set(DIFFERENCES.map((d) => d.id));
+
+/** Whether the catalog entry `id` applies to the target `targetId`; an unknown id throws. */
+export function differs(targetId: string, id: string): boolean {
+  const entry = DIFFERENCES.find((d) => d.id === id);
+  if (!entry) {
+    throw new Error(`Unknown differences catalog id "${id}".`);
+  }
+
+  return entry.targets === '*' || entry.targets.includes(targetId);
+}
