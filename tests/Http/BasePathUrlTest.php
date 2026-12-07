@@ -208,6 +208,43 @@ final class BasePathUrlTest extends DemoTestCase
         yield 'served under a sub-path' => ['/app/index.php'];
     }
 
+    #[Test]
+    #[DataProvider('servedPaths')]
+    public function theErrorPageLinksBackToTheDashboardUnderTheBaseUrl(string $prefix, string $scriptName, string $baseUrl): void
+    {
+        $response = $this->firstVisit($prefix, $scriptName, '/no-such-page');
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertStringContainsString('<a href="' . $baseUrl . '/">Back to the dashboard</a>', (string) $response->getContent());
+    }
+
+    #[Test]
+    #[DataProvider('servedPaths')]
+    public function theFirstVisitLoadsTheAssetsUnderTheBasePath(string $prefix, string $scriptName, string $baseUrl, string $basePath): void
+    {
+        $response = $this->firstVisit($prefix, $scriptName, '/help');
+        $html = (string) $response->getContent();
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('<link rel="stylesheet" href="' . $basePath . '/build/style.css">', $html);
+        self::assertStringContainsString('<script type="module" src="' . $basePath . '/build/app.js"></script>', $html);
+    }
+
+    /**
+     * The URL prefix of a request, its front controller, and the base URL and
+     * base path Symfony derives from them.
+     *
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function servedPaths(): iterable
+    {
+        yield 'served at the root' => ['', '/index.php', '', ''];
+
+        yield 'served through the front controller of a sub-path' => ['/app/index.php', '/app/index.php', '/app/index.php', '/app'];
+
+        yield 'served under a rewritten sub-path' => ['/app', '/app/index.php', '/app', '/app'];
+    }
+
     /**
      * Send a request to `$path` of the app, under the base path of the test.
      *
@@ -229,6 +266,20 @@ final class BasePathUrlTest extends DemoTestCase
         }
 
         return $this->send(Request::create('http://localhost' . $this->base . $path, $method, $params, [], $files, $server));
+    }
+
+    /**
+     * A first (non-Inertia) browser visit to `$path`, served under `$prefix`
+     * by the front controller `$scriptName`.
+     */
+    private function firstVisit(string $prefix, string $scriptName, string $path): Response
+    {
+        return $this->send(Request::create('http://localhost' . $prefix . $path, 'GET', [], [], [], [
+            'SCRIPT_NAME' => $scriptName,
+            'SCRIPT_FILENAME' => '/var/www/html' . $scriptName,
+            'PHP_SELF' => $scriptName,
+            'HTTP_ACCEPT' => 'text/html',
+        ]));
     }
 
     /**
