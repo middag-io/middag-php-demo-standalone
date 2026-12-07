@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
+use CURLFile;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use PHPUnit\Framework\Assert;
 
@@ -86,8 +87,28 @@ final readonly class SiteBrowser
     }
 
     /**
+     * A multipart POST of one file under the field `file`, with the form fields.
+     *
      * @param array<string, string> $form
      * @param list<string>          $headers
+     *
+     * @return array{status: int, body: string, location: string}
+     */
+    public function upload(string $path, string $name, string $contents, array $form = [], array $headers = []): array
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'helpdesk-upload-');
+        file_put_contents($file, $contents);
+
+        try {
+            return $this->request('POST', $path, [...$form, 'file' => new CURLFile($file, 'text/plain', $name)], $headers);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    /**
+     * @param array<string, CURLFile|string> $form
+     * @param list<string>                   $headers
      *
      * @return array{status: int, body: string, location: string}
      */
@@ -106,7 +127,8 @@ final readonly class SiteBrowser
         ]);
 
         if ($method === 'POST') {
-            curl_setopt($curl, CURLOPT_POSTFIELDS, http_build_query($form));
+            $multipart = array_filter($form, static fn (CURLFile|string $value): bool => $value instanceof CURLFile) !== [];
+            curl_setopt($curl, CURLOPT_POSTFIELDS, $multipart ? $form : http_build_query($form));
         }
 
         $body = curl_exec($curl);
