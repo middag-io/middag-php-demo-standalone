@@ -57,9 +57,11 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  *  - the Messenger messages that failed for good and name the user: a row
  *    names a user only when a `UserContextStamp` on it does, and every user
  *    id of its `user-context` header is tied to it, not only the last one
- *    the message ran as. The demo's escalations (TicketHooks, the SLA sweep) are
- *    dispatched without the stamp, so their rows have no owner, and they
- *    carry no personal data.
+ *    the message ran as. The bus stamps who is acting when it sends (FW-008):
+ *    an escalation that TicketHooks sends while a user opens a high or
+ *    urgent ticket names that user, so its row is that user's; the SLA sweep
+ *    runs as system work and stamps no user, so its rows have no owner.
+ *    Neither carries personal data in its body.
  *
  * Export writes the opened tickets and the comments whole, the tickets the
  * user was responsible of without their subject or description (they are the

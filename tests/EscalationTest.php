@@ -25,6 +25,7 @@ use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
+use Middag\Framework\Bus\Context\UserContextStamp;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Database\Contract\SqlDialectInterface;
 use Middag\Framework\Database\Enum\Capability;
@@ -36,6 +37,7 @@ use RuntimeException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
 
 /**
  * Async SLA escalation: creating a high/urgent ticket fires `demo.ticket.created`,
@@ -70,6 +72,29 @@ final class EscalationTest extends DemoTestCase
         $this->drain();
         self::assertSame(0, $this->queued());
         self::assertSame(1, $this->escalationCount($ticketId), 'escalation comment written on drain');
+    }
+
+    #[Test]
+    public function anEscalationSentWhileAUserActsCarriesThatUser(): void
+    {
+        $response = $this->handle('POST', '/api/tickets', ['subject' => 'Production outage', 'customer_id' => '1', 'priority' => 'urgent', 'channel' => 'web'], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+
+        $agent = $this->signedInId();
+        self::assertNotNull($agent);
+        self::assertSame([$agent], $this->queuedUsers(), 'the bus stamps who opened the ticket on the escalation it sends');
+    }
+
+    #[Test]
+    public function theSweepSendsItsEscalationsWithNoUser(): void
+    {
+        $ticket = new Ticket(['subject' => 'Late urgent', 'status' => 'open', 'priority' => 'urgent', 'channel' => 'web', 'customer_id' => 1, 'due_at' => time() - 60, 'created_at' => time()]);
+        $ticket->save();
+
+        // The sweep runs as system work: a scheduler or cron run, outside any request.
+        $this->bus()->dispatch(new SweepSlaCommand());
+
+        self::assertSame([null], $this->queuedUsers(), 'system work stamps no user, even while the session holds one');
     }
 
     #[Test]
@@ -301,6 +326,27 @@ final class EscalationTest extends DemoTestCase
         $ticket->save();
 
         return (int) $ticket->getKey();
+    }
+
+    /**
+     * The user each queued envelope was stamped with, read back from the
+     * transport as a worker reads it.
+     *
+     * @return list<int|string|null>
+     */
+    private function queuedUsers(): array
+    {
+        $receiver = $this->service('messenger.transport.async');
+        \assert($receiver instanceof ReceiverInterface);
+
+        $users = [];
+        foreach ($receiver->get() as $envelope) {
+            $stamp = $envelope->last(UserContextStamp::class);
+            self::assertInstanceOf(UserContextStamp::class, $stamp, 'every sent envelope carries a user context stamp');
+            $users[] = $stamp->getUserId();
+        }
+
+        return $users;
     }
 
     private function bus(): MessageBusInterface
