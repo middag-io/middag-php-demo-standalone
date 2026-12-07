@@ -28,6 +28,7 @@ use Middag\Ui\Shared\ValueObject\SharedAuth;
 use Middag\Ui\Shared\ValueObject\SharedTheme;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RouteCollection;
 
 /**
  * The help desk's Inertia shared props: the signed-in user as the ui
@@ -43,6 +44,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
         private AuthenticatorInterface $authenticator,
         private UrlGeneratorInterface $urls,
         private CapabilityCheckerInterface $checker,
+        private RouteCollection $routes,
     ) {}
 
     public function provide(Request $request): array
@@ -74,7 +76,7 @@ final readonly class HelpdeskSharedPropsProvider implements SharedPropsProviderI
                     return new NavigationTree();
                 }
 
-                return HelpdeskNavigationRegistry::tree($this->urls, $this->capabilities(), $request->getPathInfo());
+                return HelpdeskNavigationRegistry::tree($this->urls, $this->capabilities(), $request->getPathInfo(), array_keys($this->routes->all()));
             },
             'locale' => 'en',
             'theme' => static fn (): SharedTheme => new SharedTheme(ThemeMode::Light),
