@@ -23,8 +23,9 @@
 #      WP-Cron event of the frequency command.
 #
 # With --no-action-scheduler it stops after step 3 and proves the activation
-# failure instead: `wp plugin activate` fails, the plugin stays inactive and
-# the log names the command that needs Action Scheduler.
+# failure instead: `wp plugin activate` fails, the plugin stays inactive, the
+# log names the command that needs Action Scheduler, and the site holds no
+# table and no WP-Cron event of the plugin.
 #
 # Environment: WORDPRESS_DIR, WORDPRESS_URL, WORDPRESS_DB_HOST,
 # WORDPRESS_DB_NAME, WORDPRESS_DB_USER, WORDPRESS_DB_PASSWORD,
@@ -109,7 +110,16 @@ if [ "$with_action_scheduler" = 0 ]; then
   # The fatal error of the activation is logged (WP_DEBUG_LOG), not displayed.
   grep -o 'Middag\\Demo\\Helpdesk\\Schedule\\SweepSlaCommand needs Action Scheduler[^.]*' "$dir/wp-content/debug.log" | head -1 \
     || die "the activation failure does not name SweepSlaCommand"
-  echo "The activation without Action Scheduler failed and named the command."
+  # The failure comes before the activation creates anything: no table of the
+  # plugin and no session sweep.
+  tables="$(wp db query "SHOW TABLES LIKE '%middag_helpdesk_%'" --skip-column-names)"
+  [ -z "$tables" ] || die "a failed activation left tables behind: $tables"
+
+  if wp cron event list --fields=hook --format=csv | grep -q 'middag-helpdesk'; then
+    die "a failed activation left a WP-Cron event of the plugin behind"
+  fi
+
+  echo "The activation without Action Scheduler failed before creating anything and named the command."
   exit 0
 fi
 

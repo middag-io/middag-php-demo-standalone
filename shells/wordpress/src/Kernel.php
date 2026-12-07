@@ -258,17 +258,26 @@ final class Kernel extends WpKernel
     }
 
     /**
-     * Activation, on each site WordPress activates the plugin on (a network
-     * activation reaches every site of the network, WP-011), after the
-     * adapter's schema step: the recurring commands
-     * need Action Scheduler (SweepSlaCommand has a cron expression, WP-010,
-     * rule 30), so activation stops here with the adapter's message when it
-     * is not loaded; then the plugin's role and capabilities.
+     * The activation hook of the main file: the recurring commands need
+     * Action Scheduler (SweepSlaCommand has a cron expression, WP-010, rule
+     * 30), so activation stops with the adapter's message when it is not
+     * loaded, before the adapter's activation creates the tables or schedules
+     * anything; then the adapter's activation, on each site WordPress
+     * activates the plugin on (WP-011).
      */
-    protected static function onActivate(): void
+    public static function activatePlugin(bool $networkWide = false): void
     {
         ActionSchedulerRequirement::assert(SweepSlaCommand::class);
 
+        self::activate($networkWide);
+    }
+
+    /**
+     * Activation, on each site, after the adapter's schema step: the plugin's
+     * role and capabilities.
+     */
+    protected static function onActivate(): void
+    {
         RoleInstaller::install();
     }
 
