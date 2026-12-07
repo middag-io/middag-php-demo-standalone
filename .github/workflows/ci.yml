@@ -337,7 +337,7 @@ jobs:
         run: node scripts/check-projects.mjs
 
       # The core suite of DEMO-004 on the standalone target, with its own HTML
-      # and JSON reports; the JSON report must hold the nine core titles passed.
+      # and JSON reports; the JSON report must hold the eleven core titles passed.
       - name: Run the core suite (standalone target)
         working-directory: e2e
         env:
@@ -346,7 +346,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report-core/results.json
         run: npx playwright test core/ --reporter=github,html,json
 
-      - name: Check the core report holds the nine core scenarios passed
+      - name: Check the core report holds the eleven core scenarios passed
         working-directory: e2e
         run: node scripts/check-core-report.mjs playwright-report-core/results.json
 

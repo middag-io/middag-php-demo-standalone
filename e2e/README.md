@@ -50,8 +50,10 @@ Specs build URLs with `route(target, path)`, read a URL back with `pathOf(target
 
 `core/` holds one test per scenario, the same on every target: open a ticket,
 comment, close through a danger Confirmation, permission denied, CSRF (403
-`csrf_token_mismatch`), queue processed, scheduled task, flash list, and
-validation (422 `validation_failed` plus the Inertia field error). It signs in
+`csrf_token_mismatch`), queue processed, scheduled task, flash list,
+validation (422 `validation_failed` plus the Inertia field error), a host
+account with no help-desk capability denied (403 on `/tickets`), and login
+required (a guest is sent to the login of the host). It signs in
 per test and runs serially, because the triggers drain shared host state.
 
 ### The differences catalog
