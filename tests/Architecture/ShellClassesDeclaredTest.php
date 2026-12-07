@@ -24,8 +24,10 @@ use PHPUnit\Framework\TestCase;
  * Every shell folder holds exactly the classes and class-less PHP files of its
  * closed tables in DEMO-002, read from the decision record itself; each row has
  * a valid reason, "Calls" and "Shipped"; every class sits under the namespace of
- * its folder; no shell declares an anonymous class; each shell has one module.
- * The fixture shells under Fixtures/Shell each make one check fail.
+ * its folder; no shell declares an anonymous class; each shell has one module
+ * and each host shell one plugin Kernel; every host callback the shell
+ * declares or registers is a row of its callbacks table, with the kind "user"
+ * or "system". The fixture shells under Fixtures/Shell each make one check fail.
  *
  * @internal
  */
@@ -83,11 +85,43 @@ final class ShellClassesDeclaredTest extends TestCase
     }
 
     #[Test]
-    public function oneModulePerShell(): void
+    public function oneModulePerShellAndOneKernelPerHost(): void
     {
         foreach ($this->shells() as $target => $shell) {
             self::assertCount(1, ShellTable::modules($shell), 'shells/' . $target . ' has exactly one module');
+            self::assertCount($target === 'standalone' ? 0 : 1, ShellTable::pluginKernels($shell), 'shells/' . $target . ' has the plugin Kernels of its target');
         }
+
+        self::assertSame([], ShellTable::pluginKernels(__DIR__ . '/Fixtures/Shell/HostWithoutKernel/moodle'), 'the fixture host shell has no plugin Kernel');
+        self::assertCount(1, ShellTable::modules(__DIR__ . '/Fixtures/Shell/HostWithoutKernel/moodle'));
+    }
+
+    #[Test]
+    public function callbackKindIsStated(): void
+    {
+        foreach (array_keys($this->shells()) as $target) {
+            if ($target !== 'standalone') {
+                self::assertNotSame([], ShellTable::callbackRows($this->record(), $target), 'the DEMO-002 ' . $target . ' callbacks table was read');
+            }
+            self::assertSame([], ShellTable::invalidCallbackKinds($this->record(), $target));
+        }
+
+        $fixture = (string) file_get_contents(__DIR__ . '/Fixtures/Shell/UnlistedCallback/table.md');
+        self::assertSame(['`local_fixture_before_footer()` has the kind "sometimes", not "user" or "system"'], ShellTable::invalidCallbackKinds($fixture, 'moodle'));
+    }
+
+    #[Test]
+    public function hostCallbacksAreListed(): void
+    {
+        foreach ($this->shells() as $target => $shell) {
+            self::assertSame([], ShellTable::unlistedCallbacks($shell, $this->record(), $target));
+        }
+
+        $directory = __DIR__ . '/Fixtures/Shell/UnlistedCallback';
+        self::assertSame(
+            ['lib.php: the callback local_fixture_extend_navigation() has no row'],
+            ShellTable::unlistedCallbacks($directory . '/moodle', (string) file_get_contents($directory . '/table.md'), 'moodle'),
+        );
     }
 
     #[Test]
