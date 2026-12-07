@@ -24,6 +24,7 @@
             <file>AccessDeclarationsTest.php</file>
             <file>RestNonceTest.php</file>
             <file>SecurityBindingsTest.php</file>
+            <file>SessionUninstallTest.php</file>
             <file>WpSchemaMatchesDomainTest.php</file>
         </testsuite>
     </testsuites>
