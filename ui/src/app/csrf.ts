@@ -14,7 +14,8 @@ export const CSRF_HEADER = "X-CSRF-Token";
  * action. A host that also sets the readable `XSRF-TOKEN` cookie gets the same
  * value from the cookie; WordPress sets no such cookie, so the prop is the
  * only carrier there. The token is read from the first page (the JSON
- * `<script data-page>` of the mount) and refreshed on every navigation.
+ * `<script data-page>` of the mount) and refreshed on every navigation, and it
+ * is sent only to the page's own origin.
  */
 export function installCsrfHeader(mount: HTMLElement): void {
   let token = tokenOf(readPage(mount));
@@ -24,12 +25,22 @@ export function installCsrfHeader(mount: HTMLElement): void {
   });
 
   http.onRequest((config) => {
-    if (token === "") {
+    // The token goes to this page's origin only, never to another site.
+    if (token === "" || !isSameOrigin(config.url)) {
       return config;
     }
 
     return { ...config, headers: { ...config.headers, [CSRF_HEADER]: token } };
   });
+}
+
+/** Whether a request URL, absolute or relative, points at the origin of this page. */
+export function isSameOrigin(url: string): boolean {
+  try {
+    return new URL(url, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
 }
 
 function readPage(mount: HTMLElement): unknown {
