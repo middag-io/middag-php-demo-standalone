@@ -30,7 +30,7 @@ E2E_TARGET=wordpress WORDPRESS_URL=http://127.0.0.1:8000 WORDPRESS_DIR=/path/to/
 |---|---|---|
 | `baseURL`, `routePrefix`, `url()` | `http://localhost:$E2E_PORT` (default 8080), no prefix | `$WORDPRESS_URL`; `url()` puts a domain path in the `route` argument of the plugin's admin page (`/wp-admin/admin.php?page=middag-helpdesk&route=/tickets`), and `/help` on the front route `/middag-helpdesk/help` |
 | `loginPath`, `login()` | `/login`, the shell's own form | `/wp-login.php`, by email |
-| `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` | the same emails, created by `shells/wordpress/dev/seed-users.php` |
+| `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` | `demo@example.com` (supervisor), `agent@example.com` (agent), created by `shells/wordpress/dev/seed-users.php`, password `DEMO_USER_PASSWORD` |
 | `writeHeaders()` | `X-CSRF-Token` from the `XSRF-TOKEN` cookie | `X-CSRF-Token` from the page's `csrfToken` prop (WordPress sets no `XSRF-TOKEN` cookie) |
 | `drainQueue()` | `targets/standalone/drain-queue.php`: the framework `WorkerFactory` over `async` with `stopWhenIdle`, so it returns when the queue is empty (test-only; `messenger:consume` has no idle stop) | `wp action-scheduler run --group=middag-helpdesk` |
 | `runScheduledTask()` | `targets/standalone/run-recurring.php <command class>`: dispatches the `#[RecurringCommand]` now, since the scheduler transport fires on the clock (test-only, never in an artifact) | `wp middag-helpdesk recurring run <command>`, the adapter's operator command |

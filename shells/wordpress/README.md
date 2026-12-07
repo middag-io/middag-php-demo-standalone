@@ -93,9 +93,9 @@ routes take WordPress's `wp_rest` nonce. Login, the nonce check and the
 capability check are the adapter's; this folder holds none of them.
 
 For a test site, `dev/seed-users.php` (`wp eval-file --use-include`) creates
-three users with the password in `DEMO_USER_PASSWORD`: `demo@middag.io`
-(administrator), `agent@middag.io` (`middag_helpdesk_agent`) and
-`plain@middag.io` (subscriber, no help-desk capability).
+three users with the password in `DEMO_USER_PASSWORD`: `demo@example.com`
+(administrator), `agent@example.com` (`middag_helpdesk_agent`) and
+`plain@example.com` (subscriber, no help-desk capability).
 
 ## Two copies of the libraries on one site
 
