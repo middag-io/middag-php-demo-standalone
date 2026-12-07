@@ -159,9 +159,9 @@ Generated from `middag-io/framework` v2.0.0-rc.21 and `middag-io/ui` v2.0.0-rc.8
 | `Http\ArgumentResolver\RouteScalarValueResolver` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Http\ArgumentResolver\UnresolvableClosureArgumentValueResolver` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Http\Attribute\Auth` | covered | `domain/Http/TicketController.php` | `HttpTest::apiRejectsUnauthenticatedWith401`<br>`HttpTest::showExistingIdSucceedsWhenAuthenticated` | — |
-| `Http\Attribute\Cors` | covered | `domain/Http/TicketApiController.php` | `HttpSeamsTest::corsAnswersOnlyTheAllowedOrigin` | `api/tickets.spec.ts › answers CORS for the allowed origin only and stamps a request id` |
+| `Http\Attribute\Cors` | covered | `domain/Http/TicketApiController.php` | `HttpSeamsTest::corsAnswersOnlyTheAllowedOrigin` | `api/tickets.spec.ts › answers CORS for the allowed origin only` |
 | `Http\Attribute\Csrf` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
-| `Http\Attribute\Middleware` | covered | `domain/Http/TicketApiController.php` | `HttpSeamsTest::apiRouteMiddlewareStampsATimeOrderedRequestId` | `api/tickets.spec.ts › answers CORS for the allowed origin only and stamps a request id` |
+| `Http\Attribute\Middleware` | covered | `domain/Http/TicketApiController.php` | `HttpSeamsTest::apiRouteMiddlewareStampsATimeOrderedRequestId` | `api/tickets.spec.ts › stamps a request id` |
 | `Http\Auth\CapabilityReference` | covered | `domain/Security/SuperviseCapability.php` | `AgentContractTest::listShowsSupervisorColumnsWhenCapabilityHeld` | — |
 | `Http\Auth\CapabilityRequirement` | covered | `domain/Http/AgentController.php` | `AgentContractTest::listShowsSupervisorColumnsWhenCapabilityHeld`<br>`UserSeedTest::theSeededAgentIsDeniedTheSupervisorSurface` | `auth/capability.spec.ts › an agent without helpdesk:supervise gets no supervisor surface` |
 | `Http\Auth\DeclarationScope` | covered | Set by the kernel on each requirement it joins from the #[Auth] declarations. | `HttpTest::apiRejectsUnauthenticatedWith401` | — |
@@ -181,7 +181,7 @@ Generated from `middag-io/framework` v2.0.0-rc.21 and `middag-io/ui` v2.0.0-rc.8
 | `Http\Contract\ContainerAwareInterface` | covered | Reached through AbstractController. | `HttpTest::indexWithXInertiaHeaderReturnsJson` | — |
 | `Http\Contract\ControllerInterface` | covered | Reached through AbstractController. | `HttpTest::indexWithXInertiaHeaderReturnsJson` | — |
 | `Http\Contract\DeferrableInterface` | gap | The demo declares no deferred prop. | — | — |
-| `Http\Contract\ExceptionRendererInterface` | covered | `shells/standalone/src/Http/ErrorPageRenderer.php` | `HttpSeamsTest::unknownRouteRendersTheNotFoundPage` | `errors/not-found.spec.ts › an unknown route renders the 404 error page` |
+| `Http\Contract\ExceptionRendererInterface` | covered | `shells/standalone/src/Http/ErrorPageRenderer.php` | `HttpSeamsTest::unknownRouteRendersTheNotFoundPage` | `errors/not-found.spec.ts › an unknown route renders the 404 error page with a way back to the dashboard` |
 | `Http\Contract\FormRequestInterface` | covered | Reached through AbstractFormRequest. | `TicketContractTest::wizardAdvancesThroughStepsAndCreatesWithMergedData` | — |
 | `Http\Contract\IgnoreFirstLoadInterface` | gap | The demo declares no prop that skips the first load. | — | — |
 | `Http\Contract\MergeableInterface` | gap | The demo declares no merge prop. | — | — |
@@ -192,7 +192,7 @@ Generated from `middag-io/framework` v2.0.0-rc.21 and `middag-io/ui` v2.0.0-rc.8
 | `Http\Controller\AbstractApiController` | covered | `domain/Http/TicketApiController.php` | `HttpTest::apiRejectsUnauthenticatedWith401` | — |
 | `Http\Controller\AbstractController` | covered | `domain/Http/TicketController.php` | `HttpTest::showExistingIdSucceedsWhenAuthenticated` | — |
 | `Http\Controller\ApiResponses` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
-| `Http\DefaultExceptionRenderer` | covered | `shells/standalone/src/Http/ErrorPageRenderer.php` | `HttpSeamsTest::unknownRouteRendersTheNotFoundPage`<br>`FaultModeTest::crashRouteAnswersWithTheServerErrorPage` | `errors/not-found.spec.ts › an unknown route renders the 404 error page`<br>`fault/server-error.spec.ts › a crash renders the 500 error page` |
+| `Http\DefaultExceptionRenderer` | covered | `shells/standalone/src/Http/ErrorPageRenderer.php` | `HttpSeamsTest::unknownRouteRendersTheNotFoundPage`<br>`FaultModeTest::crashRouteAnswersWithTheServerErrorPage` | `errors/not-found.spec.ts › an unknown route renders the 404 error page with a way back to the dashboard`<br>`fault/server-error.spec.ts › a crash renders the 500 error page` |
 | `Http\EventListener\ControllerLifecycleListener` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Http\EventListener\ControllerResultListener` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Http\EventListener\CorsListener` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
