@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "348672d72718522c49df80d270c8bcbe",
+    "content-hash": "7142ec24c6ab439c58826ea0673b4ef0",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -6765,6 +6765,90 @@
             "published-time": "2026-12-07T20:26:14+00:00"
         },
         {
+            "name": "middag-io/wordpress",
+            "version": "v2.0.0-rc.11",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/middag-io/middag-php-wordpress.git",
+                "reference": "46d07d2bd8a67c0b6367e9e2d06fc1c6ea4002ee"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/middag-io/middag-php-wordpress/zipball/46d07d2bd8a67c0b6367e9e2d06fc1c6ea4002ee",
+                "reference": "46d07d2bd8a67c0b6367e9e2d06fc1c6ea4002ee",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "middag-io/framework": "^2.0.0-rc.21",
+                "php": "^8.3",
+                "psr/container": "^2.0",
+                "psr/log": "^3.0",
+                "symfony/cache": "^7.4 || ^8.1",
+                "symfony/config": "^7.4 || ^8.1",
+                "symfony/console": "^7.4 || ^8.1",
+                "symfony/dependency-injection": "^7.4 || ^8.1",
+                "symfony/event-dispatcher": "^7.4 || ^8.1",
+                "symfony/http-client": "^7.4 || ^8.1",
+                "symfony/http-client-contracts": "^3.0",
+                "symfony/http-foundation": "^7.4 || ^8.1",
+                "symfony/http-kernel": "^7.4 || ^8.1",
+                "symfony/mailer": "^7.4 || ^8.1",
+                "symfony/messenger": "^7.4 || ^8.1",
+                "symfony/mime": "^7.4 || ^8.1",
+                "symfony/routing": "^7.4 || ^8.1",
+                "symfony/scheduler": "^7.4 || ^8.1",
+                "symfony/translation-contracts": "^3.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "nikic/php-parser": "^5.0",
+                "php-stubs/wordpress-stubs": "^7.0",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpunit/phpunit": "^11.0",
+                "rector/rector": "^2.4",
+                "symfony/expression-language": "^7.4 || ^8.1"
+            },
+            "suggest": {
+                "phpunit/phpunit": "Runs the conformance kits (the Conformance namespaces) in a plugin's own test suite; never needed in production (^11.0)",
+                "woocommerce/action-scheduler": "Runs the queued messages and the cron and calendar recurring commands of WP-010; without it, queued messages use WP-Cron single events"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Middag\\WordPress\\": "src/"
+                },
+                "exclude-from-classmap": [
+                    "/tests/fixtures/",
+                    "/tests/stubs/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "description": "MIDDAG WordPress adapter — persistence, REST, hooks, cron, Inertia frontend, and email for WordPress plugins",
+            "homepage": "https://github.com/middag-io/middag-php-wordpress",
+            "keywords": [
+                "adapter",
+                "cron",
+                "host-adapter",
+                "inertia",
+                "middag",
+                "rest",
+                "wordpress",
+                "wpdb"
+            ],
+            "support": {
+                "issues": "https://github.com/middag-io/middag-php-wordpress/issues",
+                "security": "https://github.com/middag-io/middag-php-wordpress/security/policy",
+                "source": "https://github.com/middag-io/middag-php-wordpress"
+            },
+            "time": "2026-12-07T22:53:48+00:00",
+            "published-time": "2026-12-07T22:56:20+00:00"
+        },
+        {
             "name": "myclabs/deep-copy",
             "version": "1.14.0",
             "source": {
@@ -9762,7 +9846,8 @@
     "stability-flags": {
         "middag-io/framework": 5,
         "middag-io/moodle": 5,
-        "middag-io/ui": 5
+        "middag-io/ui": 5,
+        "middag-io/wordpress": 5
     },
     "prefer-stable": true,
     "prefer-lowest": false,
