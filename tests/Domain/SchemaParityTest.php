@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Domain;
 
+use Middag\Demo\Helpdesk\Shell\WordPress\Kernel as WordPressKernel;
 use Middag\Framework\Database\Schema\SchemaAttributeReader;
+use Middag\WordPress\Bus\WpFailureTable;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,7 +32,10 @@ use SimpleXMLElement;
  * length, null, default, sequence), a primary key on the sequence column and
  * the same indexes; the file holds one table more, the Messenger failure
  * table of MDL-027; every table name fits Moodle 4.5 and every column 30
- * characters.
+ * characters. The WordPress part reads the same descriptors and the list the
+ * plugin's Kernel hands the adapter's schema step: the two are equal, and every
+ * table is `<site prefix>middag_helpdesk_<logical name>`, a MySQL identifier,
+ * beside the failure table of WP-010.
  *
  * @internal
  */
@@ -49,6 +54,9 @@ final class SchemaParityTest extends TestCase
     private const int MOODLE_TABLE_MAX = 53;
 
     private const int COLUMN_MAX = 30;
+
+    /** MySQL's limit of a table name. */
+    private const int MYSQL_NAME_MAX = 64;
 
     #[Test]
     public function moodleInstallXmlHasEveryDescriptorAndTheFailureTable(): void
@@ -87,6 +95,31 @@ final class SchemaParityTest extends TestCase
                 self::assertLessThanOrEqual(self::COLUMN_MAX, \strlen((string) $column), $table . '.' . $column);
             }
         }
+    }
+
+    #[Test]
+    public function wordPressNamesCarryTheProductPrefix(): void
+    {
+        $reader = new SchemaAttributeReader();
+        $domain = [];
+
+        foreach (glob(\dirname(__DIR__, 2) . '/domain/Schema/*.php') ?: [] as $path) {
+            $domain[] = 'Middag\Demo\Helpdesk\Schema\\' . basename($path, '.php');
+        }
+
+        $installed = WordPressKernel::SCHEMA;
+        sort($domain);
+        sort($installed);
+        self::assertSame($domain, $installed, 'the WordPress schema step installs every #[Table] class of domain/Schema, and only those');
+        self::assertSame('middag_helpdesk_', WordPressKernel::TABLE_PREFIX);
+
+        foreach ($installed as $class) {
+            $physical = 'wp_' . WordPressKernel::TABLE_PREFIX . $reader->read($class)['name'];
+            self::assertMatchesRegularExpression('/^wp_middag_helpdesk_[a-z][a-z0-9_]*$/', $physical, $class);
+            self::assertLessThanOrEqual(self::MYSQL_NAME_MAX, \strlen($physical), $physical);
+        }
+
+        self::assertMatchesRegularExpression(WpFailureTable::PATTERN, WordPressKernel::TABLE_PREFIX . WpFailureTable::SUFFIX, 'the failure table of WP-010');
     }
 
     /**

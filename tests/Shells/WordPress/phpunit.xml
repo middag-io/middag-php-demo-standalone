@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The WordPress shell's tests that need WordPress: the repository's PHPUnit,
+    with a bootstrap that loads a WordPress site where Action Scheduler and the
+    installed build of the plugin (bin/build-target wordpress) are active. Run
+    from the repository root:
+
+        WORDPRESS_DIR=/path/to/wordpress WORDPRESS_URL=http://127.0.0.1:8000 \
+            vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml
+
+    Never part of the root suite: phpunit.xml of the repository excludes these
+    files. The WordPress E2E jobs run it after the core suite, because
+    WpSchemaMatchesDomainTest installs and drops tables of its own prefix.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="bootstrap.php"
+         colors="true"
+         cacheResult="false"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="middag-helpdesk">
+            <file>AccessDeclarationsTest.php</file>
+            <file>RestNonceTest.php</file>
+            <file>SecurityBindingsTest.php</file>
+            <file>WpSchemaMatchesDomainTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>
