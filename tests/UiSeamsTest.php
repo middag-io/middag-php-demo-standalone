@@ -156,6 +156,27 @@ final class UiSeamsTest extends DemoTestCase
     }
 
     #[Test]
+    public function theHeldCapabilitiesAreAskedOnlyWhenTheTreeIsBuiltAndOnce(): void
+    {
+        $asked = 0;
+        $held = static function () use (&$asked): array {
+            ++$asked;
+
+            return [];
+        };
+        $registry = (new HelpdeskNavigationRegistry(static fn (string $route, array $params): string => '/' . $route, $held))
+            ->item('open', 'Open', 'open.index')
+            ->item('gated', 'Gated', 'gated.index')
+            ->capability('gated', 'helpdesk:supervise');
+
+        self::assertSame(0, $asked, 'building the registry asks nothing: a refused request never reads the capabilities');
+
+        self::assertSame(['open'], array_column($registry->build('open.index')->jsonSerialize()['tree'], 'key'));
+        $registry->build('open.index');
+        self::assertSame(1, $asked, 'one answer serves every node and every build');
+    }
+
+    #[Test]
     public function registryNestsGatesAndBadgesNodes(): void
     {
         $registry = (new HelpdeskNavigationRegistry(static fn (string $route, array $params): string => '/' . $route . ($params === [] ? '' : '/' . implode('/', $params)), ['helpdesk:supervise']))

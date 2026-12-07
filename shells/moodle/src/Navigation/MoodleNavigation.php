@@ -1,4 +1,5 @@
 <?php
+
 // This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -18,6 +19,15 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 declare(strict_types=1);
+
+/**
+ * middag-io/demo-standalone — standalone proof harness for the MIDDAG OSS stack.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     Apache-2.0
+ */
+
 namespace Middag\Demo\Helpdesk\Shell\Moodle\Navigation;
 
 use Middag\Demo\Helpdesk\Page\HelpdeskNavigationRegistry;
@@ -30,7 +40,10 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 /**
  * The app navigation registry of the adapter's shared props on Moodle: the
  * help desk's items whose routes this plugin serves, with the capability keys
- * of the map the user holds. Built per page, by the container's factory.
+ * of the map the user holds. Built per page, by the container's factory; the
+ * capabilities are asked of the checker only when the tree is built, so a
+ * request that never renders the navigation (a refused one, a JSON answer)
+ * reads none.
  */
 #[Exclude]
 final class MoodleNavigation
@@ -39,7 +52,7 @@ final class MoodleNavigation
 
     public static function registry(RouterInterface $router, CapabilityCheckerInterface $checker): HelpdeskNavigationRegistry
     {
-        $held = array_values(array_filter(
+        $held = static fn (): array => array_values(array_filter(
             array_keys(Kernel::CAPABILITIES),
             static fn (string $key): bool => $checker->isGranted(CapabilityRequirement::from($key)),
         ));
