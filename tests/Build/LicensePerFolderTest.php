@@ -169,24 +169,28 @@ final class LicensePerFolderTest extends TestCase
     #[Test]
     public function wordpressLicenseCarriesTheArtifactNote(): void
     {
-        $license = $this->read('shells/wordpress/LICENSE');
-        $note = substr($license, 0, \strlen($license) - \strlen($this->read('LICENSES/GPL-2.0-or-later.txt')));
-        $note = (string) preg_replace('/\s+/', ' ', $note);
+        $gpl2 = $this->read('LICENSES/GPL-2.0-or-later.txt');
 
-        $statements = [
-            'are under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later)',
-            'bundles domain/ of the MIDDAG help-desk demo, which is under the Apache License 2.0. The Apache License 2.0 is compatible with the GNU GPL version 3 and not with the GNU GPL version 2 alone',
-            'is therefore distributed under the GNU GPL version 3',
-        ];
-        $offset = 0;
+        self::assertSame([], $this->notePlaces($this->read('shells/wordpress/LICENSE'), $gpl2));
 
-        foreach ($statements as $statement) {
-            $position = strpos($note, $statement, $offset);
-            self::assertNotFalse($position, 'the note of shells/wordpress/LICENSE says, in order: ' . $statement);
-            $offset = $position + \strlen($statement);
+        $withoutNote = file_get_contents(self::FIXTURES . 'wordpress-license-without-note.txt.fixture') . $gpl2;
+        self::assertNotSame([], $this->notePlaces($withoutNote, $gpl2), 'a LICENSE whose note does not say the zip is under the GNU GPL version 3 fails');
+        self::assertNotSame([], $this->notePlaces($gpl2, $gpl2), 'the bare GPL-2.0-or-later text fails');
+    }
+
+    #[Test]
+    public function wordpressPluginHeaderLicense(): void
+    {
+        $header = (string) file_get_contents(\dirname(__DIR__, 2) . '/shells/wordpress/middag-helpdesk.php', false, null, 0, 8192);
+        $readme = $this->read('shells/wordpress/readme.txt');
+
+        foreach (['main file header' => $header, 'readme.txt' => $readme] as $source => $contents) {
+            self::assertMatchesRegularExpression('/^(?: \* )?License: GPL-2\.0-or-later$/m', $contents, $source);
+            self::assertMatchesRegularExpression('/^(?: \* )?License URI: https:\/\/www\.gnu\.org\/licenses\/gpl-2\.0\.html$/m', $contents, $source);
         }
 
-        self::assertStringContainsString('LICENSES/GPL-3.0-or-later.txt', $note);
+        preg_match('/^ \* Version: (\S+)$/m', $header, $version);
+        self::assertMatchesRegularExpression('/^Stable tag: ' . preg_quote($version[1] ?? '', '/') . '$/m', $readme, 'readme.txt names the version of the main file');
     }
 
     #[Test]
@@ -434,6 +438,42 @@ final class LicensePerFolderTest extends TestCase
         self::assertSame(0, $status, 'git ls-files failed');
 
         return array_values(array_filter(explode("\0", implode("\n", $output)), static fn (string $path): bool => $path !== ''));
+    }
+
+    /**
+     * The statements of the WordPress note missing from a LICENSE, in order:
+     * the folder license, the Apache-2.0 domain and its compatibility, the
+     * GNU GPL version 3 of the zip, and the pointer to its text.
+     *
+     * @return list<string>
+     */
+    private function notePlaces(string $license, string $gpl2): array
+    {
+        if (!str_ends_with($license, $gpl2)) {
+            return ['the LICENSE does not end with the GPL-2.0-or-later text'];
+        }
+
+        $note = (string) preg_replace('/\s+/', ' ', substr($license, 0, \strlen($license) - \strlen($gpl2)));
+        $statements = [
+            'are under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later)',
+            'bundles domain/ of the MIDDAG help-desk demo, which is under the Apache License 2.0. The Apache License 2.0 is compatible with the GNU GPL version 3 and not with the GNU GPL version 2 alone',
+            'is therefore distributed under the GNU GPL version 3',
+            'LICENSES/GPL-3.0-or-later.txt',
+        ];
+        $missing = [];
+        $offset = 0;
+
+        foreach ($statements as $statement) {
+            $position = strpos($note, $statement, $offset);
+            if ($position === false) {
+                $missing[] = 'the note does not say, in order: ' . $statement;
+
+                continue;
+            }
+            $offset = $position + \strlen($statement);
+        }
+
+        return $missing;
     }
 
     private function read(string $path): string
