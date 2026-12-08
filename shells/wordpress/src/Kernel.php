@@ -41,6 +41,7 @@ use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Demo\Helpdesk\Shell\WordPress\Facade\HelpdeskFacade;
 use Middag\Demo\Helpdesk\Shell\WordPress\Facade\HelpdeskHookFacade;
 use Middag\Demo\Helpdesk\Shell\WordPress\Lifecycle\HelpdeskUninstall;
+use Middag\Demo\Helpdesk\Shell\WordPress\Privacy\HelpdeskPersonalData;
 use Middag\Demo\Helpdesk\Shell\WordPress\Routing\AdminUrlGenerator;
 use Middag\Demo\Helpdesk\Shell\WordPress\Security\RoleInstaller;
 use Middag\Framework\Bus\DependencyInjection\MessengerOptions;
@@ -58,6 +59,7 @@ use Middag\WordPress\Bus\MessengerConsole;
 use Middag\WordPress\Http\Routing\PublicRouteRegistrar;
 use Middag\WordPress\Http\Routing\RestRouteAttributeRegistrar;
 use Middag\WordPress\Http\Routing\WpRouter;
+use Middag\WordPress\Privacy\PrivacyRegistrar;
 use Middag\WordPress\Runtime\WpBootstrap;
 use Middag\WordPress\Runtime\WpKernel;
 use Middag\WordPress\Runtime\WpPluginOptions;
@@ -198,6 +200,17 @@ final class Kernel extends WpKernel
         );
     }
 
+    /**
+     * The services the plugin's hooks read by id: the personal data provider
+     * that the privacy hook hands to the adapter's registrar.
+     *
+     * @return list<string>
+     */
+    protected static function hostEntries(): array
+    {
+        return [HelpdeskPersonalData::class];
+    }
+
     protected static function facadeBase(): string
     {
         return HelpdeskFacade::class;
@@ -272,6 +285,10 @@ final class Kernel extends WpKernel
         // the other shells bind it (the adapter has no other).
         $builder->register(SignatureVerifierInterface::class, HmacSignatureVerifier::class)
             ->setArgument('$clock', new Reference(ClockInterface::class, ContainerBuilder::NULL_ON_INVALID_REFERENCE));
+
+        // The personal data provider of WordPress's privacy tools, over the
+        // domain's repositories and the protected store.
+        $builder->register(HelpdeskPersonalData::class, HelpdeskPersonalData::class)->setAutowired(true);
 
         // The REST controllers (WP-008, rule 19): a controller of the kernel
         // tagged for the attribute registrar.
@@ -356,6 +373,19 @@ final class Kernel extends WpKernel
         // The admin and front entries (WP-007): the kernel's gate decides.
         $this->on('admin_init', static fn () => self::handle());
         $this->on('template_redirect', static fn () => self::handle());
+
+        // The help desk's exporter and eraser in WordPress's personal data
+        // tools, through the adapter's registrar, which asks the gate first
+        // (WP-008, rule 24).
+        $this->on('init', static function (): void {
+            $privacy = self::get(PrivacyRegistrar::class);
+            $provider = self::get(HelpdeskPersonalData::class);
+
+            if ($privacy instanceof PrivacyRegistrar && $provider instanceof HelpdeskPersonalData) {
+                $privacy->addProvider($provider);
+                $privacy->register();
+            }
+        });
 
         // The operator commands, under WP-CLI only: `wp middag-helpdesk failed
         // ...` and `wp middag-helpdesk recurring run <command>` (WP-010, rule 20).
