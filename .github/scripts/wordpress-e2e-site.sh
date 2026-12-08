@@ -69,7 +69,14 @@ echo "WordPress $version"
 rm -rf "$dir"
 mkdir -p "$dir"
 wp core download --version="$version" --skip-content
-mkdir -p "$dir/wp-content/plugins" "$dir/wp-content/uploads"
+mkdir -p "$dir/wp-content/plugins" "$dir/wp-content/uploads" "$dir/wp-content/mu-plugins"
+# Mail is off, as on the Moodle site ($CFG->noemailever): a runner has no
+# sendmail, and the help desk mails its mailbox synchronously when a ticket
+# opens. wp_mail() reports a sent message and sends nothing.
+cat >"$dir/wp-content/mu-plugins/e2e-no-mail.php" <<'PHP'
+<?php
+add_filter('pre_wp_mail', static fn (): bool => true);
+PHP
 wp config create --dbname="${WORDPRESS_DB_NAME:?}" --dbuser="${WORDPRESS_DB_USER:?}" \
   --dbpass="${WORDPRESS_DB_PASSWORD:?}" --dbhost="${WORDPRESS_DB_HOST:?}" --skip-check --extra-php <<'PHP'
 define('WP_DEBUG', true);
