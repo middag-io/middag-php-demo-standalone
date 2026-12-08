@@ -81,7 +81,7 @@ final class PersonalDataTest extends TestCase
     public function theExporterGivesTheRequestersTicketsCommentsAndAgent(): void
     {
         wp_set_current_user(1);
-        $result = $this->callback('wp_privacy_personal_data_exporters')($this->email, 1);
+        $result = $this->entryOf('wp_privacy_personal_data_exporters')($this->email, 1);
 
         self::assertIsArray($result);
         self::assertTrue($result['done']);
@@ -100,7 +100,7 @@ final class PersonalDataTest extends TestCase
     public function theEraserAnonymisesInPlaceAndLeavesAnotherUsersRows(): void
     {
         wp_set_current_user(1);
-        $result = $this->callback('wp_privacy_personal_data_erasers')($this->email, 1);
+        $result = $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
 
         self::assertIsArray($result);
         self::assertTrue($result['done']);
@@ -121,12 +121,12 @@ final class PersonalDataTest extends TestCase
     {
         wp_set_current_user($this->user);
 
-        self::assertInstanceOf(WP_Error::class, $this->callback('wp_privacy_personal_data_exporters')($this->email, 1));
-        self::assertInstanceOf(WP_Error::class, $this->callback('wp_privacy_personal_data_erasers')($this->email, 1));
+        self::assertInstanceOf(WP_Error::class, $this->entryOf('wp_privacy_personal_data_exporters')($this->email, 1));
+        self::assertInstanceOf(WP_Error::class, $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1));
         self::assertSame([(string) $this->user, 'Private description'], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'));
     }
 
-    private function callback(string $filter): callable
+    private function entryOf(string $filter): callable
     {
         /** @var array<string, array{callback: callable}> $entries */
         $entries = apply_filters($filter, []);
