@@ -29,7 +29,9 @@ test.describe('primary navigation', () => {
   });
 
   test('tickets list renders', async ({ page }) => {
-    await page.goto(route(target, '/tickets'));
+    // Sorted by subject, so the seeded rows stay on the first page whatever
+    // other specs added to the queue before.
+    await page.goto(route(target, '/tickets?sort=subject&direction=asc'));
     await expectPath(page, /^\/tickets$/);
     await expect(page.getByRole('link', { name: /new ticket/i })).toBeVisible();
     // A seeded ticket subject proves the queue rendered its rows — and survives
