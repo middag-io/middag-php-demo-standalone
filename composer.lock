@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7142ec24c6ab439c58826ea0673b4ef0",
+    "content-hash": "a74ee67bdfdd93d19e4f36766d07973f",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -374,16 +374,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.21",
+            "version": "v2.0.0-rc.22",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "c9cecce34aa5cbafdf5b5f728749806b5f68b0e3"
+                "reference": "9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/c9cecce34aa5cbafdf5b5f728749806b5f68b0e3",
-                "reference": "c9cecce34aa5cbafdf5b5f728749806b5f68b0e3",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1",
+                "reference": "9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1",
                 "shasum": ""
             },
             "require": {
@@ -519,8 +519,8 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-07T21:33:56+00:00",
-            "published-time": "2026-12-07T21:35:42+00:00"
+            "time": "2026-12-08T00:00:52+00:00",
+            "published-time": "2026-12-08T00:02:57+00:00"
         },
         {
             "name": "middag-io/ui",
