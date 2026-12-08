@@ -7,6 +7,95 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.4](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.3...v2.0.0-rc.4) (2026-12-08)
+
+
+### Features
+
+* add the WordPress shell, the middag-helpdesk plugin over middag-io/wordpress ([0900ac0](https://github.com/middag-io/middag-php-demo-standalone/commit/0900ac09076a1b575eb2900fbbcb0e33cdf01ff2))
+* build the WordPress plugin with bin/build-target wordpress ([f0fc670](https://github.com/middag-io/middag-php-demo-standalone/commit/f0fc6706c2f3685118ec4d5a2123a1cf72c65187))
+* export and erase the help desk's personal data in WordPress's privacy tools ([885bdbb](https://github.com/middag-io/middag-php-demo-standalone/commit/885bdbbcba9af17eb4e4888a013417f9b429043e))
+* **moodle:** add db/install.xml and the schema parity test ([916f296](https://github.com/middag-io/middag-php-demo-standalone/commit/916f29658a1d7c696569532be7d9452ac0dd1ef0))
+* **moodle:** add the local_middaghelpdesk plugin shell over middag-io/moodle ([2e685dc](https://github.com/middag-io/middag-php-demo-standalone/commit/2e685dc375e25b0460039907831204c92b212a1a))
+* **moodle:** add the privacy provider through the adapter delegate ([cb3a152](https://github.com/middag-io/middag-php-demo-standalone/commit/cb3a152d1df881db659397acb044e4557609d1e0))
+* **moodle:** build the plugin zip with bin/build-target moodle ([9de747a](https://github.com/middag-io/middag-php-demo-standalone/commit/9de747aacf7f8ebff4515ffe2257ac9b15664d04))
+* **moodle:** declare the help-desk capabilities and the access tests ([1157b15](https://github.com/middag-io/middag-php-demo-standalone/commit/1157b15aaefaba90b1b1e0726817bb9b1778ed2b))
+* **moodle:** keep the user ids a privacy request reads and drop the table prefix ([2a3c124](https://github.com/middag-io/middag-php-demo-standalone/commit/2a3c1245590af04d4a0be109facc66818d7e53f2))
+* send the page's csrfToken on every Inertia request of the ui ([03dd21e](https://github.com/middag-io/middag-php-demo-standalone/commit/03dd21eab21b10e136db3cd08c13e27317a28266))
+* **ui:** build the host-neutral bundle the plugin shells load ([0fccae7](https://github.com/middag-io/middag-php-demo-standalone/commit/0fccae777dbdb4911b23f414214e077ad1709ac0))
+
+
+### Bug Fixes
+
+* a ticket's comment feed holds only that ticket's comments ([13b8f15](https://github.com/middag-io/middag-php-demo-standalone/commit/13b8f15d2427edbab565d85b0b766d9be5fba2df))
+* build the WordPress admin URLs so page always names the plugin screen ([89d8877](https://github.com/middag-io/middag-php-demo-standalone/commit/89d88775a65f711112bb97b0f0ba662fbd8fc70d))
+* call the held-capabilities closure through its property ([bcd74f8](https://github.com/middag-io/middag-php-demo-standalone/commit/bcd74f832b0ac324dffc2e15b9b96cf0d99f1825))
+* check for Action Scheduler before the activation creates anything ([c8b40f4](https://github.com/middag-io/middag-php-demo-standalone/commit/c8b40f451fb711e2f681ff690793c6b6b33728c4))
+* **ci:** call the WP-CLI on the PATH, not the script's own wp function ([1a1c3cb](https://github.com/middag-io/middag-php-demo-standalone/commit/1a1c3cb824492af87cd492eea057bf42cb2ffbce))
+* **ci:** turn mail off on the WordPress E2E site, as on the Moodle one ([fabf4e4](https://github.com/middag-io/middag-php-demo-standalone/commit/fabf4e41a930c28c9eed0467e81de1f01d777210))
+* delete the attachment files of the protected store when the WordPress plugin is uninstalled ([4770908](https://github.com/middag-io/middag-php-demo-standalone/commit/477090869aa91dd9c3ef8bee3c248e3581df9dc4))
+* delete the Moodle plugin's files from moodledata on uninstall ([6f05c4e](https://github.com/middag-io/middag-php-demo-standalone/commit/6f05c4e0db37199d7b6c10352eddc7d4f81d12d7))
+* delete the ticket summaries before the erasure's transaction and build the privacy provider inside WordPress's filters ([44c90c5](https://github.com/middag-io/middag-php-demo-standalone/commit/44c90c597930aed439572c8a686bd7f62301c6d9))
+* delete the ticket summaries before the Moodle privacy transaction ([0313ee9](https://github.com/middag-io/middag-php-demo-standalone/commit/0313ee9bf67d7ba09600a8bc7a1c4346493bfc5b))
+* delete the ticket summaries on uninstall, in the store the kernel's options name ([6042dfa](https://github.com/middag-io/middag-php-demo-standalone/commit/6042dfa5cd289f4465c00ebc6fdb3b68c75f7c54))
+* **deps:** require @middag-io/react ^0.59.0 ([442b618](https://github.com/middag-io/middag-php-demo-standalone/commit/442b6186c8c4486a1d2087567f45b7e299e5859b))
+* **deps:** require middag-io/framework ^2.0.0-rc.17 and middag-io/moodle ^2.0.0-rc.18 ([d6b6eaf](https://github.com/middag-io/middag-php-demo-standalone/commit/d6b6eaf0228629ae310b3675c5f75cc534148a5a))
+* **deps:** require middag-io/framework ^2.0.0-rc.18 ([76c7206](https://github.com/middag-io/middag-php-demo-standalone/commit/76c72062772d0b0bc1a1b7ccdbc8b3a84cacd4e0))
+* **deps:** require middag-io/framework ^2.0.0-rc.23 and middag-io/ui ^2.0.0-rc.9 ([ea91be5](https://github.com/middag-io/middag-php-demo-standalone/commit/ea91be5293b02c9d59305664b3782c3e653fc67f))
+* **deps:** require middag-io/framework 2.0.0-rc.20 ([a1e6193](https://github.com/middag-io/middag-php-demo-standalone/commit/a1e619380af4ffbf082cd3e089421efdf6052b9a))
+* **deps:** require middag-io/framework 2.0.0-rc.20 in the shells ([2221560](https://github.com/middag-io/middag-php-demo-standalone/commit/2221560ecb4e84290cfab08d22e57c34351002ca))
+* **deps:** require middag-io/framework 2.0.0-rc.21 ([800a345](https://github.com/middag-io/middag-php-demo-standalone/commit/800a345c2f777431991c898e2a3a01065636139d))
+* **deps:** require middag-io/framework 2.0.0-rc.22 and middag-io/wordpress 2.0.0-rc.12 ([f6c7ce1](https://github.com/middag-io/middag-php-demo-standalone/commit/f6c7ce1f0a7a5ce469b2d869d1f260459be1f72a))
+* **deps:** require middag-io/framework rc.14 and middag-io/moodle rc.16 for the moodle shell ([9450984](https://github.com/middag-io/middag-php-demo-standalone/commit/9450984fbea596b48e6e5dda48964de908f05fa7))
+* **deps:** require middag-io/framework rc.15 and middag-io/moodle rc.17 ([b2509a2](https://github.com/middag-io/middag-php-demo-standalone/commit/b2509a2d3308d83273dd4d8560244064b61262d5))
+* **deps:** require middag-io/moodle ^2.0.0-rc.19 ([1f50302](https://github.com/middag-io/middag-php-demo-standalone/commit/1f5030243efa73b0c8578166a1c97386cf41fa79))
+* **deps:** require middag-io/moodle ^2.0.0-rc.21 ([5cd956b](https://github.com/middag-io/middag-php-demo-standalone/commit/5cd956bce6f8ff23ba551b2e21d41724fc1ed1e3))
+* **deps:** require middag-io/moodle 2.0.0-rc.20 ([a4913d0](https://github.com/middag-io/middag-php-demo-standalone/commit/a4913d01c2a77da490e4001b2bd3335698b4d917))
+* **deps:** require middag-io/wordpress ^2.0.0-rc.13 ([a1ac94c](https://github.com/middag-io/middag-php-demo-standalone/commit/a1ac94ce22b1bfc2bce979aeaaff7115277ae78d))
+* **deps:** require middag-io/wordpress 2.0.0-rc.11 for the WordPress shell ([a369ba5](https://github.com/middag-io/middag-php-demo-standalone/commit/a369ba5ea3d51699a9e18a1f908795b8d778ba28))
+* encode the WordPress route argument the way the canonical admin URL does ([2722355](https://github.com/middag-io/middag-php-demo-standalone/commit/2722355b8d4b9c3daf9657a922344115beb15488))
+* every URL the help desk emits comes from the router ([974f0d4](https://github.com/middag-io/middag-php-demo-standalone/commit/974f0d48ef1c8c0da070ba30acbf2525fae522b3))
+* give the Moodle failure table the availableat column the failure transport reads ([c525305](https://github.com/middag-io/middag-php-demo-standalone/commit/c525305ff7dedd5e66a70e182cc4409f68f75e0a))
+* give the Moodle page a URL that holds the table state of the query ([24db3f0](https://github.com/middag-io/middag-php-demo-standalone/commit/24db3f06f4286ba4ad6ce9c62e70c39f0687bd90))
+* hand the ui WordPress's logout URL without the HTML escape ([c00a596](https://github.com/middag-io/middag-php-demo-standalone/commit/c00a59690ea64cb9a84c9a2f1f63393713e6afd2))
+* keep the agent's site user when the panel saves it ([038549a](https://github.com/middag-io/middag-php-demo-standalone/commit/038549a05ef4c78764660234a5261c402df82cee))
+* keep the Moodle host strings source out of the artifact ([a5135cb](https://github.com/middag-io/middag-php-demo-standalone/commit/a5135cbd4bdb90ac809de4bd19c5481c77d5c6c8))
+* keep the slashes of the route argument readable in admin URLs ([8b01d46](https://github.com/middag-io/middag-php-demo-standalone/commit/8b01d46d5c4c9efb4e2d491172bc3331a289320a))
+* leave the routes a host does not serve out of the app navigation ([3fdc2fc](https://github.com/middag-io/middag-php-demo-standalone/commit/3fdc2fc40e3fd70c91c09bdf9489ab6340529b3e))
+* list the ui stylesheet in the manifest entry the host shells read ([a45fa1e](https://github.com/middag-io/middag-php-demo-standalone/commit/a45fa1eac55a1e429eef8dafe06ec22cf424896c))
+* load the ui stylesheet in the host page head on Moodle and WordPress ([482ffe9](https://github.com/middag-io/middag-php-demo-standalone/commit/482ffe9264e93fe314aca50f2b57507952f08e5e))
+* **moodle:** ask the user's capabilities only when the navigation is built ([c193e0c](https://github.com/middag-io/middag-php-demo-standalone/commit/c193e0cae4e6170965bbf3d397dff7e8392d33b6))
+* **moodle:** bind the ports the help-desk composition needs to compile ([9a2cd2a](https://github.com/middag-io/middag-php-demo-standalone/commit/9a2cd2ac1cce4a04a8da941adc5a9f7142741733))
+* **moodle:** clear the agent's identity, the tags and the failed messages on a privacy delete ([64a92da](https://github.com/middag-io/middag-php-demo-standalone/commit/64a92da4b34d52dedc6d44fd74f96339e0c67c15))
+* **moodle:** delete only the user's failed messages and the tags no other ticket carries ([3058ef8](https://github.com/middag-io/middag-php-demo-standalone/commit/3058ef8cf5b611618962707366fac02ace1ec3ed))
+* **moodle:** leave no quoted subject behind a privacy delete ([9e5e481](https://github.com/middag-io/middag-php-demo-standalone/commit/9e5e481058f8a0fcf7e35f944b00148c4eb1ada0))
+* **moodle:** leave the shared props to the adapter and give it the app navigation ([6cb46d9](https://github.com/middag-io/middag-php-demo-standalone/commit/6cb46d914d788b3cc4078f0be67f4ec8f381d92c))
+* **moodle:** own a failed message by its last user stamp and a decimal id only ([18e2e25](https://github.com/middag-io/middag-php-demo-standalone/commit/18e2e255bb24e3ac67ebba22059568857469aea2))
+* **moodle:** tie a failed message to every user its stamps name and read ids as the adapter does ([6b34a5a](https://github.com/middag-io/middag-php-demo-standalone/commit/6b34a5a55b5381baf759c7c3c06779952d6540b4))
+* read the queue and roster table state under the block key ([5cf103c](https://github.com/middag-io/middag-php-demo-standalone/commit/5cf103c7f4917cf880e5aaf4be26cf64dc5032bf))
+* remove the plugin's session rows on uninstall ([b8f3f9a](https://github.com/middag-io/middag-php-demo-standalone/commit/b8f3f9aeb6320a190bb923e2ef7cf3b8f2092333))
+* require helpdesk:supervise on the parity page ([dd7a5cf](https://github.com/middag-io/middag-php-demo-standalone/commit/dd7a5cf2e81ed6cc7cf43ee4ff2020902490ebe0))
+* send the CSRF token of the ui to the page's own origin only ([5483a7b](https://github.com/middag-io/middag-php-demo-standalone/commit/5483a7b3b5a7a09bc8bfb1e327c385b48807c34e))
+* serve the standalone error page and assets under the request's base path ([7129cc4](https://github.com/middag-io/middag-php-demo-standalone/commit/7129cc45de7501363920d3463c68213d5a7bcd85))
+* ship the WordPress readme with the license of the plugin header ([32c4565](https://github.com/middag-io/middag-php-demo-standalone/commit/32c456536909e14de8d51ac6e3425bb71ae0cfd5))
+* store attachments under their token with the .bin extension ([273de61](https://github.com/middag-io/middag-php-demo-standalone/commit/273de619bfa1cdb730bc7b0ff83530983fca80f4))
+
+
+### Refactoring
+
+* **moodle:** pass the facade base to MoodleBootstrap and drop the config resolver override ([57a50d3](https://github.com/middag-io/middag-php-demo-standalone/commit/57a50d39312a48a6191a2116f046cc667962965c))
+
+
+### Documentation
+
+* call the consuming application a plugin ([db25bc6](https://github.com/middag-io/middag-php-demo-standalone/commit/db25bc6bc4e1e3199f708a59deb4f02c6bd6331a))
+* document the WordPress shell and its place in the three targets ([8e4a0ca](https://github.com/middag-io/middag-php-demo-standalone/commit/8e4a0cacb1af534d5e396f97da51af5d5dda264e))
+* **moodle:** record the moodle shell rows and write its readme ([0222ea6](https://github.com/middag-io/middag-php-demo-standalone/commit/0222ea6a10fff9739cfb1b942e19277a362ae4bb))
+* record the WordPress personal data provider in DEMO-001 and DEMO-002 ([0eaf800](https://github.com/middag-io/middag-php-demo-standalone/commit/0eaf8001c4a3a66d47c3650931cd8be920cc7457))
+* regenerate COVERAGE.md from middag-io/framework 2.0.0-rc.22 ([2188ee8](https://github.com/middag-io/middag-php-demo-standalone/commit/2188ee83f300e98a194d9ea3a4d55b1f089569a8))
+* state that the WordPress activation step is idempotent ([09acd3c](https://github.com/middag-io/middag-php-demo-standalone/commit/09acd3c323fbd72368c51551db51d32c4c4e7f6b))
+* state the unlocked check of TagRepository::deleteUnused() ([e1e22bb](https://github.com/middag-io/middag-php-demo-standalone/commit/e1e22bbebc56e21a8da72b15f6cc8fcd6895944b))
+
 ## [2.0.0-rc.3](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.2...v2.0.0-rc.3) (2026-12-06)
 
 
