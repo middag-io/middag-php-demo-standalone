@@ -47,13 +47,15 @@ use WP_User;
  * description and tags (a tag no other ticket carries goes); a comment loses
  * its author and text and gets the deletion mark; the responsible goes to 0;
  * the linked agent stays with user id 0, the name `[deleted]` and no email.
- * After the commit the uploads go, the row with its file, and so does the
- * summary file of each opened ticket, which quotes its subject.
+ * The summary file of each opened ticket, which quotes its subject, goes
+ * before the transaction; the uploads, the row with its file, go after the
+ * commit, where a retry still finds them by user id.
  *
  * Both actions ask `helpdesk:supervise` (WP-008, rule 24), on top of the
  * privacy capability and nonce WordPress checks first. The help desk of a
  * demo holds few rows per user, so each request is answered on its first
- * page.
+ * page. The kernel resolves it only when WordPress asks for the exporters or
+ * the erasers.
  */
 final readonly class HelpdeskPersonalData implements PersonalDataProviderInterface
 {
@@ -159,8 +161,18 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             || $this->tickets->responsibleOf($userId) !== []
             || $this->comments->writtenBy($userId) !== []
             || $this->agents->linkedTo($userId) !== [];
-        // The summary file of each opened ticket quotes its subject.
-        $summaries = array_map(static fn (int $id): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id), $opened);
+        // The summary file of each opened ticket quotes its subject. It goes
+        // before the transaction: once the tickets are anonymised, a retry of
+        // the request no longer finds them, so a summary left after a failed
+        // delete would stay for good. A rollback that keeps the tickets only
+        // loses their summaries, which the requester asked to delete anyway.
+        foreach ($opened as $id) {
+            $path = \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id);
+
+            if ($this->files->exists($path)) {
+                $this->files->delete($path);
+            }
+        }
 
         $this->tickets->transaction(function () use ($userId, $opened): void {
             $this->comments->anonymiseWrittenBy($userId, time());
@@ -179,14 +191,9 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             $this->agents->unlinkUser($userId);
         });
 
-        // The files go after the commit: a rollback cannot bring a file back.
+        // The uploads go after the commit: a rollback cannot bring a file
+        // back, and a retry finds them again by their user id.
         $removed = $this->attachments->deleteUploadedBy($this->files, $userId);
-
-        foreach ($summaries as $path) {
-            if ($this->files->exists($path)) {
-                $this->files->delete($path);
-            }
-        }
 
         return [
             'items_removed' => $held || $removed > 0,

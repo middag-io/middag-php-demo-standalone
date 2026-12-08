@@ -15,8 +15,10 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Privacy\HelpdeskPersonalData;
+use Middag\Framework\Exception\MiddagInfrastructureException;
 use Middag\WordPress\Database\WpTableNames;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,7 +32,9 @@ use wpdb;
  * as WordPress calls them, through the privacy filters. The reach is the
  * Moodle shell's: the tickets the user opened and those the user was
  * responsible of, the comments, the uploads and the linked agent. Erasure
- * anonymises in place, and another user's rows stay. A user without
+ * anonymises in place, deletes the upload (file and row) and the summary of
+ * an opened ticket, and another user's rows stay. A store that fails leaves
+ * no summary behind, and a retry finds the uploads again. A user without
  * helpdesk:supervise gets a WP_Error and nothing changes.
  *
  * @internal
@@ -43,7 +47,11 @@ final class PersonalDataTest extends TestCase
     private string $email = '';
 
     /** @var array<string, list<int>> */
-    private array $rows = ['tickets' => [], 'comments' => [], 'agents' => []];
+    private array $rows = ['tickets' => [], 'comments' => [], 'agents' => [], 'attachments' => []];
+
+    private string $token = '';
+
+    private string $summary = '';
 
     private int $previousUser = 0;
 
@@ -60,11 +68,20 @@ final class PersonalDataTest extends TestCase
         $this->insert('tickets', ['subject' => "Not the requester's", 'body' => 'Stays', 'customer_id' => 1, 'user_id' => 1, 'created_at' => time()]);
         $this->insert('comments', ['ticket_id' => $opened, 'author' => 'Requester', 'body' => 'Private comment', 'user_id' => $this->user, 'created_at' => time()]);
         $this->insert('agents', ['name' => 'Requester Agent', 'email' => $this->email, 'user_id' => $this->user, 'created_at' => time()]);
+
+        // The requester's upload and the summary file of the opened ticket, in the plugin's store.
+        $this->token = bin2hex(random_bytes(16));
+        $this->insert('attachments', ['ticket_id' => $opened, 'user_id' => $this->user, 'token' => $this->token, 'name' => 'notes.txt', 'type' => 'text/plain', 'size' => 5, 'status' => 'attached', 'created_at' => time()]);
+        Kernel::privateStore()->write($this->upload(), 'notes');
+        $this->summary = \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $opened);
+        Kernel::privateStore()->write($this->summary, 'Subject: Opened by the requester');
     }
 
     protected function tearDown(): void
     {
         $wpdb = $this->wpdb();
+        Kernel::privateStore()->delete($this->upload());
+        Kernel::privateStore()->delete($this->summary);
 
         foreach ($this->rows as $table => $ids) {
             foreach ($ids as $id) {
@@ -114,6 +131,41 @@ final class PersonalDataTest extends TestCase
         self::assertSame(['0', ''], $this->row('comments', $this->rows['comments'][0], 'user_id', 'author'));
         self::assertNotNull($this->row('comments', $this->rows['comments'][0], 'deleted_at')[0]);
         self::assertSame(['0', ''], $this->row('agents', $this->rows['agents'][0], 'user_id', 'email'));
+        self::assertFalse(Kernel::privateStore()->exists($this->upload()), 'the upload file goes');
+        self::assertNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the upload row goes');
+        self::assertFalse(Kernel::privateStore()->exists($this->summary), 'the summary of the opened ticket goes');
+    }
+
+    #[Test]
+    public function aStoreThatFailsLeavesNoSummaryAndARetryFinishesTheUploads(): void
+    {
+        wp_set_current_user(1);
+        // The upload's directory without write permission: the store cannot unlink the file and throws.
+        $file = $this->storedFile($this->upload());
+        self::assertNotNull($file);
+        $directory = \dirname($file);
+        $mode = fileperms($directory) & 0o777;
+        chmod($directory, 0o555);
+
+        try {
+            $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+            self::fail('the store failure reaches WordPress');
+        } catch (MiddagInfrastructureException) {
+            // The request fails; WordPress shows it and the operator retries.
+        } finally {
+            chmod($directory, $mode);
+        }
+
+        self::assertFalse(Kernel::privateStore()->exists($this->summary), 'the summary went before the transaction');
+        self::assertSame(['0', null], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'), 'the tickets were anonymised');
+        self::assertNotNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the upload row waits for the retry');
+
+        $result = $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+
+        self::assertIsArray($result);
+        self::assertTrue($result['done']);
+        self::assertNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the retry finds the upload by its user id');
+        self::assertFalse(Kernel::privateStore()->exists($this->upload()), 'and deletes its file');
     }
 
     #[Test]
@@ -157,6 +209,31 @@ final class PersonalDataTest extends TestCase
         self::assertIsArray($row);
 
         return array_values($row);
+    }
+
+    private function upload(): string
+    {
+        return 'attachments/' . $this->token . '.bin';
+    }
+
+    /** The real path of a file of the plugin's store, null when there is none. */
+    private function storedFile(string $path): ?string
+    {
+        $uploads = wp_upload_dir(null, false);
+        $found = glob($uploads['basedir'] . '/middaglib-private/*/' . $path) ?: [];
+
+        return $found === [] ? null : $found[0];
+    }
+
+    /**
+     * @return null|array<string, mixed>
+     */
+    private function rowOrNull(string $table, int $id): ?array
+    {
+        $wpdb = $this->wpdb();
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->table($table)} WHERE id = %d", $id), ARRAY_A);
+
+        return \is_array($row) ? $row : null;
     }
 
     private function table(string $logical): string

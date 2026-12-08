@@ -56,6 +56,7 @@ use Middag\WordPress\Admin\MenuPage;
 use Middag\WordPress\Bus\ActionSchedulerRequirement;
 use Middag\WordPress\Bus\MessengerCommandRegistrar;
 use Middag\WordPress\Bus\MessengerConsole;
+use Middag\WordPress\Filesystem\WpPrivateFilesystem;
 use Middag\WordPress\Http\Routing\PublicRouteRegistrar;
 use Middag\WordPress\Http\Routing\RestRouteAttributeRegistrar;
 use Middag\WordPress\Http\Routing\WpRouter;
@@ -63,6 +64,7 @@ use Middag\WordPress\Privacy\PrivacyRegistrar;
 use Middag\WordPress\Runtime\WpBootstrap;
 use Middag\WordPress\Runtime\WpKernel;
 use Middag\WordPress\Runtime\WpPluginOptions;
+use Middag\WordPress\Runtime\WpPrivateDirectory;
 use Middag\WordPress\Security\WpCapabilityMap;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
@@ -186,6 +188,17 @@ final class Kernel extends WpKernel
         ActionSchedulerRequirement::assert(SweepSlaCommand::class);
 
         self::activate($networkWide);
+    }
+
+    /**
+     * The protected store of this plugin, as the adapter binds it, for the
+     * steps that run with plain objects (uninstall).
+     */
+    public static function privateStore(): WpPrivateFilesystem
+    {
+        $options = self::plugin();
+
+        return new WpPrivateFilesystem(WpPrivateDirectory::pluginSlug($options->pluginFile), $options->privateDirectory, \dirname($options->pluginFile));
     }
 
     protected static function plugin(): WpPluginOptions
@@ -316,7 +329,7 @@ final class Kernel extends WpKernel
      */
     protected static function onUninstall(): void
     {
-        HelpdeskUninstall::deleteAttachments();
+        HelpdeskUninstall::deleteFiles();
         HelpdeskUninstall::dropTables();
         HelpdeskUninstall::dropSessions();
         RoleInstaller::uninstall();
@@ -375,17 +388,12 @@ final class Kernel extends WpKernel
         $this->on('template_redirect', static fn () => self::handle());
 
         // The help desk's exporter and eraser in WordPress's personal data
-        // tools, through the adapter's registrar, which asks the gate first
-        // (WP-008, rule 24).
-        $this->on('init', static function (): void {
-            $privacy = self::get(PrivacyRegistrar::class);
-            $provider = self::get(HelpdeskPersonalData::class);
-
-            if ($privacy instanceof PrivacyRegistrar && $provider instanceof HelpdeskPersonalData) {
-                $privacy->addProvider($provider);
-                $privacy->register();
-            }
-        });
+        // tools, through the adapter's registrar, which asks the gate before
+        // each call (WP-008, rule 24). The registrar takes the provider as an
+        // object, so its two collectors run inside WordPress's own filters and
+        // the provider is built only when WordPress asks for them.
+        $this->on('wp_privacy_personal_data_exporters', static fn (array $exporters): array => self::privacy()?->collectExporters($exporters) ?? $exporters);
+        $this->on('wp_privacy_personal_data_erasers', static fn (array $erasers): array => self::privacy()?->collectErasers($erasers) ?? $erasers);
 
         // The operator commands, under WP-CLI only: `wp middag-helpdesk failed
         // ...` and `wp middag-helpdesk recurring run <command>` (WP-010, rule 20).
@@ -396,5 +404,29 @@ final class Kernel extends WpKernel
                 (new MessengerCommandRegistrar($console, self::COMPONENT))->register();
             }
         });
+    }
+
+    /**
+     * The adapter's privacy registrar with the help desk's provider, built on
+     * the first privacy filter of the request; null when the plugin did not boot.
+     */
+    private static function privacy(): ?PrivacyRegistrar
+    {
+        static $registrar = null;
+
+        if ($registrar instanceof PrivacyRegistrar) {
+            return $registrar;
+        }
+
+        $privacy = self::get(PrivacyRegistrar::class);
+        $provider = self::get(HelpdeskPersonalData::class);
+
+        if (!$privacy instanceof PrivacyRegistrar || !$provider instanceof HelpdeskPersonalData) {
+            return null;
+        }
+
+        $privacy->addProvider($provider);
+
+        return $registrar = $privacy;
     }
 }
