@@ -48,8 +48,10 @@ final class InertiaPage
     }
 
     /**
-     * The first visit: the stylesheets, the page as JSON, the mount element
-     * and the entry script of the manifest.
+     * The first visit: the page as JSON, the mount element and the entry
+     * script of the manifest. In wp-admin the stylesheets are enqueued in the
+     * admin head by {@see self::enqueueStyles()}; the front route prints its
+     * own document, with the stylesheets in its head.
      *
      * @param array<string, mixed> $page
      */
@@ -57,26 +59,39 @@ final class InertiaPage
     {
         $id = htmlspecialchars(Kernel::APP_ID, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         [$script, $styles] = self::entryAssets();
-        $links = '';
 
-        foreach ($styles as $style) {
-            $links .= '<link rel="stylesheet" href="' . htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
-        }
-
-        $body = $links
-            // The ui reads the initial page from a JSON <script data-page>;
-            // escape `</` so a string value cannot close the tag early.
-            . '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
+        // The ui reads the initial page from a JSON <script data-page>;
+        // escape `</` so a string value cannot close the tag early.
+        $body = '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
             . '<div id="' . $id . '" data-middag-helpdesk-app class="middag-root"></div>'
             . ($script === null ? '' : '<script type="module" src="' . htmlspecialchars($script, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></script>');
 
         if ($request instanceof Request && $request->attributes->get(WpRequestFactory::SURFACE_ATTRIBUTE) === WpSurface::Front->value) {
             $title = htmlspecialchars((string) get_bloginfo('name'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $links = '';
+
+            foreach ($styles as $style) {
+                $links .= '<link rel="stylesheet" href="' . htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+            }
+
             $body = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'
-                . $title . '</title></head><body>' . $body . '</body></html>';
+                . $title . '</title>' . $links . '</head><body>' . $body . '</body></html>';
         }
 
         return new Response($body);
+    }
+
+    /**
+     * Enqueue the manifest's stylesheets on the plugin's admin screens, from
+     * `admin_enqueue_scripts`: WordPress prints them in the admin head after
+     * the core admin CSS, so a host class rule loses to the ui inside
+     * `.middag-root`.
+     */
+    public static function enqueueStyles(): void
+    {
+        foreach (self::entryAssets()[1] as $index => $style) {
+            wp_enqueue_style(Kernel::COMPONENT . '-ui-' . $index, $style, [], null);
+        }
     }
 
     private static function manifestPath(): string

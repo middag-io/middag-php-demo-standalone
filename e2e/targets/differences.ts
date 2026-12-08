@@ -70,6 +70,12 @@ export const DIFFERENCES: readonly Difference[] = [
     reason: 'The shell collapses the breadcrumb trail on small screens.',
   },
   {
+    id: 'mobile-input-font',
+    targets: '*',
+    scenario: 'extended: the look of the form controls',
+    reason: 'The ui gives text inputs a 16px font on small screens, so a phone does not zoom in when one takes the focus; the 14px check holds on desktop.',
+  },
+  {
     id: 'fault-server',
     targets: ['moodle', 'wordpress'],
     scenario: 'extended: fault/ (maintenance flag, isolated database, mail outbox, crash route)',

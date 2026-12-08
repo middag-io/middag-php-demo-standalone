@@ -26,6 +26,37 @@ test.describe('primary navigation', () => {
     // linked by the shell and reaches the mount element.
     const flex = app(page).locator('[class~="flex"]').first();
     await expect(flex).toHaveCSS('display', 'flex');
+
+    // The host's element rules do not beat the ui inside its root: the shell
+    // header stays a 56px flex row (a host `header { display: block }` would
+    // stack its actions over the content).
+    const header = app(page).locator('header').first();
+    await expect(header).toHaveCSS('display', 'flex');
+    await expect(header).toHaveCSS('height', '56px');
+  });
+
+  test('a page action is the element under the pointer', async ({ page }) => {
+    await page.goto(route(target, '/tickets/1'));
+    const close = app(page).getByRole('button', { name: /close ticket/i }).first();
+    await close.click({ trial: true });
+    const box = await close.boundingBox();
+    expect(box).not.toBeNull();
+    const onTop = await page.evaluate(
+      ({ x, y }) => (document.elementFromPoint(x, y)?.closest('button')?.textContent ?? '').trim(),
+      { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
+    );
+    expect(onTop).toMatch(/close ticket/i);
+  });
+
+  test('the form controls keep the ui look inside the host page', async ({ page, isMobile }) => {
+    test.skip(isMobile, '[mobile-input-font] the ui gives inputs a 16px font on small screens');
+    await page.goto(route(target, '/tickets/1/edit'));
+    const input = app(page).getByLabel(/^subject/i);
+    await expect(input).toHaveCSS('border-radius', '6px');
+    await expect(input).toHaveCSS('font-size', '14px');
+    const save = app(page).getByRole('button', { name: /save|update|apply/i }).first();
+    await expect(save).toHaveCSS('border-radius', '6px');
+    await expect(save).toHaveCSS('font-size', '14px');
   });
 
   test('tickets list renders', async ({ page }) => {

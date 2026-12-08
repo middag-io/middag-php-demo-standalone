@@ -278,8 +278,9 @@ final class Bootstrap
     }
 
     /**
-     * The first visit: Moodle's header, the mount element, the page as JSON,
-     * the entry script and stylesheets of the manifest, and Moodle's footer.
+     * The first visit: Moodle's header with the manifest's stylesheets in its
+     * head, the page as JSON, the mount element, the entry script, and
+     * Moodle's footer.
      *
      * @param array<string, mixed> $page
      */
@@ -297,16 +298,18 @@ final class Bootstrap
 
         $id = htmlspecialchars(self::APP_ID, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         [$script, $styles] = self::entryAssets();
-        $links = '';
 
+        // The stylesheet goes in the page head, after the theme's, through
+        // the page requirements, so it is requested before the header is
+        // printed. A <link> in the body would load after Boost and break the
+        // fixed position of the ui's toasts.
         foreach ($styles as $style) {
-            $links .= '<link rel="stylesheet" href="' . htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+            $PAGE->requires->css(new moodle_url($style));
         }
 
-        $body = $links
-            // The ui reads the initial page from a JSON <script data-page>;
-            // escape `</` so a string value cannot close the tag early.
-            . '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
+        // The ui reads the initial page from a JSON <script data-page>;
+        // escape `</` so a string value cannot close the tag early.
+        $body = '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
             . '<div id="' . $id . '" data-middag-helpdesk-app class="middag-root"></div>'
             . ($script === null ? '' : '<script type="module" src="' . htmlspecialchars($script, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></script>');
 
