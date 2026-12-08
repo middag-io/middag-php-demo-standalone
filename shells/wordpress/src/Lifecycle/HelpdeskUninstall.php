@@ -17,26 +17,27 @@ namespace Middag\Demo\Helpdesk\Shell\WordPress\Lifecycle;
 
 use LogicException;
 use Middag\Demo\Helpdesk\Entity\Attachment;
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Framework\Database\Schema\SchemaBuilder;
 use Middag\WordPress\Database\Schema\WpDbDeltaSchemaBuilderAdapter;
 use Middag\WordPress\Database\WpTableNames;
-use Middag\WordPress\Filesystem\WpPrivateFilesystem;
 use Middag\WordPress\Http\Session\WpSessionStorage;
-use Middag\WordPress\Runtime\WpPrivateDirectory;
 use Middag\WordPress\Support\GlobalsSupport;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
+use wpdb;
 
 /**
  * The plugin's data on uninstall (WP-011, lifecycle). Kernel::onUninstall()
  * runs it on every site of the network (the one site of a single install),
  * after the adapter removed the messenger's table, actions and options:
  *
- * - the attachment files go first, while their table still names them: the
- *   library keeps the protected store, which holds the plugin's data, so the
- *   plugin deletes each file it wrote through the store's delete(), which
- *   follows no symbolic link; a file that cannot be deleted stops the
- *   uninstall before the table that names it is dropped;
+ * - the files go first, while the tables still name them: each attachment
+ *   and the summary file of each ticket. The library keeps the protected
+ *   store, which holds the plugin's data, so the plugin deletes each file it
+ *   wrote through the store's delete(), which follows no symbolic link, in
+ *   the store the kernel's options name; a file that cannot be deleted stops
+ *   the uninstall before the table that names it is dropped;
  * - the tables of domain/Schema go through the adapter's schema adapter, whose
  *   dropTable() exists for an uninstall, and the schema version goes with
  *   them, so a reinstall installs the schema again;
@@ -52,28 +53,33 @@ final class HelpdeskUninstall
 {
     private function __construct() {}
 
-    public static function deleteAttachments(): void
+    public static function deleteFiles(): void
     {
         $wpdb = GlobalsSupport::wpdb() ?? throw new LogicException('The uninstall of the help desk needs the global $wpdb.');
-        $table = (new WpTableNames($wpdb, Kernel::TABLE_PREFIX))->physical('attachments');
+        $tables = new WpTableNames($wpdb, Kernel::TABLE_PREFIX);
+        $paths = [];
 
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+        foreach (self::column($wpdb, $tables->physical('attachments'), 'token') as $token) {
+            if (preg_match(Attachment::TOKEN_PATTERN, $token) === 1) {
+                $paths[] = (new Attachment(null, 0, 0, $token, '', '', 0))->path();
+            }
+        }
+
+        // The summary file each new ticket left, which quotes its subject.
+        foreach (self::column($wpdb, $tables->physical('tickets'), 'id') as $id) {
+            if (ctype_digit($id)) {
+                $paths[] = \sprintf(TicketCreatedNotifier::SUMMARY_PATH, (int) $id);
+            }
+        }
+
+        if ($paths === []) {
             return;
         }
 
-        /** @var list<string> $tokens */
-        $tokens = $wpdb->get_col("SELECT token FROM {$table}");
-        $tokens = array_values(array_filter($tokens, static fn (string $token): bool => preg_match(Attachment::TOKEN_PATTERN, $token) === 1));
+        $store = Kernel::privateStore();
 
-        if ($tokens === []) {
-            return;
-        }
-
-        $pluginFile = Kernel::pluginFile();
-        $store = new WpPrivateFilesystem(WpPrivateDirectory::pluginSlug($pluginFile), null, \dirname($pluginFile));
-
-        foreach ($tokens as $token) {
-            $store->delete((new Attachment(null, 0, 0, $token, '', '', 0))->path());
+        foreach ($paths as $path) {
+            $store->delete($path);
         }
     }
 
@@ -105,5 +111,19 @@ final class HelpdeskUninstall
             $wpdb->esc_like('_transient_' . $transient) . '%',
             $wpdb->esc_like('_transient_timeout_' . $transient) . '%',
         ));
+    }
+
+    /**
+     * The values of one column of a plugin table, none when the table is gone.
+     *
+     * @return list<string>
+     */
+    private static function column(wpdb $wpdb, string $table, string $column): array
+    {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+            return [];
+        }
+
+        return array_map(strval(...), $wpdb->get_col("SELECT {$column} FROM {$table}"));
     }
 }

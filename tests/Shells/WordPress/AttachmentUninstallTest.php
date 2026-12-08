@@ -15,20 +15,20 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
+use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Lifecycle\HelpdeskUninstall;
 use Middag\WordPress\Database\WpTableNames;
-use Middag\WordPress\Filesystem\WpPrivateFilesystem;
-use Middag\WordPress\Runtime\WpPrivateDirectory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use wpdb;
 
 /**
- * The attachment files on uninstall: the library keeps the protected store
- * (WP-011), so the plugin's onUninstall() deletes the files its attachments
- * table names, before the table goes, and leaves any other file of the store.
+ * The plugin's files on uninstall: the library keeps the protected store
+ * (WP-011), so the plugin's onUninstall() deletes the files its tables name
+ * (each attachment, each ticket's summary), before the tables go, in the
+ * store the kernel's options name, and leaves any other file of the store.
  *
  * @internal
  */
@@ -36,39 +36,46 @@ use wpdb;
 final class AttachmentUninstallTest extends TestCase
 {
     #[Test]
-    public function uninstallDeletesTheFilesTheAttachmentsTableNamesAndNoOther(): void
+    public function uninstallDeletesTheFilesTheTablesNameAndNoOther(): void
     {
-        $store = $this->store();
+        $store = Kernel::privateStore();
         $ours = bin2hex(random_bytes(16));
         $other = bin2hex(random_bytes(16));
         $store->write('attachments/' . $ours . '.bin', 'listed');
         $store->write('attachments/' . $other . '.bin', 'not listed');
 
         $id = $this->insertRow($ours);
+        $ticket = $this->insertTicket();
+        $summary = \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $ticket);
+        $store->write($summary, 'Subject: uninstall proof');
 
         try {
-            HelpdeskUninstall::deleteAttachments();
+            HelpdeskUninstall::deleteFiles();
 
             self::assertFalse($store->exists('attachments/' . $ours . '.bin'), 'the file a row names is deleted');
+            self::assertFalse($store->exists($summary), 'the summary of a ticket is deleted');
             self::assertTrue($store->exists('attachments/' . $other . '.bin'), 'a file no row names stays');
         } finally {
-            $this->wpdb()->delete($this->table(), ['id' => $id]);
+            $this->wpdb()->delete($this->table('attachments'), ['id' => $id]);
+            $this->wpdb()->delete($this->table('tickets'), ['id' => $ticket]);
             $store->delete('attachments/' . $ours . '.bin');
             $store->delete('attachments/' . $other . '.bin');
+            $store->delete($summary);
         }
     }
 
-    private function store(): WpPrivateFilesystem
+    private function insertTicket(): int
     {
-        $pluginFile = Kernel::pluginFile();
+        $wpdb = $this->wpdb();
+        self::assertNotFalse($wpdb->insert($this->table('tickets'), ['subject' => 'Uninstall proof', 'customer_id' => 1, 'created_at' => time()]), $wpdb->last_error);
 
-        return new WpPrivateFilesystem(WpPrivateDirectory::pluginSlug($pluginFile), null, \dirname($pluginFile));
+        return (int) $wpdb->insert_id;
     }
 
     private function insertRow(string $token): int
     {
         $wpdb = $this->wpdb();
-        self::assertNotFalse($wpdb->insert($this->table(), [
+        self::assertNotFalse($wpdb->insert($this->table('attachments'), [
             'ticket_id' => 1,
             'user_id' => 1,
             'token' => $token,
@@ -82,9 +89,9 @@ final class AttachmentUninstallTest extends TestCase
         return (int) $wpdb->insert_id;
     }
 
-    private function table(): string
+    private function table(string $logical): string
     {
-        return (new WpTableNames($this->wpdb(), Kernel::TABLE_PREFIX))->physical('attachments');
+        return (new WpTableNames($this->wpdb(), Kernel::TABLE_PREFIX))->physical($logical);
     }
 
     private function wpdb(): wpdb
