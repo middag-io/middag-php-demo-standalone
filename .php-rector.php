@@ -65,8 +65,9 @@ return RectorConfig::configure()
         // The coverage map and manifest are data files keyed by class-name strings.
         __DIR__ . '/shells/standalone/coverage',
         __DIR__ . '/shells/standalone/var',
-        // Installed when the standalone shell runs on its own lock.
+        // Installed when a shell runs on its own lock.
         __DIR__ . '/shells/standalone/vendor',
+        __DIR__ . '/shells/wordpress/vendor',
         // The Moodle shell keeps Moodle's own style; its vendor/ is installed per shell.
         __DIR__ . '/shells/moodle',
         ArrayToFirstClassCallableRector::class,
