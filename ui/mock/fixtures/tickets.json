@@ -188,11 +188,11 @@
                                         "tags": [
                                             {
                                                 "label": "auth",
-                                                "href": "/tickets?search=auth"
+                                                "href": "/tickets?tickets%5Bsearch%5D=auth"
                                             },
                                             {
                                                 "label": "login",
-                                                "href": "/tickets?search=login"
+                                                "href": "/tickets?tickets%5Bsearch%5D=login"
                                             }
                                         ],
                                         "created": 1796531951
@@ -215,11 +215,11 @@
                                         "tags": [
                                             {
                                                 "label": "billing",
-                                                "href": "/tickets?search=billing"
+                                                "href": "/tickets?tickets%5Bsearch%5D=billing"
                                             },
                                             {
                                                 "label": "export",
-                                                "href": "/tickets?search=export"
+                                                "href": "/tickets?tickets%5Bsearch%5D=export"
                                             }
                                         ],
                                         "created": 1796528351
@@ -242,11 +242,11 @@
                                         "tags": [
                                             {
                                                 "label": "api",
-                                                "href": "/tickets?search=api"
+                                                "href": "/tickets?tickets%5Bsearch%5D=api"
                                             },
                                             {
                                                 "label": "import",
-                                                "href": "/tickets?search=import"
+                                                "href": "/tickets?tickets%5Bsearch%5D=import"
                                             }
                                         ],
                                         "created": 1796438351
@@ -269,11 +269,11 @@
                                         "tags": [
                                             {
                                                 "label": "outage",
-                                                "href": "/tickets?search=outage"
+                                                "href": "/tickets?tickets%5Bsearch%5D=outage"
                                             },
                                             {
                                                 "label": "dashboard",
-                                                "href": "/tickets?search=dashboard"
+                                                "href": "/tickets?tickets%5Bsearch%5D=dashboard"
                                             }
                                         ],
                                         "created": 1796431151
@@ -296,11 +296,11 @@
                                         "tags": [
                                             {
                                                 "label": "ux",
-                                                "href": "/tickets?search=ux"
+                                                "href": "/tickets?tickets%5Bsearch%5D=ux"
                                             },
                                             {
                                                 "label": "enhancement",
-                                                "href": "/tickets?search=enhancement"
+                                                "href": "/tickets?tickets%5Bsearch%5D=enhancement"
                                             }
                                         ],
                                         "created": 1796348351
@@ -323,11 +323,11 @@
                                         "tags": [
                                             {
                                                 "label": "sync",
-                                                "href": "/tickets?search=sync"
+                                                "href": "/tickets?tickets%5Bsearch%5D=sync"
                                             },
                                             {
                                                 "label": "waiting",
-                                                "href": "/tickets?search=waiting"
+                                                "href": "/tickets?tickets%5Bsearch%5D=waiting"
                                             }
                                         ],
                                         "created": 1796254751
@@ -350,11 +350,11 @@
                                         "tags": [
                                             {
                                                 "label": "sales",
-                                                "href": "/tickets?search=sales"
+                                                "href": "/tickets?tickets%5Bsearch%5D=sales"
                                             },
                                             {
                                                 "label": "pricing",
-                                                "href": "/tickets?search=pricing"
+                                                "href": "/tickets?tickets%5Bsearch%5D=pricing"
                                             }
                                         ],
                                         "created": 1796164751
@@ -377,11 +377,11 @@
                                         "tags": [
                                             {
                                                 "label": "ui",
-                                                "href": "/tickets?search=ui"
+                                                "href": "/tickets?tickets%5Bsearch%5D=ui"
                                             },
                                             {
                                                 "label": "copy",
-                                                "href": "/tickets?search=copy"
+                                                "href": "/tickets?tickets%5Bsearch%5D=copy"
                                             }
                                         ],
                                         "created": 1796074751
@@ -404,11 +404,11 @@
                                         "tags": [
                                             {
                                                 "label": "import",
-                                                "href": "/tickets?search=import"
+                                                "href": "/tickets?tickets%5Bsearch%5D=import"
                                             },
                                             {
                                                 "label": "csv",
-                                                "href": "/tickets?search=csv"
+                                                "href": "/tickets?tickets%5Bsearch%5D=csv"
                                             }
                                         ],
                                         "created": 1795984751
@@ -431,7 +431,7 @@
                                         "tags": [
                                             {
                                                 "label": "onboarding",
-                                                "href": "/tickets?search=onboarding"
+                                                "href": "/tickets?tickets%5Bsearch%5D=onboarding"
                                             }
                                         ],
                                         "created": 1795808351

@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Entity\Agent;
+use Middag\Demo\Helpdesk\Http\AgentRosterQuery;
 use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
@@ -109,9 +110,9 @@ final class AgentContractTest extends DemoTestCase
         // The CrudBuilder table runs in server mode: a sort, a search or a page
         // change reloads the page with the query string, and the server applies it.
         $ascending = $this->agentsTable($this->contract('/agents'));
-        $descending = $this->agentsTable($this->contract('/agents?sort=name&direction=desc'));
-        $searched = $this->agentsTable($this->contract('/agents?search=zoe'));
-        $paged = $this->agentsTable($this->contract('/agents?per_page=1&page=2'));
+        $descending = $this->agentsTable($this->contract('/agents?agents[sort]=name&agents[direction]=desc'));
+        $searched = $this->agentsTable($this->contract('/agents?agents[search]=zoe'));
+        $paged = $this->agentsTable($this->contract('/agents?agents[per_page]=1&agents[page]=2'));
 
         self::assertSame('Aaron First', $ascending['rows'][0]['name'] ?? null);
         self::assertEquals(['sortColumn' => 'name', 'sortDirection' => 'asc'], array_intersect_key($ascending['options'], ['sortColumn' => 1, 'sortDirection' => 1]));
@@ -125,6 +126,17 @@ final class AgentContractTest extends DemoTestCase
         self::assertSame(1, $searched['pagination']['total'] ?? null);
         self::assertSame([$ascending['rows'][1]['name']], array_column($paged['rows'], 'name'));
         self::assertEquals(['page' => 2, 'perPage' => 1], array_intersect_key($paged['pagination'], ['page' => 1, 'perPage' => 1]));
+
+        // A page past the last is the last page, a sort of another column and
+        // the top-level names are ignored, a page size past the range is clamped.
+        $past = $this->agentsTable($this->contract('/agents?agents[per_page]=1&agents[page]=999'));
+        self::assertSame($past['pagination']['lastPage'] ?? null, $past['pagination']['page'] ?? null);
+        self::assertCount(1, $past['rows']);
+        $otherSort = $this->agentsTable($this->contract('/agents?agents[sort]=role&agents[direction]=desc&page=2&search=zoe'));
+        self::assertSame(['column' => 'name', 'direction' => 'asc'], $otherSort['sort'] ?? null);
+        self::assertSame($ascending['pagination']['total'] ?? null, $otherSort['pagination']['total'] ?? null);
+        $clamped = $this->agentsTable($this->contract('/agents?agents[per_page]=100000'));
+        self::assertSame(AgentRosterQuery::MAX_PER_PAGE, $clamped['pagination']['perPage'] ?? null);
     }
 
     #[Test]

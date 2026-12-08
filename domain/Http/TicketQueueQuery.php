@@ -20,20 +20,22 @@ use Middag\Ui\Table\FilterDefinition;
 use Middag\Ui\Table\Pagination;
 
 /**
- * The ticket queue's server-side table state, read from the query string the
- * free DenseTableBlock sends in server mode: `page` (1-based), `per_page`,
- * `sort` and `direction`, `search`, and `filter[<key>]` (comma-separated).
+ * The ticket queue's server-side table state, read under the block key
+ * {@see self::KEY} (UI-004) by {@see TableState}: the page, the page size, the
+ * sort and direction, the search, and the `status` and `priority` filters (a
+ * multiselect arrives as a list).
  *
  * Every value is validated against a closed list or clamped; anything else
  * falls back to the default, so a crafted URL cannot reach an arbitrary column.
  */
 final readonly class TicketQueueQuery
 {
+    /** The block key of the queue table: the name its state lives under in the query string. */
+    public const string KEY = 'tickets';
+
     public const int DEFAULT_PER_PAGE = 10;
 
     public const int MAX_PER_PAGE = 50;
-
-    private const int MAX_SEARCH_LENGTH = 100;
 
     /** Table column key → ticket column. */
     private const array SORTABLE = [
@@ -61,22 +63,36 @@ final readonly class TicketQueueQuery
     ) {}
 
     /**
-     * @param array<string, mixed> $query the request query parameters
+     * @param array<mixed> $state the parameters under the block key
      */
-    public static function fromQuery(array $query): self
+    public static function fromState(array $state): self
     {
-        $sort = \is_string($query['sort'] ?? null) && isset(self::SORTABLE[$query['sort']]) ? $query['sort'] : 'created';
-        $direction = ($query['direction'] ?? null) === 'asc' ? 'asc' : 'desc';
-        $search = \is_string($query['search'] ?? null) ? mb_substr(trim($query['search']), 0, self::MAX_SEARCH_LENGTH) : '';
+        $table = TableState::read($state, array_keys(self::SORTABLE), self::DEFAULT_PER_PAGE, self::MAX_PER_PAGE);
+
+        $filters = [];
+        foreach (self::FILTERS as $key => $allowed) {
+            $values = array_values(array_intersect($allowed, $table->filters[$key] ?? []));
+            if ($values !== []) {
+                $filters[$key] = $values;
+            }
+        }
 
         return new self(
-            max(1, self::intParam($query['page'] ?? null, 1)),
-            min(self::MAX_PER_PAGE, max(1, self::intParam($query['per_page'] ?? null, self::DEFAULT_PER_PAGE))),
-            $sort,
-            $direction,
-            $search,
-            self::filtersFrom(\is_array($query['filter'] ?? null) ? $query['filter'] : []),
+            $table->page,
+            $table->perPage,
+            $table->sort ?? 'created',
+            $table->direction ?? 'desc',
+            $table->search,
+            $filters,
         );
+    }
+
+    /** The same state on the last page of `$total` rows, when the requested page is past it. */
+    public function withinTotal(int $total): self
+    {
+        $last = max(1, (int) ceil($total / $this->perPage));
+
+        return $this->page <= $last ? $this : new self($last, $this->perPage, $this->sort, $this->direction, $this->search, $this->filters);
     }
 
     /** The ticket column the sort key names; TicketRepository orders by it, then by id. */
@@ -117,32 +133,5 @@ final readonly class TicketQueueQuery
     public function appliedFilters(): array
     {
         return array_map(static fn (array $values): array|string => \count($values) === 1 ? $values[0] : $values, $this->filters);
-    }
-
-    private static function intParam(mixed $value, int $default): int
-    {
-        return \is_string($value) && ctype_digit($value) ? (int) $value : $default;
-    }
-
-    /**
-     * @param array<mixed> $raw
-     *
-     * @return array<string, list<string>>
-     */
-    private static function filtersFrom(array $raw): array
-    {
-        $filters = [];
-        foreach (self::FILTERS as $key => $allowed) {
-            $value = $raw[$key] ?? null;
-            if (!\is_string($value)) {
-                continue;
-            }
-            $values = array_values(array_intersect($allowed, array_map(trim(...), explode(',', $value))));
-            if ($values !== []) {
-                $filters[$key] = $values;
-            }
-        }
-
-        return $filters;
     }
 }

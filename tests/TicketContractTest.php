@@ -243,7 +243,7 @@ final class TicketContractTest extends DemoTestCase
         $this->createTicket('Password reset', 'normal');
         $this->createTicket('Projector cable', 'normal');
 
-        $first = $this->blockByKey($this->contentBlocks('/tickets?filter[priority]=normal&sort=subject&direction=asc&per_page=1'), 'tickets');
+        $first = $this->blockByKey($this->contentBlocks('/tickets?tickets[filter][priority]=normal&tickets[sort]=subject&tickets[direction]=asc&tickets[per_page]=1'), 'tickets');
         self::assertNotNull($first);
         self::assertSame(['page' => 1, 'perPage' => 1, 'total' => 2, 'lastPage' => 2], $first['data']['pagination']);
         self::assertSame(['column' => 'subject', 'direction' => 'asc'], $first['data']['sort']);
@@ -253,12 +253,12 @@ final class TicketContractTest extends DemoTestCase
         self::assertSame(['Password reset'], array_column($first['data']['rows'], 'subject'));
         self::assertSame('contract', $first['meta']['partialReloadKey'] ?? null);
 
-        $second = $this->blockByKey($this->contentBlocks('/tickets?filter[priority]=normal&sort=subject&direction=asc&per_page=1&page=2'), 'tickets');
+        $second = $this->blockByKey($this->contentBlocks('/tickets?tickets[filter][priority]=normal&tickets[sort]=subject&tickets[direction]=asc&tickets[per_page]=1&tickets[page]=2'), 'tickets');
         self::assertNotNull($second);
         self::assertSame(['Projector cable'], array_column($second['data']['rows'], 'subject'));
 
         // The metric cards still count the whole queue, not the page.
-        $total = $this->blockByKey($this->contentBlocks('/tickets?filter[priority]=normal&per_page=1'), 'total');
+        $total = $this->blockByKey($this->contentBlocks('/tickets?tickets[filter][priority]=normal&tickets[per_page]=1'), 'total');
         self::assertSame(3, $total['data']['value'] ?? null);
     }
 
@@ -268,7 +268,7 @@ final class TicketContractTest extends DemoTestCase
         $this->createTicket('Printer jam');
         $this->createTicket('Password reset');
 
-        $table = $this->blockByKey($this->contentBlocks('/tickets?search=printer&sort=password_hash&direction=sideways&per_page=999&page=x&filter[status]=deleted&filter[secret]=1'), 'tickets');
+        $table = $this->blockByKey($this->contentBlocks('/tickets?tickets[search]=printer&tickets[sort]=password_hash&tickets[direction]=sideways&tickets[per_page]=999&tickets[page]=x&tickets[filter][status]=deleted&tickets[filter][secret]=1'), 'tickets');
         self::assertNotNull($table);
         self::assertSame(['Printer jam'], array_column($table['data']['rows'], 'subject'));
         self::assertSame(['column' => 'created', 'direction' => 'desc'], $table['data']['sort']);
@@ -277,12 +277,72 @@ final class TicketContractTest extends DemoTestCase
     }
 
     #[Test]
+    public function queueReadsAMultiselectFilterAsAList(): void
+    {
+        $this->createTicket('Printer jam', 'urgent');
+        $this->createTicket('Password reset', 'normal');
+        $this->createTicket('Projector cable', 'low');
+
+        $table = $this->blockByKey($this->contentBlocks('/tickets?tickets[filter][priority][]=urgent&tickets[filter][priority][]=low&tickets[filter][priority][]=bogus&tickets[sort]=subject&tickets[direction]=asc'), 'tickets');
+        self::assertNotNull($table);
+        self::assertSame(['Printer jam', 'Projector cable'], array_column($table['data']['rows'], 'subject'));
+        // In the order of the filter's options, the unknown value dropped.
+        self::assertSame(['priority' => ['low', 'urgent']], $table['data']['filters']['applied']);
+    }
+
+    #[Test]
+    public function queueClampsAPagePastTheLastToTheLastPage(): void
+    {
+        $this->createTicket('Printer jam');
+        $this->createTicket('Password reset');
+
+        $table = $this->blockByKey($this->contentBlocks('/tickets?tickets[per_page]=1&tickets[page]=99&tickets[sort]=subject&tickets[direction]=asc'), 'tickets');
+        self::assertNotNull($table);
+        self::assertSame(['page' => 2, 'perPage' => 1, 'total' => 2, 'lastPage' => 2], $table['data']['pagination']);
+        self::assertSame(['Printer jam'], array_column($table['data']['rows'], 'subject'));
+    }
+
+    #[Test]
+    public function queueReadsNothingOutsideItsBlockKeyAndDropsMalformedValues(): void
+    {
+        $this->createTicket('Printer jam');
+        $this->createTicket('Password reset');
+
+        // The old top-level names are not read: the host owns them (WordPress's `page`).
+        $topLevel = $this->blockByKey($this->contentBlocks('/tickets?page=2&per_page=1&search=printer&sort=subject&direction=asc'), 'tickets');
+        self::assertNotNull($topLevel);
+        self::assertSame(['page' => 1, 'perPage' => TicketQueueQuery::DEFAULT_PER_PAGE, 'total' => 2, 'lastPage' => 1], $topLevel['data']['pagination']);
+        self::assertSame(['column' => 'created', 'direction' => 'desc'], $topLevel['data']['sort']);
+
+        // A value of the wrong shape is dropped, never an error.
+        $malformed = $this->blockByKey($this->contentBlocks('/tickets?tickets[page][]=2&tickets[per_page]=-3&tickets[search][]=x&tickets[filter]=status&tickets[sort][]=subject'), 'tickets');
+        self::assertNotNull($malformed);
+        self::assertSame(['page' => 1, 'perPage' => TicketQueueQuery::DEFAULT_PER_PAGE, 'total' => 2, 'lastPage' => 1], $malformed['data']['pagination']);
+        self::assertSame(['column' => 'created', 'direction' => 'desc'], $malformed['data']['sort']);
+        self::assertSame([], $malformed['data']['filters']['applied']);
+        self::assertCount(2, $malformed['data']['rows']);
+    }
+
+    #[Test]
+    public function aTagChipLinksToTheQueueSearchUnderTheBlockKey(): void
+    {
+        $this->service(MessageBusInterface::class)->dispatch(new CreateTicketCommand(subject: 'Printer jam', priority: 'normal', customerId: 1, tags: 'billing,printer'));
+
+        $table = $this->blockByKey($this->contentBlocks('/tickets'), 'tickets');
+        $hrefs = array_merge(...array_map(static fn (array $row): array => array_column($row['tags'] ?? [], 'href'), $table['data']['rows'] ?? []));
+        self::assertNotSame([], $hrefs, 'a seeded ticket carries tag chips');
+        foreach ($hrefs as $href) {
+            self::assertMatchesRegularExpression('#^/tickets\?tickets%5Bsearch%5D=[^&]+$#', $href);
+        }
+    }
+
+    #[Test]
     public function queuePartialReloadOfTheContractReturnsTheNewPage(): void
     {
         $this->createTicket('Printer jam');
         $this->createTicket('Password reset');
 
-        $payload = $this->json($this->handle('GET', '/tickets?per_page=1&page=2&sort=subject&direction=asc', [], [
+        $payload = $this->json($this->handle('GET', '/tickets?tickets[per_page]=1&tickets[page]=2&tickets[sort]=subject&tickets[direction]=asc', [], [
             'HTTP_X_INERTIA' => 'true',
             'HTTP_X_INERTIA_PARTIAL_COMPONENT' => 'Page',
             'HTTP_X_INERTIA_PARTIAL_DATA' => 'contract',
