@@ -71,7 +71,13 @@ export const standalone: E2ETarget = {
     // Anchored: a "Show password" toggle also carries the word "password".
     await page.getByLabel(/^e-?mail/i).fill(user.email);
     await page.getByLabel(/^password/i).fill(user.password);
-    await page.getByRole('button', { name: /sign in|entrar|log\s?in/i }).click();
+    // The form posts through Inertia: wait for the answer of the login POST,
+    // then for the visit it redirects to, so the session cookie is final.
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/login'),
+      page.getByRole('button', { name: /sign in|entrar|log\s?in/i }).click(),
+    ]);
+    await page.waitForLoadState('networkidle');
   },
 
   async login(page: Page, user: Credentials): Promise<void> {
