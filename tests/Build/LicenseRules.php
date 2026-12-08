@@ -54,7 +54,13 @@ final class LicenseRules
     /** Covered extensions; a file with no extension is covered when it starts with `#!`. */
     private const array EXTENSIONS = ['php', 'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'sh'];
 
-    private const array PERMISSIVE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Apache-2.0', 'MPL-2.0', 'LGPL-2.1-or-later', 'LGPL-3.0-or-later'];
+    /**
+     * `OFL-1.1` is a font license (the ui's Figtree font): it allows the font
+     * to be bundled and redistributed with any software, and it is compatible
+     * with the GPL distribution of the host shells, since it governs only the
+     * font files and asks no license of the work that embeds them.
+     */
+    private const array PERMISSIVE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Apache-2.0', 'MPL-2.0', 'LGPL-2.1-or-later', 'LGPL-3.0-or-later', 'OFL-1.1'];
 
     /** Deprecated SPDX ids and the id each one stands for. */
     private const array DEPRECATED_IDS = [

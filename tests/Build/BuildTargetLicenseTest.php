@@ -231,6 +231,9 @@ final class BuildTargetLicenseTest extends TestCase
         self::assertTrue(LicenseRules::licenseAccepted(['MIT AND ISC'], $standalone));
         self::assertFalse(LicenseRules::licenseAccepted(['MIT AND GPL-2.0-only'], $host));
         self::assertFalse(LicenseRules::licenseAccepted(['GPL-2.0-or-later WITH Classpath-exception-2.0'], $host));
+        // A font under the SIL Open Font License ships in every zip.
+        self::assertTrue(LicenseRules::licenseAccepted(['OFL-1.1'], $standalone));
+        self::assertTrue(LicenseRules::licenseAccepted(['OFL-1.1'], $host));
         // Deprecated and "+" ids are normalised before the comparison.
         self::assertFalse(LicenseRules::licenseAccepted(['GPL-2.0'], $host), 'GPL-2.0 is GPL-2.0-only');
         self::assertFalse(LicenseRules::licenseAccepted(['GPL-3.0'], $host), 'GPL-3.0 is GPL-3.0-only');
