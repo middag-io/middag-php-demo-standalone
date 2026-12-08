@@ -16,13 +16,15 @@ declare(strict_types=1);
  * Builds the installable artifact of one target (DEMO-001, "Loading the domain
  * without a copy") into a clean staging directory, then zips it:
  *
- *   bin/build-target standalone [--out=DIR] [--ui-dist=DIR] [--no-zip]
+ *   bin/build-target <standalone|moodle|wordpress> [--out=DIR] [--ui-dist=DIR] [--no-zip]
  *
  * 1. copy the tracked files of the shell folder, minus the deny-list (.env*,
  *    var/, auth.json, *.sqlite, tests/, the files DEMO-002 marks "Shipped: no",
  *    symlinks);
  * 2. copy the tracked files of domain/ to <artifact>/domain/ byte for byte,
- *    except domain/Seed/; copy the ui build to <artifact>/public/build/;
+ *    except domain/Seed/; copy the ui build to <artifact>/public/build/
+ *    (ui/dist/ in a host plugin); write the language files of a host (Moodle:
+ *    lang/en/local_middaghelpdesk.php; WordPress: languages/*.po and .mo);
  *    add the license set (DEMO-003): the LICENSE of the target, the root
  *    NOTICE unchanged, and LICENSES/<id>.txt for each SPDX identifier in the
  *    headers of the staged files (an identifier with no text fails); headers
@@ -31,9 +33,6 @@ declare(strict_types=1);
  * 4. composer install --no-dev from the lock with an empty COMPOSER_HOME (a
  *    missing or stale lock fails), then composer audit --locked;
  * 5. remove vendor/bin and zip the staging directory.
- *
- * Only the standalone target is built here; the host targets join with their
- * shells.
  */
 
 use Middag\Demo\Helpdesk\Tests\Build\LicenseRules;
@@ -53,16 +52,26 @@ const NOT_SHIPPED = [
     'moodle' => [
         'cli/seed.php',
     ],
+    'wordpress' => [
+        'dev/seed-users.php',
+    ],
 ];
 
 /** The LICENSE at the artifact root of each target, relative to the repository root. */
-const LICENSE_FILE = ['standalone' => 'LICENSE', 'moodle' => 'shells/moodle/LICENSE'];
+const LICENSE_FILE = ['standalone' => 'LICENSE', 'moodle' => 'shells/moodle/LICENSE', 'wordpress' => 'shells/wordpress/LICENSE'];
+
+/** License texts a target ships whatever its headers say: the WordPress LICENSE note points to the GPL version 3 (DEMO-003). */
+const EXTRA_LICENSES = ['wordpress' => ['GPL-3.0-or-later']];
 
 /** Where the ui build lands in the artifact of each target. */
-const UI_TARGET = ['standalone' => 'public/build', 'moodle' => 'ui/dist'];
+const UI_TARGET = ['standalone' => 'public/build', 'moodle' => 'ui/dist', 'wordpress' => 'ui/dist'];
 
 /** The folder a host expects the plugin in, and the top folder of its zip. */
-const PLUGIN_FOLDER = ['moodle' => 'middaghelpdesk'];
+const PLUGIN_FOLDER = ['moodle' => 'middaghelpdesk', 'wordpress' => 'middag-helpdesk'];
+
+/** The WordPress text domain and the locale of the domain catalogue. */
+const WORDPRESS_TEXT_DOMAIN = 'middag-helpdesk';
+const WORDPRESS_LOCALE = 'en_US';
 
 /**
  * The Moodle language file: the host strings of shells/moodle/strings/en.php
@@ -73,22 +82,13 @@ function moodleLangFile(string $root): string
 {
     /** @var array<string, string> $strings */
     $strings = require $root . '/shells/moodle/strings/en.php';
-    $catalogue = simplexml_load_file($root . '/domain/translations/helpdesk.en.xlf');
 
-    if ($catalogue === false) {
-        fail('domain/translations/helpdesk.en.xlf is not valid XML');
-    }
-
-    $catalogue->registerXPathNamespace('x', 'urn:oasis:names:tc:xliff:document:1.2');
-
-    foreach ($catalogue->xpath('//x:trans-unit') ?: [] as $unit) {
-        $id = (string) $unit['id'];
-
+    foreach (catalogue($root) as $id => $text) {
         if (isset($strings[$id])) {
             fail('the string id ' . $id . ' is both a host string and a catalogue id');
         }
 
-        $strings[$id] = (string) $unit->target;
+        $strings[$id] = $text;
     }
 
     ksort($strings);
@@ -125,6 +125,95 @@ function moodleLangFile(string $root): string
     }
 
     return implode("\n", $lines) . "\n";
+}
+
+/**
+ * The ids and texts of the domain catalogue (domain/translations/helpdesk.en.xlf).
+ *
+ * @return array<string, string>
+ */
+function catalogue(string $root): array
+{
+    $catalogue = simplexml_load_file($root . '/domain/translations/helpdesk.en.xlf');
+
+    if ($catalogue === false) {
+        fail('domain/translations/helpdesk.en.xlf is not valid XML');
+    }
+
+    $catalogue->registerXPathNamespace('x', 'urn:oasis:names:tc:xliff:document:1.2');
+    $strings = [];
+
+    foreach ($catalogue->xpath('//x:trans-unit') ?: [] as $unit) {
+        $strings[(string) $unit['id']] = (string) $unit->target;
+    }
+
+    ksort($strings, SORT_STRING);
+
+    return $strings;
+}
+
+/**
+ * The gettext header of the WordPress language files.
+ */
+function wordpressHeader(): string
+{
+    return "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: " . WORDPRESS_LOCALE . "\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: " . WORDPRESS_TEXT_DOMAIN . "\n";
+}
+
+function poString(string $text): string
+{
+    return '"' . addcslashes($text, "\\\"\n\r\t") . '"';
+}
+
+/**
+ * The WordPress .po file: the catalogue ids as msgid, their English texts as
+ * msgstr (DEMO-001, "Translations").
+ */
+function wordpressPoFile(string $root): string
+{
+    $lines = [
+        '# Generated by bin/build-target wordpress from domain/translations/helpdesk.en.xlf. Do not edit.',
+        'msgid ""',
+        'msgstr ' . poString(wordpressHeader()),
+        '',
+    ];
+
+    foreach (catalogue($root) as $id => $text) {
+        $lines[] = 'msgid ' . poString($id);
+        $lines[] = 'msgstr ' . poString($text);
+        $lines[] = '';
+    }
+
+    return implode("\n", $lines);
+}
+
+/**
+ * The WordPress .mo file of the same strings: the GNU gettext binary format,
+ * little-endian, with no hash table.
+ */
+function wordpressMoFile(string $root): string
+{
+    $entries = ['' => wordpressHeader(), ...catalogue($root)];
+    ksort($entries, SORT_STRING);
+    $count = count($entries);
+    $originalsAt = 28;
+    $translationsAt = $originalsAt + 8 * $count;
+    $stringsAt = $translationsAt + 8 * $count;
+    $originals = '';
+    $translations = '';
+    $strings = '';
+
+    foreach (array_keys($entries) as $id) {
+        $originals .= pack('VV', strlen((string) $id), $stringsAt + strlen($strings));
+        $strings .= $id . "\0";
+    }
+
+    foreach ($entries as $text) {
+        $translations .= pack('VV', strlen($text), $stringsAt + strlen($strings));
+        $strings .= $text . "\0";
+    }
+
+    return pack('VVVVVVV', 0x950412DE, 0, $count, $originalsAt, $translationsAt, 0, $stringsAt) . $originals . $translations . $strings;
 }
 
 function fail(string $message): never
@@ -224,7 +313,7 @@ foreach (array_slice($argv, 1) as $argument) {
 }
 
 if (!array_key_exists($target, NOT_SHIPPED)) {
-    fail('usage: bin/build-target <standalone|moodle> [--out=DIR] [--ui-dist=DIR] [--no-zip]; the WordPress target is built with its shell');
+    fail('usage: bin/build-target <standalone|moodle|wordpress> [--out=DIR] [--ui-dist=DIR] [--no-zip]');
 }
 
 $out = is_string($options['out'] ?? null) ? $options['out'] : $root . '/var/build/' . $target . (isset(PLUGIN_FOLDER[$target]) ? '/' . PLUGIN_FOLDER[$target] : '');
@@ -275,6 +364,16 @@ if ($target === 'moodle') {
 
     file_put_contents($out . '/lang/en/local_middaghelpdesk.php', moodleLangFile($root));
 }
+
+if ($target === 'wordpress') {
+    if (!is_dir($out . '/languages') && !mkdir($out . '/languages', 0o755, true) && !is_dir($out . '/languages')) {
+        fail('cannot create ' . $out . '/languages');
+    }
+
+    $base = $out . '/languages/' . WORDPRESS_TEXT_DOMAIN . '-' . WORDPRESS_LOCALE;
+    file_put_contents($base . '.po', wordpressPoFile($root));
+    file_put_contents($base . '.mo', wordpressMoFile($root));
+}
 copyFile($root . '/NOTICE', $out . '/NOTICE');
 
 $ids = [];
@@ -289,7 +388,7 @@ if ($missing !== []) {
     fail(implode('; ', $missing));
 }
 
-foreach (array_unique($ids) as $id) {
+foreach (array_unique([...$ids, ...(EXTRA_LICENSES[$target] ?? [])]) as $id) {
     copyFile($root . '/LICENSES/' . $id . '.txt', $out . '/LICENSES/' . $id . '.txt');
 }
 

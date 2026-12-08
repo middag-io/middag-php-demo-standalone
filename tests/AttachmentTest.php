@@ -74,6 +74,10 @@ final class AttachmentTest extends DemoTestCase
         self::assertSame(['notes.txt', 'text/plain', strlen(self::CONTENTS)], [$pending->name, $pending->type, $pending->size]);
         self::assertMatchesRegularExpression(Attachment::TOKEN_PATTERN, $pending->token);
         self::assertSame(self::CONTENTS, $this->service(FilesystemInterface::class)->read($pending->path()));
+        // A random name with the inert `.bin` extension, never the client's
+        // name or extension: every host's store accepts it, and the WordPress
+        // protected store refuses a name without an extension.
+        self::assertSame('attachments/' . $pending->token . '.bin', $pending->path());
 
         $form = $this->formPanel('?token=' . $pending->token);
         self::assertSame('/tickets/' . $this->ticketId . '/attachments', $form['action']);

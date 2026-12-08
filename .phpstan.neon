@@ -10,6 +10,16 @@ parameters:
         - shells/standalone/src
         - shells/standalone/app.php
         - shells/standalone/config
+        - shells/wordpress/src
+        - shells/wordpress/uninstall.php
+        - shells/wordpress/middag-helpdesk.php
+    # WordPress's functions and classes for the WordPress shell, and the adapter's
+    # stubs of Action Scheduler, WP-CLI and the WordPress constants.
+    scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+        - vendor/middag-io/wordpress/phpstan/action-scheduler.php
+        - vendor/middag-io/wordpress/phpstan/wp-cli.php
+        - vendor/middag-io/wordpress/phpstan/wp-constants.php
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
         - identifier: missingType.iterableValue

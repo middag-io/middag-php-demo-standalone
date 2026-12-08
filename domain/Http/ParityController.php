@@ -18,7 +18,7 @@ namespace Middag\Demo\Helpdesk\Http;
 use Middag\Demo\Helpdesk\Entity\Ticket;
 use Middag\Demo\Helpdesk\Http\Concerns\RendersPages;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
-use Middag\Demo\Helpdesk\Security\AccessCapability;
+use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
@@ -42,7 +42,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * types the models declare (read from the entity-type registry). CoverageManifestTest asserts the
  * two count sets are identical — parity, not just coexistence.
  */
-#[Auth(capabilities: [AccessCapability::KEY])]
+#[Auth(capabilities: [SuperviseCapability::KEY])]
 final class ParityController extends AbstractController
 {
     use RendersPages;

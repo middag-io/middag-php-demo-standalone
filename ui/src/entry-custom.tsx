@@ -21,6 +21,7 @@ import "@middag-io/react/style.css";
 import "./theme.css";
 import { registerDefaults } from "./app/register";
 import { resolvePageComponent } from "./app/page-resolver";
+import { installCsrfHeader } from "./app/csrf";
 
 registerDefaults();
 
@@ -28,6 +29,8 @@ const mount = document.querySelector<HTMLElement>("[data-middag-helpdesk-app]");
 if (!mount?.id) {
   throw new Error("The page has no element with data-middag-helpdesk-app and an id to mount the help desk on.");
 }
+
+installCsrfHeader(mount);
 
 createInertiaApp({
   id: mount.id,

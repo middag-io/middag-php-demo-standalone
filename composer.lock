@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "348672d72718522c49df80d270c8bcbe",
+    "content-hash": "a1747ce1bdcbca5ae75523f389681432",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -374,16 +374,16 @@
         },
         {
             "name": "middag-io/framework",
-            "version": "v2.0.0-rc.21",
+            "version": "v2.0.0-rc.22",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-framework.git",
-                "reference": "c9cecce34aa5cbafdf5b5f728749806b5f68b0e3"
+                "reference": "9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/c9cecce34aa5cbafdf5b5f728749806b5f68b0e3",
-                "reference": "c9cecce34aa5cbafdf5b5f728749806b5f68b0e3",
+                "url": "https://api.github.com/repos/middag-io/middag-php-framework/zipball/9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1",
+                "reference": "9cdcab155b1a9638e10cc1aa7df47d8d9b7142f1",
                 "shasum": ""
             },
             "require": {
@@ -519,8 +519,8 @@
                 "security": "https://github.com/middag-io/middag-php-framework/security/policy",
                 "source": "https://github.com/middag-io/middag-php-framework"
             },
-            "time": "2026-12-07T21:33:56+00:00",
-            "published-time": "2026-12-07T21:35:42+00:00"
+            "time": "2026-12-08T00:00:52+00:00",
+            "published-time": "2026-12-08T00:02:57+00:00"
         },
         {
             "name": "middag-io/ui",
@@ -6765,6 +6765,90 @@
             "published-time": "2026-12-07T20:26:14+00:00"
         },
         {
+            "name": "middag-io/wordpress",
+            "version": "v2.0.0-rc.12",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/middag-io/middag-php-wordpress.git",
+                "reference": "476faa385ed8fa216011ff3e8e6dd1f5df536fb9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/middag-io/middag-php-wordpress/zipball/476faa385ed8fa216011ff3e8e6dd1f5df536fb9",
+                "reference": "476faa385ed8fa216011ff3e8e6dd1f5df536fb9",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "middag-io/framework": "^2.0.0-rc.22",
+                "php": "^8.3",
+                "psr/container": "^2.0",
+                "psr/log": "^3.0",
+                "symfony/cache": "^7.4 || ^8.1",
+                "symfony/config": "^7.4 || ^8.1",
+                "symfony/console": "^7.4 || ^8.1",
+                "symfony/dependency-injection": "^7.4 || ^8.1",
+                "symfony/event-dispatcher": "^7.4 || ^8.1",
+                "symfony/http-client": "^7.4 || ^8.1",
+                "symfony/http-client-contracts": "^3.0",
+                "symfony/http-foundation": "^7.4 || ^8.1",
+                "symfony/http-kernel": "^7.4 || ^8.1",
+                "symfony/mailer": "^7.4 || ^8.1",
+                "symfony/messenger": "^7.4 || ^8.1",
+                "symfony/mime": "^7.4 || ^8.1",
+                "symfony/routing": "^7.4 || ^8.1",
+                "symfony/scheduler": "^7.4 || ^8.1",
+                "symfony/translation-contracts": "^3.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "nikic/php-parser": "^5.0",
+                "php-stubs/wordpress-stubs": "^7.0",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpunit/phpunit": "^11.0",
+                "rector/rector": "^2.4",
+                "symfony/expression-language": "^7.4 || ^8.1"
+            },
+            "suggest": {
+                "phpunit/phpunit": "Runs the conformance kits (the Conformance namespaces) in a plugin's own test suite; never needed in production (^11.0)",
+                "woocommerce/action-scheduler": "Runs the queued messages and the cron and calendar recurring commands of WP-010; without it, queued messages use WP-Cron single events"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Middag\\WordPress\\": "src/"
+                },
+                "exclude-from-classmap": [
+                    "/tests/fixtures/",
+                    "/tests/stubs/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "description": "MIDDAG WordPress adapter — persistence, REST, hooks, cron, Inertia frontend, and email for WordPress plugins",
+            "homepage": "https://github.com/middag-io/middag-php-wordpress",
+            "keywords": [
+                "adapter",
+                "cron",
+                "host-adapter",
+                "inertia",
+                "middag",
+                "rest",
+                "wordpress",
+                "wpdb"
+            ],
+            "support": {
+                "issues": "https://github.com/middag-io/middag-php-wordpress/issues",
+                "security": "https://github.com/middag-io/middag-php-wordpress/security/policy",
+                "source": "https://github.com/middag-io/middag-php-wordpress"
+            },
+            "time": "2026-12-08T00:23:38+00:00",
+            "published-time": "2026-12-08T00:26:07+00:00"
+        },
+        {
             "name": "myclabs/deep-copy",
             "version": "1.14.0",
             "source": {
@@ -7195,6 +7279,59 @@
             },
             "time": "2022-02-21T01:04:05+00:00",
             "published-time": "2022-02-21T01:04:30+00:00"
+        },
+        {
+            "name": "php-stubs/wordpress-stubs",
+            "version": "v7.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-stubs/wordpress-stubs.git",
+                "reference": "6926c5156431a3ff909d43faa16a92a0bc0c2428"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-stubs/wordpress-stubs/zipball/6926c5156431a3ff909d43faa16a92a0bc0c2428",
+                "reference": "6926c5156431a3ff909d43faa16a92a0bc0c2428",
+                "shasum": ""
+            },
+            "conflict": {
+                "phpdocumentor/reflection-docblock": "5.6.1"
+            },
+            "require-dev": {
+                "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+                "nikic/php-parser": "^5.5",
+                "php": "^7.4 || ^8.0",
+                "php-stubs/generator": "^0.9",
+                "phpdocumentor/reflection-docblock": "^6.0",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^9.5",
+                "symfony/polyfill-php80": "*",
+                "szepeviktor/phpcs-psr-12-neutron-hybrid-ruleset": "^1.2",
+                "wp-coding-standards/wpcs": "3.4.1 as 2.3.0"
+            },
+            "suggest": {
+                "paragonie/sodium_compat": "Pure PHP implementation of libsodium",
+                "symfony/polyfill-php80": "Symfony polyfill backporting some PHP 8.0+ features to lower PHP versions",
+                "szepeviktor/phpstan-wordpress": "WordPress extensions for PHPStan"
+            },
+            "type": "library",
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "WordPress function and class declaration stubs for static analysis.",
+            "homepage": "https://github.com/php-stubs/wordpress-stubs",
+            "keywords": [
+                "PHPStan",
+                "static analysis",
+                "wordpress"
+            ],
+            "support": {
+                "issues": "https://github.com/php-stubs/wordpress-stubs/issues",
+                "source": "https://github.com/php-stubs/wordpress-stubs/tree/v7.1.2"
+            },
+            "time": "2026-10-06T06:59:21+00:00",
+            "published-time": "2026-10-06T07:32:21+00:00"
         },
         {
             "name": "phpstan/phpstan",
@@ -9762,7 +9899,8 @@
     "stability-flags": {
         "middag-io/framework": 5,
         "middag-io/moodle": 5,
-        "middag-io/ui": 5
+        "middag-io/ui": 5,
+        "middag-io/wordpress": 5
     },
     "prefer-stable": true,
     "prefer-lowest": false,

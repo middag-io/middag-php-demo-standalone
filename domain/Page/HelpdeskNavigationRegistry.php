@@ -72,9 +72,10 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
      * The NavigationTree of the app shell. The active node follows the first
      * path segment of the request.
      *
-     * @param list<string> $capabilities held by the session user
+     * @param list<string>      $capabilities held by the session user
+     * @param null|list<string> $routes       the route names the host serves, or null for all
      */
-    public static function tree(UrlGeneratorInterface $urls, array $capabilities, string $path): NavigationTree
+    public static function tree(UrlGeneratorInterface $urls, array $capabilities, string $path, ?array $routes = null): NavigationTree
     {
         $activeRoute = match (explode('/', trim($path, '/'))[0]) {
             'tickets' => 'tickets.index',
@@ -86,7 +87,7 @@ final class HelpdeskNavigationRegistry implements NavigationRegistryInterface
             default => 'dashboard.index',
         };
 
-        return self::forApp($urls, $capabilities)->build($activeRoute);
+        return self::forApp($urls, $capabilities, $routes)->build($activeRoute);
     }
 
     /**

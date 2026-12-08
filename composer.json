@@ -14,7 +14,7 @@
     "ext-pdo_sqlite": "*",
     "php": "^8.3",
     "doctrine/dbal": "^4.4.5",
-    "middag-io/framework": "^2.0.0-rc.21",
+    "middag-io/framework": "^2.0.0-rc.22",
     "middag-io/ui": "^2.0.0-rc.8",
     "symfony/console": "^7.4 || ^8.1",
     "symfony/doctrine-messenger": "^7.4 || ^8.1",
@@ -32,7 +32,9 @@
     "filp/whoops": "^2.18",
     "friendsofphp/php-cs-fixer": "^3.0",
     "middag-io/moodle": "^2.0.0-rc.20",
+    "middag-io/wordpress": "^2.0.0-rc.12",
     "opis/json-schema": "^2.4",
+    "php-stubs/wordpress-stubs": "^7.1",
     "phpstan/phpstan": "^2.0",
     "phpstan/phpstan-deprecation-rules": "^2.0",
     "phpunit/phpunit": "^11.0",
@@ -45,7 +47,8 @@
     "psr-4": {
       "Middag\\Demo\\Helpdesk\\": "domain/",
       "Middag\\Demo\\Helpdesk\\Shell\\Standalone\\": "shells/standalone/src/",
-      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "shells/moodle/src/"
+      "Middag\\Demo\\Helpdesk\\Shell\\Moodle\\": "shells/moodle/src/",
+      "Middag\\Demo\\Helpdesk\\Shell\\WordPress\\": "shells/wordpress/src/"
     }
   },
   "autoload-dev": {
@@ -95,7 +98,10 @@
     ],
     "check:stan": "phpstan analyse --configuration=.phpstan.neon",
     "check:stan:ceiling": "phpstan analyse --configuration=.phpstan-ceiling.neon",
-    "check:style": "php-cs-fixer fix --dry-run --verbose --config=.php-cs-fixer.dist.php",
+    "check:style": [
+      "php-cs-fixer fix --dry-run --verbose --config=.php-cs-fixer.dist.php",
+      "php-cs-fixer fix --dry-run --verbose --config=.php-cs-fixer.wordpress.php"
+    ],
     "check:rector": "rector process --dry-run --config=.php-rector.php",
     "fix": [
       "@fix:style",
@@ -106,7 +112,10 @@
       "@fix:rector",
       "@fix:style"
     ],
-    "fix:style": "php-cs-fixer fix --verbose --show-progress=none --config=.php-cs-fixer.dist.php",
+    "fix:style": [
+      "php-cs-fixer fix --verbose --show-progress=none --config=.php-cs-fixer.dist.php",
+      "php-cs-fixer fix --verbose --show-progress=none --config=.php-cs-fixer.wordpress.php"
+    ],
     "fix:rector": "rector process --config=.php-rector.php --no-progress-bar"
   }
 }

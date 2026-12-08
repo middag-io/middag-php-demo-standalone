@@ -48,6 +48,16 @@ final class PermissionDeniedTest extends DemoTestCase
         self::assertEquals($before->toArray(), $this->agent()->toArray());
     }
 
+    #[Test]
+    public function theParityPageNeedsTheSuperviseCapability(): void
+    {
+        // The signed-in agent holds helpdesk:access, not helpdesk:supervise.
+        $response = $this->handle('GET', '/parity', [], ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('forbidden', $this->json($response)['error']);
+    }
+
     protected function seedsHelpdesk(): bool
     {
         return true;

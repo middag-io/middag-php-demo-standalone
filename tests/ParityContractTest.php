@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +35,8 @@ final class ParityContractTest extends DemoTestCase
     #[Test]
     public function parityPageRendersBothReadPathsWithIdenticalCounts(): void
     {
+        // The parity page is a supervisor page (helpdesk:supervise).
+        $this->signIn(UserSeeder::SUPERVISOR_EMAIL);
         $this->createTicket('Parity ticket A');
         $this->createTicket('Parity ticket B');
 

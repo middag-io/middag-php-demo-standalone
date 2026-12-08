@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk;
 
 use Middag\Demo\Helpdesk\Hook\TicketHooks;
 use Middag\Framework\Kernel\Module\AbstractModule;
-use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * The one module of the help-desk domain. Each target lists it in its closed
@@ -26,8 +25,13 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  *
  * It lists the domain's hook registers in HOOKS; the framework runs them once
  * per boot with the container's `HookManagerInterface`.
+ *
+ * It carries no `#[Exclude]`: the WordPress base kernel finds the modules of
+ * a plugin through discovery of its module roots (WP-011), so a module that
+ * discovery skips would never load there. In the standalone and Moodle
+ * compositions the module list is explicit and the discovered definition is
+ * an unused private service, removed at compile.
  */
-#[Exclude]
 final class HelpdeskModule extends AbstractModule
 {
     protected const MODULE_IDNUMBER = 'helpdesk';

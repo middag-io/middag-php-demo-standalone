@@ -5,7 +5,7 @@
   "license": "GPL-3.0-or-later",
   "require": {
     "php": "^8.3",
-    "middag-io/framework": "^2.0.0-rc.21",
+    "middag-io/framework": "^2.0.0-rc.22",
     "middag-io/moodle": "^2.0.0-rc.20",
     "middag-io/ui": "^2.0.0-rc.8"
   },

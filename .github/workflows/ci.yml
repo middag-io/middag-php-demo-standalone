@@ -670,8 +670,8 @@ jobs:
 
   # Whether the Moodle E2E job runs: always on a push or a manual run, and on
   # a pull request only when it touches what the Moodle target is built from
-  # or tested by (domain/, shells/moodle/, ui/, e2e/, the build script, the
-  # locks or this workflow). A job-level condition, not a paths filter on the
+  # or tested by (domain/, shells/moodle/, ui/, e2e/, the build script and
+  # the license files it reads, the locks or this workflow). A job-level condition, not a paths filter on the
   # trigger: CI required must always report.
   moodle-e2e-changes:
     name: Moodle E2E path detection
@@ -692,7 +692,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash .github/scripts/moodle-e2e-changes.sh
+        run: bash .github/scripts/host-e2e-changes.sh moodle
 
   # The core E2E suite against a real Moodle 4.5 site (PHP 8.3, PostgreSQL):
   # the plugin is built from this checkout with the host-neutral ui bundle,
@@ -729,14 +729,18 @@ jobs:
         env:
           MAPPED_PORT: ${{ job.services.db.ports['5432'] }}
         run: |
+          demo_password="Demo-$(openssl rand -hex 12)"
+          admin_password="Admin-$(openssl rand -hex 12)"
+          echo "::add-mask::${demo_password}"
+          echo "::add-mask::${admin_password}"
           {
             echo "DB_PORT=${MAPPED_PORT}"
             echo "MOODLE_DATA=${RUNNER_TEMP}/moodledata"
             echo "PLUGIN_BUILD=${RUNNER_TEMP}/plugin/middaghelpdesk"
             # Moodle's password policy asks for a digit, a lower and an upper
             # case letter and a special character.
-            echo "DEMO_USER_PASSWORD=Demo-$(openssl rand -hex 12)"
-            echo "MOODLE_ADMIN_PASSWORD=Admin-$(openssl rand -hex 12)"
+            echo "DEMO_USER_PASSWORD=${demo_password}"
+            echo "MOODLE_ADMIN_PASSWORD=${admin_password}"
           } >> "$GITHUB_ENV"
 
       - name: Check out the repository
@@ -849,6 +853,223 @@ jobs:
             demo/e2e/test-results
           retention-days: 7
 
+  # Whether the WordPress E2E jobs run: always on a push or a manual run, and
+  # on a pull request only when it touches what the WordPress target is built
+  # from or tested by (domain/, shells/wordpress/, tests/Shells/WordPress/,
+  # ui/, e2e/, the build script and the license files it reads, the locks,
+  # the site script or this workflow). A job-level condition, not a paths
+  # filter on the trigger: CI required must always report.
+  wordpress-e2e-changes:
+    name: WordPress E2E path detection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      wordpress: ${{ steps.detect.outputs.wordpress }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect the paths of the WordPress target
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/host-e2e-changes.sh wordpress
+
+  # The core E2E suite against a real WordPress (the floor and the top of the
+  # adapter's range, MySQL 8.4): the plugin is built from this checkout with
+  # the host-neutral ui bundle, installed beside Action Scheduler (a plugin of
+  # the site, never in the plugin's vendor/), seeded, served by php -S, and
+  # driven by the same Playwright suite as the other targets
+  # (E2E_TARGET=wordpress); then the WordPress shell's PHPUnit suite runs on
+  # the same site. .github/scripts/wordpress-e2e-site.sh builds the site and
+  # reports the recurring plan (wp action-scheduler action list, wp cron event
+  # list). Part of CI required.
+  wordpress-e2e:
+    name: E2E (WordPress ${{ matrix.wordpress }}, PHP ${{ matrix.php }})
+    needs: [wordpress-e2e-changes, license-per-folder]
+    if: needs.wordpress-e2e-changes.outputs.wordpress == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '7.0'
+            php: '8.3'
+          - wordpress: '7.1'
+            php: '8.4'
+    services:
+      db:
+        image: public.ecr.aws/docker/library/mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+    env:
+      WORDPRESS_DIR: ${{ github.workspace }}/wordpress
+      WORDPRESS_URL: http://127.0.0.1:8000
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: root
+    steps:
+      - name: Export the database host and a password
+        env:
+          MAPPED_PORT: ${{ job.services.db.ports['3306'] }}
+        run: |
+          demo_password="Demo-$(openssl rand -hex 12)"
+          echo "::add-mask::${demo_password}"
+          {
+            echo "WORDPRESS_DB_HOST=127.0.0.1:${MAPPED_PORT}"
+            echo "DEMO_USER_PASSWORD=${demo_password}"
+          } >> "$GITHUB_ENV"
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: demo
+          persist-credentials: false
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, gd, intl, mbstring, mysqli, xml, zip
+          ini-values: memory_limit=1G, opcache.jit=disable
+          coverage: none
+          tools: composer:v2, wp-cli:2.12.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install the repository's PHP dependencies (the WordPress shell's PHPUnit suite)
+        working-directory: demo
+        run: composer install --no-interaction --no-progress
+
+      - name: Build the host-neutral ui bundle
+        working-directory: demo/ui
+        run: |
+          npm ci
+          npm run build:dist
+
+      - name: Install WordPress, Action Scheduler and the plugin, seed the users and the help desk
+        working-directory: demo
+        run: bash .github/scripts/wordpress-e2e-site.sh "${{ matrix.wordpress }}"
+
+      - name: Serve WordPress on the port of its home URL
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8000 -t "$WORDPRESS_DIR" > "${RUNNER_TEMP}/php-s.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null "$WORDPRESS_URL/wp-login.php" && break
+            sleep 1
+          done
+          curl -sf -o /dev/null "$WORDPRESS_URL/wp-login.php"
+
+      - name: Install the E2E dependencies and Chromium
+        working-directory: demo/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the core suite against WordPress
+        working-directory: demo/e2e
+        env:
+          E2E_TARGET: wordpress
+          WORDPRESS_PHP: wp
+        run: npx playwright test core/ --project=core --reporter=github,list
+
+      - name: Run the WordPress shell's PHPUnit suite on the site
+        working-directory: demo
+        run: vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml
+
+      - name: Keep the logs and the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wordpress-e2e-${{ matrix.wordpress }}
+          path: |
+            ${{ runner.temp }}/php-s.log
+            ${{ github.workspace }}/wordpress/wp-content/debug.log
+            demo/e2e/test-results
+          retention-days: 7
+
+  # The plugin without Action Scheduler: activation stops with the adapter's
+  # message, which names SweepSlaCommand (its cron expression needs Action
+  # Scheduler), and the plugin stays inactive. Part of CI required.
+  wordpress-without-action-scheduler:
+    name: WordPress activation without Action Scheduler
+    needs: [wordpress-e2e-changes, license-per-folder]
+    if: needs.wordpress-e2e-changes.outputs.wordpress == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      db:
+        image: public.ecr.aws/docker/library/mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+    env:
+      WORDPRESS_DIR: ${{ github.workspace }}/wordpress
+      WORDPRESS_URL: http://127.0.0.1:8000
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: root
+    steps:
+      - name: Export the database host
+        env:
+          MAPPED_PORT: ${{ job.services.db.ports['3306'] }}
+        run: echo "WORDPRESS_DB_HOST=127.0.0.1:${MAPPED_PORT}" >> "$GITHUB_ENV"
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: demo
+          persist-credentials: false
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: curl, gd, intl, mbstring, mysqli, xml, zip
+          coverage: none
+          tools: composer:v2, wp-cli:2.12.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Build the host-neutral ui bundle
+        working-directory: demo/ui
+        run: |
+          npm ci
+          npm run build:dist
+
+      - name: Install WordPress and the plugin without Action Scheduler, and assert the activation failure
+        working-directory: demo
+        run: bash .github/scripts/wordpress-e2e-site.sh 7.1 --no-action-scheduler
+
   # The README "Quick start" block, run as written on a fresh checkout:
   # composer install, the React bundle, the seeded SQLite database and
   # composer serve, then /login and /build/app.js must answer 200 and the
@@ -893,7 +1114,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

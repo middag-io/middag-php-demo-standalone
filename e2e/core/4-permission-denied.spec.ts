@@ -16,6 +16,11 @@ test('core 4: permission denied, the agent sees no supervisor surface and a dire
   expect(read.status()).toBe(403);
   expect((await read.json()).error).toBe('forbidden');
 
+  // The parity page is a supervisor page too.
+  const parity = await page.request.get(route(target, '/parity'), { headers: { Accept: 'application/json' } });
+  expect(parity.status()).toBe(403);
+  expect((await parity.json()).error).toBe('forbidden');
+
   const save = await page.request.post(route(target, '/agents/1/panel'), {
     headers: { Accept: 'application/json', ...(await target.writeHeaders(page.request)) },
     form: { name: 'Denied rename', role: 'agent', active: '1' },

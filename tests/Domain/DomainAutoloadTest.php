@@ -58,7 +58,7 @@ final class DomainAutoloadTest extends TestCase
         foreach ($this->shells() as $folder => $segment) {
             $expected = [
                 self::DOMAIN . 'Shell\\' . $segment . '\\' => 'src/',
-                self::DOMAIN => $folder === 'wordpress' ? 'domain/src/' : 'domain/',
+                self::DOMAIN => 'domain/',
             ];
             $actual = $this->manifest(self::root() . '/shells/' . $folder . '/composer.json')['autoload']['psr-4'] ?? [];
             ksort($expected);

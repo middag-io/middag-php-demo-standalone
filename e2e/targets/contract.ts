@@ -33,6 +33,12 @@ export interface E2ETarget {
   readonly faultURL?: string;
   /** Path prefix of every help-desk route under the base URL ('' when mounted at the root). */
   readonly routePrefix: string;
+  /**
+   * The URL of a domain path (with its query) on a host where a prefix is not
+   * enough to spell it, such as an admin page that carries the path in a query
+   * argument. route() uses it when the target has one.
+   */
+  url?(path: string): string;
   /** Path of the login screen of the host. */
   readonly loginPath: string;
   /** The seeded logins: a supervisor (access + supervise) and an agent (access only). */
@@ -51,7 +57,7 @@ export interface E2ETarget {
   readonly webServers: readonly WebServer[];
 }
 
-/** A route of the domain under the prefix of the target. */
+/** A route of the domain: under the prefix of the target, or as the target spells it. */
 export function route(target: E2ETarget, path: string): string {
-  return `${target.routePrefix}${path}`;
+  return target.url ? target.url(path) : `${target.routePrefix}${path}`;
 }
