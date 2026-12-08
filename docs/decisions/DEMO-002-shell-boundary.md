@@ -248,12 +248,17 @@ No shortcode is registered: `domain/Page/` holds no shortcode handler with its o
 
 `middag-io/wordpress` 2.0.0-rc.11 closed four of the points this record waited on: module rows take a source directory and an exclude (item 1), `services()` is the named hand-over of the `InertiaConfiguration` (item 2, WP-011), the protected store `WpPrivateFilesystem` keeps the attachments, which the domain names `attachments/<token>.bin` because the store refuses a name without an extension (item 3), and `onActivate()`, `onDeactivate()` and `onUninstall()` are the plugin hooks of the lifecycle (item 4). 2.0.0-rc.12 closes the last one (item 5): the page object of an Inertia visit served by the admin entry names the admin URL and its query, not the domain path alone, so the browser stays in wp-admin and core scenario 1 (`toHaveURL(/step=2/)`) passes on WordPress.
 
-Two points are open:
+The query parameter of the table's page (open point 6) is closed by UI-004 with `middag-io/ui` 2.0.0-rc.9 and `@middag-io/react` 0.59: a server-mode table keeps its state under its block key (`tickets[page]`, `tickets[sort]`...), so wp-admin keeps `page=<slug>`; core scenario 12 (sort, page 2, reload, a new page, back and forward, search and filter) runs on the three targets. Core scenario 1 passes on WordPress since 2.0.0-rc.12 (item 5 above).
 
-| # | Needed from the adapter | Form in the shell until then |
+These points are open:
+
+| # | Needed | Form in the shell until then |
 |---|---|---|
-| 6 | A query parameter for the table's page that does not collide with WordPress's: the data table of `@middag-io/react` paginates with `page`, and wp-admin names the plugin's screen with `page` (`admin.php?page=<slug>`) | None. Sorting the queue or moving to its page 2 rewrites `page`, the admin URL loses the plugin's slug, and WordPress no longer serves the queue. The E2E scenario (sort, then go to page 2, on the three targets) enters with the fix of the libraries, never as a skipped test. |
 | 7 | Nothing: the shell's own gap | The personal data provider does not read the adapter's failure table (`middag_helpdesk_messenger_failures`): a failed message stamped with the requester's id is neither exported nor deleted, where the Moodle shell does both. |
+| 8 | A second framework-based fixture plugin for WordPress | `tests/Shells/WordPress/TwoPluginsOneSiteTest` is not written: the WordPress site of the E2E job installs the help desk alone. The Moodle shell proves the case with its fixture plugin, in PHPUnit and over HTTP (`e2e/auth/two-plugins.spec.ts`). |
+| 9 | A web server that reads the deny files of the protected store | The probe that the stored path of an upload answers 403 or 404 without the download route is not run on WordPress: the E2E job serves the site with PHP's built-in server, which ignores the store's `.htaccess` and `web.config`. Standalone and Moodle keep the store outside the web root. |
+| 10 | The demo's page in the libraries hub | The hub has no page for the demo yet: what it proves on each target, how to run it, and the record of these points. |
+| 11 | Nothing: the domain's own gap | A failure of the synchronous mail of `TicketCreatedNotifier` fails the ticket creation with a 500: on a WordPress site without mail configured, the new-ticket form breaks. The likely direction is to send the mail through the bus (async) or to catch and log the failure in the notifier. The E2E sites turn mail off (Moodle `$CFG->noemailever`, WordPress `pre_wp_mail`). |
 
 ### Provided by the adapter, never by a shell class
 
