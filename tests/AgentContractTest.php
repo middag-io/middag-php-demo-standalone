@@ -51,7 +51,7 @@ final class AgentContractTest extends DemoTestCase
         self::assertStringStartsWith('Agent roster', (string) ($contract['page']['subtitle'] ?? ''));
         self::assertSame([], $contract['actions'] ?? [], 'no convention create action: the demo has no create route');
 
-        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], $this->tableKey());
+        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], CrudBuilder::tableKey('agents'));
         self::assertNotNull($table);
         self::assertSame('dense_table', $table['type']);
         self::assertSame('/agents/{id}', $table['data']['rowHref'] ?? null);
@@ -76,7 +76,7 @@ final class AgentContractTest extends DemoTestCase
 
         $contract = $this->contract('/agents');
         self::assertStringStartsWith('Supervisor view', (string) ($contract['page']['subtitle'] ?? ''));
-        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], $this->tableKey());
+        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], CrudBuilder::tableKey('agents'));
         self::assertNotNull($table);
         $columns = $table['data']['columns'];
 
@@ -200,7 +200,7 @@ final class AgentContractTest extends DemoTestCase
      */
     private function agentsTable(array $contract): array
     {
-        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], $this->tableKey());
+        $table = $this->blockByKey($contract['layout']['regions']['content'] ?? [], CrudBuilder::tableKey('agents'));
         self::assertNotNull($table);
 
         return $table['data'];
@@ -215,16 +215,6 @@ final class AgentContractTest extends DemoTestCase
     }
 
     /** @param list<array<string, mixed>> $blocks */
-    /**
-     * The key CrudBuilder gives the roster table: `agents` from middag-io/ui
-     * 2.0.0-rc.9 (CrudBuilder::tableKey(), UI-004), `agents.table` before it.
-     * The highest-dependencies job resolves the newer release.
-     */
-    private function tableKey(): string
-    {
-        return method_exists(CrudBuilder::class, 'tableKey') ? CrudBuilder::tableKey('agents') : 'agents.table';
-    }
-
     private function blockByKey(array $blocks, string $key): ?array
     {
         foreach ($blocks as $block) {

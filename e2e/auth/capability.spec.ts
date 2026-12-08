@@ -19,7 +19,7 @@ const DENIED_NAME = 'Denied rename';
 async function rosterRows(page: Page): Promise<Record<string, unknown>[]> {
   await page.goto(route(target, '/agents'));
   const content = (await initialPage(page)).props?.contract?.layout?.regions?.content ?? [];
-  const table = content.find((block: { key?: string }) => block.key === 'agents.table');
+  const table = content.find((block: { key?: string }) => block.key === 'agents');
 
   return table?.data?.rows ?? [];
 }

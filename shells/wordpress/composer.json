@@ -5,8 +5,8 @@
   "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.3",
-    "middag-io/framework": "^2.0.0-rc.22",
-    "middag-io/ui": "^2.0.0-rc.8",
+    "middag-io/framework": "^2.0.0-rc.23",
+    "middag-io/ui": "^2.0.0-rc.9",
     "middag-io/wordpress": "^2.0.0-rc.12"
   },
   "suggest": {
