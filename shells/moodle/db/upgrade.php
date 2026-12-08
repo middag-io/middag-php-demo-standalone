@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 /*
  * The schema steps of a version bump, through Moodle's DDL manager. It boots
- * no kernel (MDL-026). The first release has no step.
+ * no kernel (MDL-026).
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -33,5 +33,28 @@ defined('MOODLE_INTERNAL') || die();
  */
 function xmldb_local_middaghelpdesk_upgrade(int $oldversion): bool
 {
+    global $DB;
+
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026120800) {
+        // The failure transport reads a row from its availableat time on
+        // (MDL-027 item 28): failed:show and failed:retry need the column.
+        $table = new xmldb_table('local_middaghelpdesk_failed');
+        $field = new xmldb_field('availableat', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timecreated');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        $index = new xmldb_index('availableat', XMLDB_INDEX_NOTUNIQUE, ['availableat']);
+
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'middaghelpdesk');
+    }
+
     return true;
 }
