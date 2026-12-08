@@ -118,14 +118,14 @@ The domain follows FW-013 as written. `domain/Persistence/` is the infrastructur
 
 ### Personal data
 
-- The domain keeps the id of the site user behind each row a person wrote or is answerable for, so a host's privacy request finds them (Moodle's privacy API, through the adapter's provider, MDL-009):
+- The domain keeps the id of the site user behind each row a person wrote or is answerable for, so a host's privacy request finds them (Moodle's privacy API, through the adapter's provider, MDL-009; WordPress's personal data tools, by email, through the adapter's `PrivacyRegistrar` and the shell's `HelpdeskPersonalData`, DEMO-002):
   - `tickets.user_id`: who opened the ticket; the controllers pass `AuthenticatorInterface::id()` into `CreateTicketCommand`;
   - `tickets.assignee_user_id`: the user of the assigned agent (`agents.user_id`), copied when `agent_id` changes. It records who was answerable at assignment time: a later change of `agents.user_id` does not rewrite older tickets;
   - `comments.user_id`: who wrote the comment, from `AddCommentCommand`;
   - `attachments.user_id`: who uploaded the file;
   - `agents.user_id`: the site user who works as the agent, 0 for none.
 - 0 is no user. The user ids never reach JSON: each entity lists them in `HIDDEN`, each model in `$hidden`.
-- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads, their linked agent and their failed messages are exported too.
+- Export gives the user the tickets they opened and the comments they wrote, whole. A ticket the user was answerable for is exported without its subject or description, which are the opener's data, with its id, ref, status, dates and the responsible flag. Their uploads, their linked agent and, on Moodle, their failed messages are exported too. The WordPress provider does not yet read the failure table of the adapter (`middag_helpdesk_messenger_failures`).
 - Delete keeps each row in place, so the conversation of the other users keeps its order and context, as Moodle's forums do:
   - a comment loses its user, author name and body and gets `deleted_at`;
   - a ticket the user opened loses its opener, its description, the tags its opener typed (column and pivot), and its subject, which becomes `[deleted]`; a tag no other ticket carries goes, and a tag another ticket carries stays;

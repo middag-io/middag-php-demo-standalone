@@ -56,8 +56,8 @@ final class PersonalDataTest extends TestCase
         $this->user = $user;
 
         $opened = $this->insert('tickets', ['subject' => 'Opened by the requester', 'body' => 'Private description', 'customer_id' => 1, 'user_id' => $this->user, 'created_at' => time()]);
-        $this->insert('tickets', ['subject' => 'Assigned to the requester', 'body' => 'Another user\'s description', 'customer_id' => 1, 'user_id' => 1, 'assignee_user_id' => $this->user, 'created_at' => time()]);
-        $this->insert('tickets', ['subject' => 'Not the requester\'s', 'body' => 'Stays', 'customer_id' => 1, 'user_id' => 1, 'created_at' => time()]);
+        $this->insert('tickets', ['subject' => 'Assigned to the requester', 'body' => "Another user's description", 'customer_id' => 1, 'user_id' => 1, 'assignee_user_id' => $this->user, 'created_at' => time()]);
+        $this->insert('tickets', ['subject' => "Not the requester's", 'body' => 'Stays', 'customer_id' => 1, 'user_id' => 1, 'created_at' => time()]);
         $this->insert('comments', ['ticket_id' => $opened, 'author' => 'Requester', 'body' => 'Private comment', 'user_id' => $this->user, 'created_at' => time()]);
         $this->insert('agents', ['name' => 'Requester Agent', 'email' => $this->email, 'user_id' => $this->user, 'created_at' => time()]);
     }
@@ -92,7 +92,7 @@ final class PersonalDataTest extends TestCase
         self::assertSame(1, $groups['middag-helpdesk-agent'] ?? 0);
         $values = json_encode($result['data'], JSON_THROW_ON_ERROR);
         self::assertStringContainsString('Private description', $values);
-        self::assertStringNotContainsString('Another user\'s description', $values, 'a ticket the requester was responsible of is exported without its description');
+        self::assertStringNotContainsString("Another user's description", $values, 'a ticket the requester was responsible of is exported without its description');
         self::assertStringNotContainsString('Not the requester', $values);
     }
 
@@ -110,7 +110,7 @@ final class PersonalDataTest extends TestCase
         [$opened, $assigned, $other] = $this->rows['tickets'];
         self::assertSame(['0', null], $this->row('tickets', $opened, 'user_id', 'body'));
         self::assertSame(['1', '0'], $this->row('tickets', $assigned, 'user_id', 'assignee_user_id'));
-        self::assertSame(['Not the requester\'s', 'Stays'], $this->row('tickets', $other, 'subject', 'body'));
+        self::assertSame(["Not the requester's", 'Stays'], $this->row('tickets', $other, 'subject', 'body'));
         self::assertSame(['0', ''], $this->row('comments', $this->rows['comments'][0], 'user_id', 'author'));
         self::assertNotNull($this->row('comments', $this->rows['comments'][0], 'deleted_at')[0]);
         self::assertSame(['0', ''], $this->row('agents', $this->rows['agents'][0], 'user_id', 'email'));

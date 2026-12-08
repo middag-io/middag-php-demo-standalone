@@ -43,6 +43,7 @@ final class AttachmentUninstallTest extends TestCase
         $other = bin2hex(random_bytes(16));
         $store->write('attachments/' . $ours . '.bin', 'listed');
         $store->write('attachments/' . $other . '.bin', 'not listed');
+
         $id = $this->insertRow($ours);
 
         try {

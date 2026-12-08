@@ -81,7 +81,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
     #[Auth(capabilities: [SuperviseCapability::KEY])]
     public function export(string $email, int $page): array
     {
-        $userId = self::userId($email);
+        $userId = $this->userId($email);
 
         if ($userId === null) {
             return ['data' => [], 'done' => true];
@@ -90,7 +90,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         $items = [];
 
         foreach ($this->tickets->openedBy($userId) as $ticket) {
-            $items[] = self::item('middag-helpdesk-tickets-opened', 'Help desk: tickets opened', 'ticket-' . $ticket->getId(), [
+            $items[] = $this->item('middag-helpdesk-tickets-opened', 'Help desk: tickets opened', 'ticket-' . $ticket->getId(), [
                 'Reference' => $ticket->ref,
                 'Subject' => $ticket->subject,
                 'Description' => $ticket->body,
@@ -103,7 +103,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         }
 
         foreach ($this->tickets->responsibleOf($userId) as $ticket) {
-            $items[] = self::item('middag-helpdesk-tickets-responsible', 'Help desk: tickets as responsible', 'responsible-' . $ticket->getId(), [
+            $items[] = $this->item('middag-helpdesk-tickets-responsible', 'Help desk: tickets as responsible', 'responsible-' . $ticket->getId(), [
                 'Reference' => $ticket->ref,
                 'Status' => $ticket->status,
                 'Created at' => $ticket->createdAt,
@@ -113,7 +113,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         }
 
         foreach ($this->comments->writtenBy($userId) as $comment) {
-            $items[] = self::item('middag-helpdesk-comments', 'Help desk: comments', 'comment-' . $comment->getId(), [
+            $items[] = $this->item('middag-helpdesk-comments', 'Help desk: comments', 'comment-' . $comment->getId(), [
                 'Ticket' => $comment->ticketId,
                 'Author' => $comment->author,
                 'Comment' => $comment->body,
@@ -123,7 +123,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         }
 
         foreach ($this->attachments->uploadedBy($userId) as $attachment) {
-            $items[] = self::item('middag-helpdesk-attachments', 'Help desk: uploaded files', 'attachment-' . $attachment->getId(), [
+            $items[] = $this->item('middag-helpdesk-attachments', 'Help desk: uploaded files', 'attachment-' . $attachment->getId(), [
                 'Ticket' => $attachment->ticketId,
                 'Name' => $attachment->name,
                 'Type' => $attachment->type,
@@ -134,7 +134,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         }
 
         foreach ($this->agents->linkedTo($userId) as $agent) {
-            $items[] = self::item('middag-helpdesk-agent', 'Help desk: agent', 'agent-' . $agent->getId(), [
+            $items[] = $this->item('middag-helpdesk-agent', 'Help desk: agent', 'agent-' . $agent->getId(), [
                 'Name' => $agent->name,
                 'Email' => $agent->email,
                 'Role' => $agent->role,
@@ -148,7 +148,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
     #[Auth(capabilities: [SuperviseCapability::KEY])]
     public function erase(string $email, int $page): array
     {
-        $userId = self::userId($email);
+        $userId = $this->userId($email);
 
         if ($userId === null) {
             return ['items_removed' => false, 'items_retained' => false, 'messages' => [], 'done' => true];
@@ -196,7 +196,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         ];
     }
 
-    private static function userId(string $email): ?int
+    private function userId(string $email): ?int
     {
         $user = get_user_by('email', $email);
 
@@ -208,7 +208,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
      *
      * @return array{group_id: string, group_label: string, item_id: string, data: list<array{name: string, value: mixed}>}
      */
-    private static function item(string $group, string $label, string $id, array $values): array
+    private function item(string $group, string $label, string $id, array $values): array
     {
         $data = [];
 
