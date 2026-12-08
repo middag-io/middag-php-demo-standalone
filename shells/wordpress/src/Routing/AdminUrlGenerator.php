@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Shell\WordPress\Routing;
 
+use InvalidArgumentException;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\WordPress\Http\Routing\PublicRouteRegistrar;
 use Middag\WordPress\Http\Routing\WpRouter;
@@ -36,6 +37,9 @@ final readonly class AdminUrlGenerator implements UrlGeneratorInterface
     /** The route of the shared props that names the host's logout. */
     public const string LOGOUT = 'logout';
 
+    /** The query parameters of the admin entry itself, never written by a route. */
+    private const array RESERVED = ['page', 'route'];
+
     public function __construct(
         private WpRouter $router,
     ) {}
@@ -56,10 +60,24 @@ final readonly class AdminUrlGenerator implements UrlGeneratorInterface
         }
 
         [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
+        parse_str($query, $arguments);
+
+        // `page` names the plugin's screen and `route` the domain path: a
+        // route parameter of either name would replace them, and the menu
+        // would no longer resolve. A table keeps its state under its block key.
+        foreach (self::RESERVED as $reserved) {
+            if (\array_key_exists($reserved, $arguments)) {
+                throw new InvalidArgumentException(sprintf('The route "%s" cannot carry a top-level "%s" query parameter in a wp-admin URL.', $name, $reserved));
+            }
+        }
 
         // The path stays readable in the route argument: `/` needs no escape
         // in a query, and every other reserved character is escaped.
-        return admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=' . str_replace('%2F', '/', rawurlencode($route)) . ($query === '' ? '' : '&' . $query));
+        $url = http_build_query(['page' => Kernel::COMPONENT], '', '&', PHP_QUERY_RFC3986)
+            . '&route=' . str_replace('%2F', '/', rawurlencode($route));
+        $rest = http_build_query($arguments, '', '&', PHP_QUERY_RFC3986);
+
+        return admin_url('admin.php?' . $url . ($rest === '' ? '' : '&' . $rest));
     }
 
     public function setContext(RequestContext $context): void

@@ -22,6 +22,7 @@
     <testsuites>
         <testsuite name="middag-helpdesk">
             <file>AccessDeclarationsTest.php</file>
+            <file>AdminUrlGeneratorTest.php</file>
             <file>AttachmentStoreTest.php</file>
             <file>AttachmentUninstallTest.php</file>
             <file>DomainCompositionTest.php</file>

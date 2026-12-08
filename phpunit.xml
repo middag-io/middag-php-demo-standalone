@@ -27,6 +27,7 @@
             <exclude>tests/Shells/Moodle/Support</exclude>
             <!-- WordPress tests that need WordPress: they run on a WordPress site with the installed plugin. -->
             <exclude>tests/Shells/WordPress/AccessDeclarationsTest.php</exclude>
+            <exclude>tests/Shells/WordPress/AdminUrlGeneratorTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentStoreTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentUninstallTest.php</exclude>
             <exclude>tests/Shells/WordPress/DomainCompositionTest.php</exclude>
