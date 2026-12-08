@@ -258,8 +258,19 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
         }
 
         $opened = array_map(static fn (Ticket $ticket): int => (int) $ticket->getId(), $this->tickets->openedBy($userid));
-        // The summary file of each opened ticket quotes its subject.
-        $summaries = array_map(static fn (int $id): string => \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id), $opened);
+
+        // The summary file of each opened ticket quotes its subject. It goes
+        // before the transaction: once the tickets are anonymised, a retry of
+        // the request no longer finds them, so a summary left after a failed
+        // delete would stay for good. A rollback that keeps the tickets only
+        // loses their summaries, which the user asked to delete anyway.
+        foreach ($opened as $id) {
+            $path = \sprintf(TicketCreatedNotifier::SUMMARY_PATH, $id);
+
+            if ($this->files->exists($path)) {
+                $this->files->delete($path);
+            }
+        }
 
         $this->tickets->transaction(function () use ($userid, $opened): void {
             $this->comments->anonymiseWrittenBy($userid, time());
@@ -278,14 +289,9 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
             self::deleteFailedRows($userid);
         });
 
-        // The files go after the commit: a rollback cannot bring a file back.
+        // The uploads go after the commit: a rollback cannot bring a file
+        // back, and a retry finds them again by their user id.
         $this->attachments->deleteUploadedBy($this->files, $userid);
-
-        foreach ($summaries as $path) {
-            if ($this->files->exists($path)) {
-                $this->files->delete($path);
-            }
-        }
     }
 
     /**
