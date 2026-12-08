@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 /**
- * Reads the JSON report of the core suite and fails unless it holds the nine
+ * Reads the JSON report of the core suite and fails unless it holds the twelve
  * core scenarios of DEMO-004, each passed (a retried pass counts) and none
  * skipped. CI runs it after the core step:
  *   node e2e/scripts/check-core-report.mjs <report.json>
  */
 import { readFileSync } from 'node:fs';
 
-const EXPECTED = 9;
+const EXPECTED = 12;
 const file = process.argv[2];
 if (!file) {
   console.error('usage: check-core-report.mjs <report.json>');

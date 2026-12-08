@@ -18,16 +18,19 @@ namespace Middag\Demo\Helpdesk\Http;
 use Middag\Ui\Table\Pagination;
 
 /**
- * The agents index table state, read from the query string the free
- * DenseTableBlock sends in server mode: `page` (1-based), `per_page`, `sort`
- * and `direction`, and `search`.
+ * The agents index table state, read under the block key {@see self::KEY}
+ * (UI-004) by {@see TableState}: the page, the page size, the sort direction
+ * of the name column and the search.
  *
  * The roster is small, so the state is applied to the built rows in memory.
  * The name is the only sortable column; every other value is clamped or falls
- * back to its default.
+ * back to its default, and the page is clamped to the last page of the rows.
  */
 final readonly class AgentRosterQuery
 {
+    /** The block key CrudBuilder gives the roster table (the `agents` slug). */
+    public const string KEY = 'agents';
+
     public const int DEFAULT_PER_PAGE = 25;
 
     public const int MAX_PER_PAGE = 100;
@@ -35,8 +38,6 @@ final readonly class AgentRosterQuery
     public const string SORT_COLUMN = 'name';
 
     public const string DEFAULT_DIRECTION = 'asc';
-
-    private const int MAX_SEARCH_LENGTH = 100;
 
     /** Row keys the search box matches. */
     private const array SEARCHABLE = ['name', 'role'];
@@ -49,21 +50,24 @@ final readonly class AgentRosterQuery
     ) {}
 
     /**
-     * @param array<string, mixed> $query the request query parameters
+     * @param array<mixed> $state the parameters under the block key
      */
-    public static function fromQuery(array $query): self
+    public static function fromState(array $state): self
     {
+        $table = TableState::read($state, [self::SORT_COLUMN], self::DEFAULT_PER_PAGE, self::MAX_PER_PAGE);
+
         return new self(
-            max(1, self::intParam($query['page'] ?? null, 1)),
-            min(self::MAX_PER_PAGE, max(1, self::intParam($query['per_page'] ?? null, self::DEFAULT_PER_PAGE))),
-            ($query['direction'] ?? null) === 'desc' ? 'desc' : self::DEFAULT_DIRECTION,
-            \is_string($query['search'] ?? null) ? mb_substr(trim($query['search']), 0, self::MAX_SEARCH_LENGTH) : '',
+            $table->page,
+            $table->perPage,
+            $table->sort !== null && $table->direction !== null ? $table->direction : self::DEFAULT_DIRECTION,
+            $table->search,
         );
     }
 
     /**
-     * Filter, sort and slice the rows to the requested page. The applied sort is
-     * returned with them so the table renders it as the active one.
+     * Filter, sort and slice the rows to the requested page, clamped to the
+     * last page. The applied sort is returned with them so the table renders
+     * it as the active one.
      *
      * @param list<array<string, mixed>> $rows
      *
@@ -75,11 +79,12 @@ final readonly class AgentRosterQuery
         usort($matching, fn (array $a, array $b): int => $this->direction === 'asc'
             ? strcasecmp((string) $a[self::SORT_COLUMN], (string) $b[self::SORT_COLUMN])
             : strcasecmp((string) $b[self::SORT_COLUMN], (string) $a[self::SORT_COLUMN]));
+        $page = min($this->page, max(1, (int) ceil(\count($matching) / $this->perPage)));
 
         return [
-            'rows' => \array_slice($matching, ($this->page - 1) * $this->perPage, $this->perPage),
-            'pagination' => Pagination::of($this->page, $this->perPage, \count($matching)),
-            'sort' => ['column' => self::SORT_COLUMN, 'direction' => $this->direction],
+            'rows' => \array_slice($matching, ($page - 1) * $this->perPage, $this->perPage),
+            'pagination' => Pagination::of($page, $this->perPage, \count($matching)),
+            'sort' => ['column' => self::SORT_COLUMN, 'direction' => $this->direction === 'desc' ? 'desc' : 'asc'],
         ];
     }
 
@@ -99,10 +104,5 @@ final readonly class AgentRosterQuery
         }
 
         return false;
-    }
-
-    private static function intParam(mixed $value, int $default): int
-    {
-        return \is_string($value) && ctype_digit($value) ? (int) $value : $default;
     }
 }

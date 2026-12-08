@@ -19,6 +19,8 @@ E2E_TARGET=standalone npx playwright test         # core + extended
 # A WordPress site built by .github/scripts/wordpress-e2e-site.sh and served at WORDPRESS_URL:
 E2E_TARGET=wordpress WORDPRESS_URL=http://127.0.0.1:8000 WORDPRESS_DIR=/path/to/wordpress \
   npx playwright test core/ --project=core
+# A Moodle site with the plugin and the fixture plugin installed, served at MOODLE_URL (core + extended):
+E2E_TARGET=moodle MOODLE_URL=http://127.0.0.1:8000 MOODLE_DIR=/path/to/moodle npx playwright test
 ```
 
 ### The target contract
@@ -26,25 +28,34 @@ E2E_TARGET=wordpress WORDPRESS_URL=http://127.0.0.1:8000 WORDPRESS_DIR=/path/to/
 `targets/contract.ts` declares what a spec may ask of a host (DEMO-004);
 `targets/<target>.ts` fills it in:
 
-| Member | Standalone | WordPress |
-|---|---|---|
-| `baseURL`, `routePrefix`, `url()` | `http://localhost:$E2E_PORT` (default 8080), no prefix | `$WORDPRESS_URL`; `url()` puts a domain path in the `route` argument of the plugin's admin page (`/wp-admin/admin.php?page=middag-helpdesk&route=/tickets`), and `/help` on the front route `/middag-helpdesk/help` |
-| `loginPath`, `login()` | `/login`, the shell's own form | `/wp-login.php`, by email |
-| `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` | `demo@example.com` (supervisor), `agent@example.com` (agent), created by `shells/wordpress/dev/seed-users.php`, password `DEMO_USER_PASSWORD` |
-| `writeHeaders()` | `X-CSRF-Token` from the `XSRF-TOKEN` cookie | `X-CSRF-Token` from the page's `csrfToken` prop (WordPress sets no `XSRF-TOKEN` cookie) |
-| `drainQueue()` | `targets/standalone/drain-queue.php`: the framework `WorkerFactory` over `async` with `stopWhenIdle`, so it returns when the queue is empty (test-only; `messenger:consume` has no idle stop) | `wp action-scheduler run --group=middag-helpdesk` |
-| `runScheduledTask()` | `targets/standalone/run-recurring.php <command class>`: dispatches the `#[RecurringCommand]` now, since the scheduler transport fires on the clock (test-only, never in an artifact) | `wp middag-helpdesk recurring run <command>`, the adapter's operator command |
-| `scheduledDeclarations()` | the classes `bin/console debug:scheduler` lists | `targets/wordpress/recurring-hooks.php`: the hook the adapter projects each command on, and whether Action Scheduler or WP-Cron has it scheduled |
-| `webServers` | the main server and the fault-mode server, each on a fresh seeded SQLite database | none: the site is already serving |
+| Member | Standalone | Moodle | WordPress |
+|---|---|---|---|
+| `baseURL`, `routePrefix`, `url()`, `path()` | `http://localhost:$E2E_PORT` (default 8080), no prefix | `$MOODLE_URL`, every route under the plugin's entry script `/local/middaghelpdesk/index.php` | `$WORDPRESS_URL`; `url()` puts a domain path in the `route` argument of the plugin's admin page (`/wp-admin/admin.php?page=middag-helpdesk&route=%2Ftickets`, the form of WordPress's canonical admin URL), and `/help` on the front route `/middag-helpdesk/help`; `path()` reads it back |
+| `loginPath`, `submitLogin()`, `login()` | `/login`, the shell's own form | `/login/index.php`, by email | `/wp-login.php`, by email |
+| `logout()` | the account menu of the app header | the logout link of Moodle's user menu | the logout link of the admin bar |
+| `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` | the same emails, created by `shells/moodle/cli/seed.php` | `demo@example.com` (supervisor), `agent@example.com` (agent), created by `shells/wordpress/dev/seed-users.php`, password `DEMO_USER_PASSWORD` |
+| `writeHeaders()` | `X-CSRF-Token` from the `XSRF-TOKEN` cookie | `X-CSRF-Token` from the `XSRF-TOKEN` cookie (the sesskey) | `X-CSRF-Token` from the page's `csrfToken` prop (WordPress sets no `XSRF-TOKEN` cookie) |
+| `drainQueue()` | `targets/standalone/drain-queue.php`: the framework `WorkerFactory` over `async` with `stopWhenIdle`, so it returns when the queue is empty (test-only; `messenger:consume` has no idle stop) | `admin/cli/adhoc_task.php --execute` | `wp action-scheduler run --group=middag-helpdesk` |
+| `runScheduledTask()` | `targets/standalone/run-recurring.php <command class>`: dispatches the `#[RecurringCommand]` now, since the scheduler transport fires on the clock (test-only, never in an artifact) | `admin/cli/scheduled_task.php --execute=<task>` | `wp middag-helpdesk recurring run <command>`, the adapter's operator command |
+| `scheduledDeclarations()` | the classes `bin/console debug:scheduler` lists | the tasks `admin/cli/scheduled_task.php --list` lists | `targets/wordpress/recurring-hooks.php`: the hook the adapter projects each command on, and whether Action Scheduler or WP-Cron has it scheduled |
+| `webServers` | the main server and the fault-mode server, each on a fresh seeded SQLite database | none: the site is already serving | none: the site is already serving |
+| `secondPlugin` | none | the fixture plugin `local_helpdeskfixture` (`tests/Shells/Moodle/fixtures/`), installed beside the help desk | none |
+| `excludedSpecs` | `auth/two-plugins.spec.ts` | `fault/*`, `navigation/coverage.spec.ts` | `fault/*`, `navigation/coverage.spec.ts`, `auth/two-plugins.spec.ts` |
 
-Specs build URLs with `route(target, path)` and never name a host.
+Specs build URLs with `route(target, path)`, read a URL back with `pathOf(target, url)`
+(or `expectPath()` and `isPath()` of `helpers/route.ts`), sign in through
+`target.login()` and never name a host or a host path.
 
 ### The core suite
 
 `core/` holds one test per scenario, the same on every target: open a ticket,
 comment, close through a danger Confirmation, permission denied, CSRF (403
-`csrf_token_mismatch`), queue processed, scheduled task, flash list, and
-validation (422 `validation_failed` plus the Inertia field error). It signs in
+`csrf_token_mismatch`), queue processed, scheduled task, flash list,
+validation (422 `validation_failed` plus the Inertia field error), a host
+account with no help-desk capability denied (403 on `/tickets`), login
+required (a guest is sent to the login of the host), and the table state in the
+URL (a sorted second page survives a reload, a new page and history, under the
+block key `tickets[...]`, and the host's own parameters survive with it). It signs in
 per test and runs serially, because the triggers drain shared host state.
 
 ### The differences catalog
@@ -52,9 +63,15 @@ per test and runs serially, because the triggers drain shared host state.
 `targets/differences.ts` lists every way a target, or a viewport, departs
 from the others in something a spec can see: id, targets, scenario, reason. A
 `test.skip`, `test.fixme` or `.skip(` must cite an id of the catalog on the same
-line; `npm run check:skips` (`scripts/check-skips.mjs`, run in CI) fails
-otherwise. The rest of the folders are the extended suite: they run on
-standalone and, on a host, wherever the catalog does not exclude them.
+line (`differs(target.id, '<id>')` tells whether an entry applies to the target);
+`npm run check:skips` (`scripts/check-skips.mjs`, run in CI) fails otherwise.
+
+The rest of the folders are the extended suite. It runs on every target; a
+spec a target cannot run by design (the fault server, the standalone coverage
+page, a second plugin) is listed in the target's `excludedSpecs` with the id of
+its catalog entry. `playwright.config.ts` ignores those specs, prints them with
+their reason at the start of the run, and fails on an id that is not a catalog
+entry of the target.
 
 ## Layout
 
@@ -69,10 +86,10 @@ e2e/
 │   ├── agents.spec.ts     # CrudBuilder agents index: cells, sort, row link, side-panel edit
 │   └── critical-flow.spec.ts # required-field validation (i18n contract) + edit a ticket
 ├── core/                  # the core suite: one spec per scenario, every target
-├── targets/               # the target contract, standalone.ts, differences.ts
+├── targets/               # the target contract, the three targets, differences.ts
 ├── scripts/check-skips.mjs # every skip cites a catalog id (CI)
 ├── helpers/
-│   └── auth.ts            # login() helper + seeded credentials
+│   └── route.ts           # domain-path assertions, the app mount, the initial page
 ├── fixtures/              # generated storage state (.auth/, gitignored)
 ├── auth.setup.ts          # logs in once, saves storage state for the authed projects
 └── playwright.config.ts
@@ -100,9 +117,9 @@ which run without storage state because they test authentication itself).
   npx playwright install chromium
   ```
 
-The seeded logins are `demo@middag.io` / `middag` (the supervisor, used by the
-stored session) and `agent@middag.io` / `middag` (no `helpdesk:supervise`, used by the
-capability spec). See `helpers/auth.ts`.
+The seeded logins are `demo@middag.io` (the supervisor, used by the stored
+session) and `agent@middag.io` (no `helpdesk:supervise`, used by the capability
+spec), with the password `DEMO_USER_PASSWORD`. See `users` of the target.
 
 ## Run locally
 

@@ -30,6 +30,7 @@ use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use stdClass;
+use Throwable;
 
 /**
  * The plugin's privacy provider on a real Moodle (DEMO-001, "Personal data";
@@ -224,6 +225,36 @@ final class PrivacyProviderTest extends provider_testcase
     public function testDeletingOneUserAnonymisesTheirRowsInPlaceAndLeavesTheOtherUserIntact(): void
     {
         provider::delete_data_for_user(new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]));
+
+        $this->assertAliceIsGone();
+        $this->assertBrunoIsIntact();
+    }
+
+    public function testAStoreThatFailsLeavesNoSummaryAndARetryFinishesTheUploads(): void
+    {
+        global $CFG, $DB;
+
+        // The upload's folder without write permission: the store cannot
+        // unlink the file and throws after the transaction has committed.
+        $directory = $CFG->dataroot . '/' . Kernel::COMPONENT . '/attachments';
+        $mode = fileperms($directory) & 0o777;
+        chmod($directory, 0o555);
+        $contexts = new approved_contextlist($this->alice, Kernel::COMPONENT, [(int) context_system::instance()->id]);
+
+        try {
+            provider::delete_data_for_user($contexts);
+            self::fail('the store failure reaches the privacy API');
+        } catch (Throwable) {
+            // The request fails; Moodle's privacy tool retries it.
+        } finally {
+            chmod($directory, $mode);
+        }
+
+        self::assertFalse($this->pluginFileExists(sprintf(TicketCreatedNotifier::SUMMARY_PATH, $this->ticketA)), 'the summary went before the transaction');
+        self::assertSame(0, (int) $DB->get_field(self::PREFIX . 'tickets', 'user_id', ['id' => $this->ticketA]), 'the tickets were anonymised');
+        self::assertSame(1, $DB->count_records(self::PREFIX . 'attachments', ['user_id' => (int) $this->alice->id]), 'the upload row waits for the retry');
+
+        provider::delete_data_for_user($contexts);
 
         $this->assertAliceIsGone();
         $this->assertBrunoIsIntact();

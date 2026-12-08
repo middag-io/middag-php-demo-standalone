@@ -51,7 +51,17 @@ function url(path: string): string {
     return `${FRONT[pathname]}${query ? `?${query}` : ''}`;
   }
 
-  return `/wp-admin/admin.php?page=${COMPONENT}&route=${encodeURIComponent(pathname).replace(/%2F/g, '/')}${query ? `&${query}` : ''}`;
+  return `/wp-admin/admin.php?page=${COMPONENT}&route=${encodeURIComponent(pathname)}${query ? `&${query}` : ''}`;
+}
+
+/** The domain path of a URL of the site: the front route's domain path, or the `route` argument of the admin page. */
+function path(parsed: URL): string {
+  const front = Object.entries(FRONT).find(([, site]) => site === parsed.pathname);
+  if (front) {
+    return front[0];
+  }
+
+  return parsed.searchParams.get('route') ?? parsed.pathname;
 }
 
 export const wordpress: E2ETarget = {
@@ -59,22 +69,42 @@ export const wordpress: E2ETarget = {
   baseURL: URL_,
   routePrefix: `/wp-admin/admin.php?page=${COMPONENT}&route=`,
   url,
+  path,
+  hostQuery: { page: COMPONENT },
   loginPath: '/wp-login.php',
   users: {
     get supervisor(): Credentials {
-      return { email: 'demo@example.com', password: password() };
+      return { email: 'demo@example.com', password: password(), name: 'Supervisor' };
     },
     get agent(): Credentials {
-      return { email: 'agent@example.com', password: password() };
+      return { email: 'agent@example.com', password: password(), name: 'Agent' };
+    },
+    get plain(): Credentials {
+      return { email: 'plain@example.com', password: password(), name: 'Plain' };
     },
   },
 
-  async login(page: Page, user: Credentials): Promise<void> {
+  async submitLogin(page: Page, user: Credentials): Promise<void> {
     await page.goto('/wp-login.php');
     await page.locator('#user_login').fill(user.email);
     await page.locator('#user_pass').fill(user.password);
     await page.locator('#wp-submit').click();
+  },
+
+  async login(page: Page, user: Credentials): Promise<void> {
+    await this.submitLogin(page, user);
     await expect(page).not.toHaveURL(/\/wp-login\.php/);
+  },
+
+  async logout(page: Page): Promise<void> {
+    // The admin bar's logout link carries the nonce wp-login.php checks.
+    await page.goto('/wp-admin/');
+    const href = await page.locator('#wp-admin-bar-logout a').getAttribute('href');
+    if (!href) {
+      throw new Error('No logout link in the WordPress admin bar');
+    }
+    await page.goto(href);
+    await expect(page).toHaveURL(/\/wp-login\.php/);
   },
 
   async writeHeaders(request: APIRequestContext): Promise<Record<string, string>> {
@@ -113,4 +143,12 @@ export const wordpress: E2ETarget = {
   // The site is already serving (installed, seeded and started by the job):
   // Playwright starts nothing.
   webServers: [],
+
+  excludedSpecs: {
+    'fault/fault.spec.ts': 'fault-server',
+    'fault/mail-outbox.spec.ts': 'fault-server',
+    'fault/server-error.spec.ts': 'fault-server',
+    'navigation/coverage.spec.ts': 'coverage-catalogue',
+    'auth/two-plugins.spec.ts': 'no-second-plugin',
+  },
 };

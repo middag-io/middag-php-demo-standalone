@@ -18,6 +18,6 @@ if (!defined('MOODLE_INTERNAL')) {
 }
 
 $plugin->component = 'local_helpdeskfixture';
-$plugin->version = 2026120700;
+$plugin->version = 2026120800;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_ALPHA;

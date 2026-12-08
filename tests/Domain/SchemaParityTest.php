@@ -48,7 +48,7 @@ final class SchemaParityTest extends TestCase
     private const string MOODLE_PREFIX = 'local_middaghelpdesk_';
 
     /** The one table of install.xml without a descriptor: the failure table, with its MDL-027 columns. */
-    private const array MOODLE_ONLY = ['local_middaghelpdesk_failed' => ['id', 'body', 'headers', 'transport', 'timecreated']];
+    private const array MOODLE_ONLY = ['local_middaghelpdesk_failed' => ['id', 'body', 'headers', 'transport', 'timecreated', 'availableat']];
 
     /** Moodle 4.5 table names have at most 53 characters; the demo keeps columns to 30. */
     private const int MOODLE_TABLE_MAX = 53;

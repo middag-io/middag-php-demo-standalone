@@ -95,7 +95,7 @@ final class AgentController extends AbstractController
     {
         $agents = $this->agents->latest();
         $canSupervise = $this->canSupervise();
-        $roster = AgentRosterQuery::fromQuery($this->request?->query->all() ?? []);
+        $roster = AgentRosterQuery::fromState($this->request?->query->all(AgentRosterQuery::KEY) ?? []);
 
         // Supervisor-only fields are built only for a supervisor: hiding the
         // columns is not enough, the rows themselves must not carry them.
@@ -123,7 +123,7 @@ final class AgentController extends AbstractController
             $agents,
         );
         // The CrudBuilder table runs in server mode: search, sort and paging come
-        // back as query parameters and are applied here. The applied sort goes
+        // back under its block key (agents[...]) and are applied here. The applied sort goes
         // into the build data, so the table shows it as the active sort.
         $page = $roster->apply($rows);
 

@@ -337,7 +337,7 @@ jobs:
         run: node scripts/check-projects.mjs
 
       # The core suite of DEMO-004 on the standalone target, with its own HTML
-      # and JSON reports; the JSON report must hold the nine core titles passed.
+      # and JSON reports; the JSON report must hold the twelve core titles passed.
       - name: Run the core suite (standalone target)
         working-directory: e2e
         env:
@@ -346,7 +346,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report-core/results.json
         run: npx playwright test core/ --reporter=github,html,json
 
-      - name: Check the core report holds the nine core scenarios passed
+      - name: Check the core report holds the twelve core scenarios passed
         working-directory: e2e
         run: node scripts/check-core-report.mjs playwright-report-core/results.json
 
@@ -694,13 +694,16 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash .github/scripts/host-e2e-changes.sh moodle
 
-  # The core E2E suite against a real Moodle 4.5 site (PHP 8.3, PostgreSQL):
-  # the plugin is built from this checkout with the host-neutral ui bundle,
-  # installed, seeded, served by php -S on the port of its wwwroot, and driven
-  # by the same Playwright suite as the standalone target (E2E_TARGET=moodle).
+  # The E2E suite, core and extended, against a real Moodle 4.5 site (PHP 8.3,
+  # PostgreSQL): the plugin is built from this checkout with the host-neutral
+  # ui bundle, installed beside the fixture plugin of tests/Shells/Moodle/fixtures
+  # (the second plugin of the two-plugins spec), seeded, served by php -S on
+  # the port of its wwwroot, and driven by the same Playwright suite as the
+  # standalone target (E2E_TARGET=moodle). The specs the target cannot run are
+  # listed in its excludedSpecs (e2e/targets/moodle.ts) and printed by the run.
   # Mail is off ($CFG->noemailever). Part of CI required.
   moodle-e2e:
-    name: Playwright E2E core (Moodle 4.5, PHP 8.3, pgsql)
+    name: Playwright E2E (Moodle 4.5, PHP 8.3, pgsql)
     needs: [moodle-e2e-changes, license-per-folder]
     if: needs.moodle-e2e-changes.outputs.moodle == 'true'
     runs-on: ubuntu-24.04
@@ -783,6 +786,8 @@ jobs:
           php bin/build-target moodle --out="$PLUGIN_BUILD" --no-zip
           cp -a "$PLUGIN_BUILD" "$MOODLE_DIR/local/middaghelpdesk"
           cp -a shells/moodle/cli "$MOODLE_DIR/local/middaghelpdesk/cli"
+          # The second framework-based plugin of the two-plugins spec.
+          cp -a tests/Shells/Moodle/fixtures/local_helpdeskfixture "$MOODLE_DIR/local/helpdeskfixture"
 
       - name: Write config.php
         run: |
@@ -842,6 +847,18 @@ jobs:
           E2E_TARGET: moodle
           MOODLE_PHP: php
         run: npx playwright test core/ --project=core --reporter=github,list
+
+      - name: Run the extended suite against Moodle
+        if: ${{ !cancelled() }}
+        working-directory: demo/e2e
+        env:
+          E2E_TARGET: moodle
+          MOODLE_PHP: php
+        run: >-
+          npx playwright test
+          --project=setup --project=auth-flows --project=desktop
+          --project=mobile --project=api --project=errors --project=fault
+          --reporter=github,list
 
       - name: Keep the server log and the Playwright report
         if: failure()

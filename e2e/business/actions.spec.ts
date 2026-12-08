@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 MIDDAG
 
 import { test, expect } from '@playwright/test';
+import { route, target } from '../targets';
 
 test('closing a ticket asks for confirmation and moves it to closed', async ({ page }, testInfo) => {
   // One open seeded ticket per project: desktop and mobile share the database.
-  await page.goto(testInfo.project.name === 'mobile' ? '/tickets/5' : '/tickets/4');
+  await page.goto(route(target, testInfo.project.name === 'mobile' ? '/tickets/5' : '/tickets/4'));
   await page.getByRole('button', { name: /close ticket/i }).first().click();
 
   const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));

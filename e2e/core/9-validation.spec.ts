@@ -3,6 +3,7 @@
 
 import { test, expect } from '@playwright/test';
 import { route, target } from '../targets';
+import { expectPath } from '../helpers/route';
 
 test('core 9: validation, the JSON API answers 422 validation_failed with the field error and the Inertia form shows it without a reload', async ({ page }) => {
   await target.login(page, target.users.supervisor);
@@ -22,6 +23,6 @@ test('core 9: validation, the JSON API answers 422 validation_failed with the fi
   await page.getByRole('button', { name: /continue|next/i }).first().click();
 
   await expect(page.getByText(/should not be blank|must not be blank|is required/i).first()).toBeVisible();
-  await expect(page).toHaveURL(/\/tickets\/new/);
+  await expectPath(page, /^\/tickets\/new$/);
   expect(await page.evaluate(() => (window as unknown as { coreMarker?: number }).coreMarker)).toBe(1);
 });

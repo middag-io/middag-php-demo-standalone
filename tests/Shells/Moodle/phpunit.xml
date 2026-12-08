@@ -19,12 +19,15 @@
             <!-- The tests that extend Moodle's advanced_testcase; the other files of
                  this folder belong to the root suite. -->
             <file>AccessDeclarationsTest.php</file>
+            <file>FailureTableTest.php</file>
             <file>MoodleLoginStateTest.php</file>
             <file>SecurityBindingsTest.php</file>
             <file>PrivacyProviderTest.php</file>
             <file>ScheduledTaskRowsTest.php</file>
             <file>TwoPluginsOneSiteTest.php</file>
             <file>SharedPropsTest.php</file>
+            <file>UninstallTest.php</file>
+            <file>DomainCompositionTest.php</file>
         </testsuite>
     </testsuites>
 </phpunit>

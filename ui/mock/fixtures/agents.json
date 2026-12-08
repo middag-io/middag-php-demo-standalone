@@ -82,7 +82,7 @@
                     "content": [
                         {
                             "type": "dense_table",
-                            "key": "agents.table",
+                            "key": "agents",
                             "data": {
                                 "columns": [
                                     {

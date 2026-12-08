@@ -13,7 +13,7 @@ It holds only what WordPress needs from a plugin; the app itself lives in
 | Plugin slug and text domain | `middag-helpdesk` |
 | WordPress | 7.0 (PHP 8.3) to 7.1 (PHP 8.4), the range of `middag-io/wordpress` |
 | Requires | the Action Scheduler plugin, active before this one is activated |
-| Pages | wp-admin, *Help desk*: `wp-admin/admin.php?page=middag-helpdesk&route=/tickets` |
+| Pages | wp-admin, *Help desk*: `wp-admin/admin.php?page=middag-helpdesk&route=%2Ftickets` |
 | Public page | `/middag-helpdesk/help` (pretty permalinks) |
 | REST | `wp-json/middag-helpdesk/v1/api/...` (the JSON API of the tickets) |
 | Tables | `<site prefix>middag_helpdesk_<name>`, for example `wp_middag_helpdesk_tickets` |

@@ -383,6 +383,16 @@ final class Kernel extends WpKernel
             }
         });
 
+        // The ui stylesheet in the admin head of the plugin's screens, after
+        // the core admin CSS; never a <link> in the page body.
+        $this->on('admin_enqueue_scripts', static function (string $hookSuffix): void {
+            $admin = self::get(AdminRouteRegistrar::class);
+
+            if ($admin instanceof AdminRouteRegistrar && \in_array($hookSuffix, $admin->pageHookSuffixes(), true)) {
+                InertiaPage::enqueueStyles();
+            }
+        });
+
         // The admin and front entries (WP-007): the kernel's gate decides.
         $this->on('admin_init', static fn () => self::handle());
         $this->on('template_redirect', static fn () => self::handle());

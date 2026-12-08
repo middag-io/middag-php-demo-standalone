@@ -55,14 +55,17 @@ export const moodle: E2ETarget = {
   loginPath: '/login/index.php',
   users: {
     get supervisor(): Credentials {
-      return { email: 'demo@middag.io', password: password() };
+      return { email: 'demo@middag.io', password: password(), name: 'Help desk Supervisor' };
     },
     get agent(): Credentials {
-      return { email: 'agent@middag.io', password: password() };
+      return { email: 'agent@middag.io', password: password(), name: 'Help desk Agent' };
+    },
+    get plain(): Credentials {
+      return { email: 'plain@middag.io', password: password(), name: 'Help desk Plain' };
     },
   },
 
-  async login(page: Page, user: Credentials): Promise<void> {
+  async submitLogin(page: Page, user: Credentials): Promise<void> {
     // Submit only once the login page has no request in flight. Its own
     // scripts call lib/ajax/service.php with the new session cookie; a call
     // that reaches the server after the login has regenerated the session id
@@ -73,7 +76,26 @@ export const moodle: E2ETarget = {
     await page.locator('#username').fill(user.email);
     await page.locator('#password').fill(user.password);
     await page.locator('#loginbtn').click();
+  },
+
+  async login(page: Page, user: Credentials): Promise<void> {
+    await this.submitLogin(page, user);
     await expect(page).not.toHaveURL(/\/login\/index\.php/);
+  },
+
+  async logout(page: Page): Promise<void> {
+    // Moodle's user menu links to login/logout.php with the sesskey. It is
+    // followed with the page's request context (same cookies), not a
+    // navigation: the redirect chain of a navigation can be aborted by the
+    // page's own scripts of the dashboard it leaves.
+    await page.goto('/my/', { waitUntil: 'networkidle' });
+    const href = await page.locator('a[href*="/login/logout.php"]').first().getAttribute('href');
+    if (!href) {
+      throw new Error('No logout link in the Moodle user menu');
+    }
+    expect((await page.request.get(href)).ok()).toBe(true);
+    await page.goto('/my/');
+    await expect(page.locator('a[href*="/login/logout.php"]')).toHaveCount(0);
   },
 
   async writeHeaders(request: APIRequestContext): Promise<Record<string, string>> {
@@ -109,4 +131,15 @@ export const moodle: E2ETarget = {
   // The site is already serving (installed, seeded and started by the job):
   // Playwright starts nothing.
   webServers: [],
+
+  // The fixture plugin of tests/Shells/Moodle/fixtures, installed beside the
+  // help desk by the job.
+  secondPlugin: { routePrefix: '/local/helpdeskfixture/index.php' },
+
+  excludedSpecs: {
+    'fault/fault.spec.ts': 'fault-server',
+    'fault/mail-outbox.spec.ts': 'fault-server',
+    'fault/server-error.spec.ts': 'fault-server',
+    'navigation/coverage.spec.ts': 'coverage-catalogue',
+  },
 };

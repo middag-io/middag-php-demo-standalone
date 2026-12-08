@@ -130,8 +130,14 @@ final class TicketController extends AbstractController
         $agentNames = $this->idLabelMap($this->agents->latest());
 
         // The metric cards count the whole queue; the table shows one server page.
-        $queue = TicketQueueQuery::fromQuery($params->toQuery());
+        $queue = TicketQueueQuery::fromState($params->state());
         $page = $this->tickets->queuePage($queue->filters, $queue->search, $queue->sortColumn(), $queue->direction, $queue->page, $queue->perPage);
+        // A page past the last one (a deep link after rows went away) shows the last page.
+        $clamped = $queue->withinTotal($page['total']);
+        if ($clamped !== $queue) {
+            $queue = $clamped;
+            $page = $this->tickets->queuePage($queue->filters, $queue->search, $queue->sortColumn(), $queue->direction, $queue->page, $queue->perPage);
+        }
         $tickets = $this->tickets->findAll();
         $pageTickets = $page['tickets'];
 
@@ -164,7 +170,7 @@ final class TicketController extends AbstractController
                     'tags' => array_map(
                         fn (string $tag): array => [
                             'label' => trim($tag),
-                            'href' => $this->generateUrl('tickets.index', ['search' => trim($tag)]),
+                            'href' => $this->generateUrl('tickets.index', [TicketQueueQuery::KEY => ['search' => trim($tag)]]),
                         ],
                         $tags,
                     ),
@@ -198,7 +204,7 @@ final class TicketController extends AbstractController
                 // Hand-built columns keyed by `variant` — the cell renderer the React
                 // DenseTableBlock selects per column. Exercises status, rich_status,
                 // annotated, the custom tag_chips and timestamp cells in one table.
-                $region->denseTable('tickets', [
+                $region->denseTable(TicketQueueQuery::KEY, [
                     ['key' => 'subject', 'label' => 'Subject', 'sortable' => true],
                     ['key' => 'status', 'label' => 'Status', 'variant' => 'status', 'sortable' => true],
                     ['key' => 'priority', 'label' => 'Priority', 'variant' => 'rich_status'],
@@ -209,9 +215,10 @@ final class TicketController extends AbstractController
                     ['key' => 'created', 'label' => 'Created', 'variant' => 'timestamp', 'timestampFormat' => 'date', 'sortable' => true],
                 ], $rows, [
                     'rowHref' => $this->routeTemplate('tickets.show'),
-                    // Server mode: the table sends page, per_page, sort, direction,
-                    // search and filter[...] back as query parameters, and
-                    // TicketQueueQuery answers with one filtered, sorted page.
+                    // Server mode: the table keeps page, per_page, sort, direction,
+                    // search and filter[...] under its block key in the query
+                    // string (tickets[page]...), and TicketQueueQuery answers
+                    // with one filtered, sorted page.
                     'pagination' => $queue->pagination($page['total'])->jsonSerialize(),
                     'sort' => ['column' => $queue->sort, 'direction' => $queue->direction],
                     'filters' => [

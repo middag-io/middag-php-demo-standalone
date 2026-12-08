@@ -16,37 +16,26 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Http\Dto;
 
 /**
- * The raw query string of the ticket queue, mapped by #[MapQueryString] on
- * TicketController::index (`per_page` maps onto $perPage). Every value stays a
- * string as sent: TicketQueueQuery validates and clamps it, so a crafted URL
+ * The query string of the ticket queue, mapped by #[MapQueryString] on
+ * TicketController::index: the queue table keeps its state under its block
+ * key, `tickets[...]` (UI-004), so the one property is that array as sent.
+ * TicketQueueQuery type-checks and clamps every value in it, so a crafted URL
  * falls back to the defaults instead of failing the page.
  */
 final readonly class TicketQueueParams
 {
     /**
-     * @param null|array<string, mixed> $filter `filter[<key>]`, comma-separated values
+     * @param null|array<mixed> $tickets the parameters under the `tickets` block key
      */
     public function __construct(
-        public ?string $page = null,
-        public ?string $perPage = null,
-        public ?string $sort = null,
-        public ?string $direction = null,
-        public ?string $search = null,
-        public ?array $filter = null,
+        public ?array $tickets = null,
     ) {}
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
-    public function toQuery(): array
+    public function state(): array
     {
-        return array_filter([
-            'page' => $this->page,
-            'per_page' => $this->perPage,
-            'sort' => $this->sort,
-            'direction' => $this->direction,
-            'search' => $this->search,
-            'filter' => $this->filter,
-        ], static fn (mixed $value): bool => null !== $value);
+        return $this->tickets ?? [];
     }
 }

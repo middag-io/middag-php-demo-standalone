@@ -74,6 +74,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface as SymfonyContainerInterface;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouteCollection;
 use UnexpectedValueException;
@@ -277,29 +278,62 @@ final class Bootstrap
     }
 
     /**
-     * The first visit: Moodle's header, the mount element, the page as JSON,
-     * the entry script and stylesheets of the manifest, and Moodle's footer.
+     * The first visit: Moodle's header with the manifest's stylesheets in its
+     * head, the page as JSON, the mount element, the entry script, and
+     * Moodle's footer.
      *
      * @param array<string, mixed> $page
      */
-    public static function firstVisit(array $page, string $json): Response
+    public static function firstVisit(array $page, string $json, string $attribute = '', ?Request $request = null): Response
     {
-        $id = htmlspecialchars(self::APP_ID, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        [$script, $styles] = self::entryAssets();
-        $links = '';
+        global $PAGE;
 
-        foreach ($styles as $style) {
-            $links .= '<link rel="stylesheet" href="' . htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+        // The page URL Moodle falls back on is the request's own, which a
+        // table's state nests two levels deep (tickets[filter][status]); a
+        // Moodle URL holds one level, so the page gets its URL with the query
+        // flattened into one parameter per value.
+        if ($request instanceof Request && !$PAGE->has_set_url()) {
+            $PAGE->set_url(self::pageUrl($request));
         }
 
-        $body = $links
-            // The ui reads the initial page from a JSON <script data-page>;
-            // escape `</` so a string value cannot close the tag early.
-            . '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
+        $id = htmlspecialchars(self::APP_ID, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        [$script, $styles] = self::entryAssets();
+
+        // The stylesheet goes in the page head, after the theme's, through
+        // the page requirements, so it is requested before the header is
+        // printed. A <link> in the body would load after Boost and break the
+        // fixed position of the ui's toasts.
+        foreach ($styles as $style) {
+            $PAGE->requires->css(new moodle_url($style));
+        }
+
+        // The ui reads the initial page from a JSON <script data-page>;
+        // escape `</` so a string value cannot close the tag early.
+        $body = '<script type="application/json" data-page="' . $id . '">' . str_replace('</', '<\/', $json) . '</script>'
             . '<div id="' . $id . '" data-middag-helpdesk-app class="middag-root"></div>'
             . ($script === null ? '' : '<script type="module" src="' . htmlspecialchars($script, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></script>');
 
         return new Response(OutputSupport::header(true) . $body . OutputSupport::footer(true));
+    }
+
+    /**
+     * The request's URL as a Moodle URL: the path, and each value of the query
+     * as one parameter named by its full key (`tickets[filter][status][0]`).
+     */
+    private static function pageUrl(Request $request): moodle_url
+    {
+        $url = new moodle_url($request->getSchemeAndHttpHost() . $request->getBaseUrl() . $request->getPathInfo());
+
+        foreach (explode('&', http_build_query($request->query->all())) as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+
+            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $url->param(urldecode($name), urldecode($value));
+        }
+
+        return $url;
     }
 
     /**

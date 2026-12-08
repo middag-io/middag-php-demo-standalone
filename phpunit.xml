@@ -16,24 +16,29 @@
             <exclude>tests/Shells/Moodle/MoodleLoginStateTest.php</exclude>
             <exclude>tests/Shells/Moodle/AccessDeclarationsTest.php</exclude>
             <exclude>tests/Shells/Moodle/PrivacyProviderTest.php</exclude>
+            <exclude>tests/Shells/Moodle/FailureTableTest.php</exclude>
             <exclude>tests/Shells/Moodle/ScheduledTaskRowsTest.php</exclude>
             <exclude>tests/Shells/Moodle/MessengerAdhocTaskTest.php</exclude>
             <exclude>tests/Shells/Moodle/TwoPluginsOneSiteTest.php</exclude>
             <exclude>tests/Shells/Moodle/SharedPropsTest.php</exclude>
+            <exclude>tests/Shells/Moodle/DomainCompositionTest.php</exclude>
             <exclude>tests/Shells/Moodle/fixtures</exclude>
             <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
+            <exclude>tests/Shells/Moodle/UninstallTest.php</exclude>
             <exclude>tests/Shells/Moodle/Support</exclude>
             <!-- WordPress tests that need WordPress: they run on a WordPress site with the installed plugin. -->
             <exclude>tests/Shells/WordPress/AccessDeclarationsTest.php</exclude>
+            <exclude>tests/Shells/WordPress/AdminUrlGeneratorTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentStoreTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentUninstallTest.php</exclude>
+            <exclude>tests/Shells/WordPress/DomainCompositionTest.php</exclude>
             <exclude>tests/Shells/WordPress/NonceBindingTest.php</exclude>
             <exclude>tests/Shells/WordPress/PersonalDataTest.php</exclude>
-            <exclude>tests/Shells/WordPress/SiteBrowser.php</exclude>
             <exclude>tests/Shells/WordPress/RestNonceTest.php</exclude>
             <exclude>tests/Shells/WordPress/RoleInstallerTest.php</exclude>
             <exclude>tests/Shells/WordPress/SecurityBindingsTest.php</exclude>
             <exclude>tests/Shells/WordPress/SessionUninstallTest.php</exclude>
+            <exclude>tests/Shells/WordPress/SiteBrowser.php</exclude>
             <exclude>tests/Shells/WordPress/WpSchemaMatchesDomainTest.php</exclude>
             <exclude>tests/Shells/WordPress/bootstrap.php</exclude>
         </testsuite>
