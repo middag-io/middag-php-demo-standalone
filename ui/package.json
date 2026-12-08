@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.0.0",
-    "@middag-io/react": "^0.57.0",
+    "@middag-io/react": "^0.59.0",
     "@middag-io/ui-contracts": "^0.8.0",
     "react-router": "^7.18.5"
   },
