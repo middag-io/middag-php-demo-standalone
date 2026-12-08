@@ -29,7 +29,7 @@
 #
 # Environment: WORDPRESS_DIR, WORDPRESS_URL, WORDPRESS_DB_HOST,
 # WORDPRESS_DB_NAME, WORDPRESS_DB_USER, WORDPRESS_DB_PASSWORD,
-# DEMO_USER_PASSWORD; WP_CLI (default `wp`) and PHP_BINARY (default `php`).
+# DEMO_USER_PASSWORD; WP_CLI (default: the `wp` on the PATH) and PHP_BINARY (default `php`).
 set -euo pipefail
 
 readonly ACTION_SCHEDULER_VERSION='3.9.3'
@@ -42,7 +42,9 @@ with_action_scheduler=1
 dir="${WORDPRESS_DIR:?}"
 url="${WORDPRESS_URL:?}"
 php="${PHP_BINARY:-php}"
-read -r -a wp_cli <<<"${WP_CLI:-wp}"
+# The default goes through `command`: a bare `wp` here would name the wp()
+# function below, which would call itself until the shell runs out of memory.
+read -r -a wp_cli <<<"${WP_CLI:-command wp}"
 
 wp() {
   "${wp_cli[@]}" --path="$dir" "$@"
