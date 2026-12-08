@@ -48,7 +48,8 @@ export default defineConfig({
   testIgnore: excluded.map(({ spec }) => `**/${spec}`),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // No retries: a scenario that passes only on a second try is a defect to find.
+  retries: 0,
   workers: process.env.CI ? 1 : undefined,
   timeout: 30_000,
   expect: { timeout: 7_000 },
@@ -57,7 +58,7 @@ export default defineConfig({
     : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: target.baseURL,
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },

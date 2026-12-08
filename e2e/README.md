@@ -131,7 +131,7 @@ already-running `composer serve` on `:8080`; otherwise it seeds a fresh DB
 npm test            # headless, all projects (desktop + mobile + auth flows)
 npm run test:ui     # Playwright UI mode (watch + time-travel)
 npm run test:headed # headed browser
-npm run report      # open the last HTML report (also has traces on retry)
+npm run report      # open the last HTML report (with the traces of failed tests)
 npm run codegen     # record selectors against http://localhost:8080
 ```
 
@@ -154,8 +154,8 @@ npx playwright test -g "validation"
 ## Reports & debugging
 
 - **HTML report** after a run: `npm run report` (`playwright-report/`).
-- On failure: a **screenshot** and **video** are captured; on the first retry a
-  **trace** is recorded — open it from the report or with `npx playwright show-trace <trace.zip>`.
+- On failure: a **screenshot**, a **video** and a **trace** are kept — open the trace from the report or with `npx playwright show-trace <trace.zip>`.
+- No retries, locally or in CI: a scenario that passes only on a second try is a defect to find, not a pass.
 
 ## CI
 

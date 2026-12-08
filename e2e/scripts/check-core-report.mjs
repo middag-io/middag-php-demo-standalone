@@ -4,8 +4,8 @@
 
 /**
  * Reads the JSON report of the core suite and fails unless it holds the twelve
- * core scenarios of DEMO-004, each passed (a retried pass counts) and none
- * skipped. CI runs it after the core step:
+ * core scenarios of DEMO-004, each passed on its first run and none skipped:
+ * the suite runs without retries, and a flaky result fails. CI runs it after the core step:
  *   node e2e/scripts/check-core-report.mjs <report.json>
  */
 import { readFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ function specs(suite) {
 
 const all = report.suites.flatMap(specs);
 const core = all.filter((s) => /^core \d+: /.test(s.title));
-const passed = core.filter((s) => s.status === 'expected' || s.status === 'flaky');
+const passed = core.filter((s) => s.status === 'expected');
 const numbers = new Set(passed.map((s) => Number(s.title.match(/^core (\d+):/)[1])));
 
 for (const s of core) {
