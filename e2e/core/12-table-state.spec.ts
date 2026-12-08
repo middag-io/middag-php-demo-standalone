@@ -46,7 +46,11 @@ test('core 12: table state, a sorted second page survives reload, a new page and
   await expectOnTheQueue(page, { sort: 'subject', direction: 'asc', page: '2' });
   const secondPage = await rows(page);
   expect(secondPage).not.toEqual(firstPage);
-  expect([...secondPage].sort((a, b) => a.localeCompare(b))).toEqual(secondPage.slice().sort((a, b) => a.localeCompare(b)));
+  // The server sorted by subject: page 1 then page 2 read in ascending order,
+  // compared without case as the engines' collations do.
+  const collator = new Intl.Collator('en', { sensitivity: 'base' });
+  const bothPages = [...firstPage, ...secondPage];
+  expect(bothPages).toEqual([...bothPages].sort(collator.compare));
 
   // F5: the server reads the state back from the URL.
   await page.reload();
