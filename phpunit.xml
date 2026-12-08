@@ -24,6 +24,7 @@
             <exclude>tests/Shells/Moodle/DomainCompositionTest.php</exclude>
             <exclude>tests/Shells/Moodle/fixtures</exclude>
             <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
+            <exclude>tests/Shells/Moodle/UninstallTest.php</exclude>
             <exclude>tests/Shells/Moodle/Support</exclude>
             <!-- WordPress tests that need WordPress: they run on a WordPress site with the installed plugin. -->
             <exclude>tests/Shells/WordPress/AccessDeclarationsTest.php</exclude>

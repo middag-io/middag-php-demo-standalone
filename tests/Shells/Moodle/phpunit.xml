@@ -26,6 +26,7 @@
             <file>ScheduledTaskRowsTest.php</file>
             <file>TwoPluginsOneSiteTest.php</file>
             <file>SharedPropsTest.php</file>
+            <file>UninstallTest.php</file>
             <file>DomainCompositionTest.php</file>
         </testsuite>
     </testsuites>

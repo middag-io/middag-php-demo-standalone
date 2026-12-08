@@ -180,6 +180,7 @@ Log cleanup has no Moodle task: it is standalone-only. The attachment store is t
 | `shells/moodle/db/caches.php` | The MUC area `app` of `cache.app` (MDL-026, MDL-028). | `defined`, `die` | yes |
 | `shells/moodle/db/install.xml` | The tables of the `#[Table]` descriptors, kept with the XMLDB editor, and the failure table `local_middaghelpdesk_failed` (MDL-027, item 28), the one table without a descriptor, on the allow-list of `SchemaParityTest`. | none | yes |
 | `shells/moodle/db/upgrade.php` | `xmldb_local_middaghelpdesk_upgrade()`: the schema steps of a version bump through Moodle's DDL manager. It boots no kernel (MDL-026). | `defined`, `die`, `global`, `xmldb_table`, `xmldb_field`, `xmldb_index`, `upgrade_plugin_savepoint` | yes |
+| `shells/moodle/db/uninstall.php` | `xmldb_local_middaghelpdesk_uninstall()`: before Moodle drops the tables, deletes each `attachments/<token>.bin` and each `tickets/<id>/summary.txt` that the tables name from the plugin's moodledata folder through the adapter's `MoodledataFilesystem`; a file it cannot delete stops the uninstall while its table is there. It boots no kernel. | `defined`, `die`, `require`, `global`, `preg_match`, `sprintf` | yes |
 | `shells/moodle/strings/en.php` | Returns the host strings that are not catalogue ids: the plugin name, the capability names, the task names and the privacy metadata. `bin/build-target` writes them with the catalogue into the generated `lang/en/local_middaghelpdesk.php`. | none | no |
 | `shells/moodle/cli/seed.php` | Creates the E2E test users and a test role that holds `local/middaghelpdesk:access` only. Its first statement is `define('CLI_SCRIPT', true)`; it reads the password from `DEMO_USER_PASSWORD` and holds no password. | `define`, `require`, `getenv`, `user_create_user`, `create_role`, `assign_capability`, `role_assign`, `context_system::instance()` | no |
 | `shells/moodle/composer.json`, `composer.lock` | The dependencies of the Moodle artifact: the framework, the ui package and `middag-io/moodle` (DEMO-001). | none | yes |
@@ -195,6 +196,7 @@ The language file `lang/en/local_middaghelpdesk.php` is a build output (DEMO-001
 | `messenger_adhoc_task::execute()`, `sweep_sla_task::execute()`, `remind_stale_tickets_task::execute()` | `classes/task/` | system | The adapter's task bases; a failed boot rethrows (MDL-027). |
 | the privacy provider's static methods | `classes/privacy/provider.php` | system | `PrivacyProvider` and `HelpdeskPrivacyRepository` (MDL-009). |
 | `xmldb_local_middaghelpdesk_upgrade()` | `db/upgrade.php` | system | Moodle's DDL manager only. |
+| `xmldb_local_middaghelpdesk_uninstall()` | `db/uninstall.php` | system | The attachments and tickets tables and the plugin's moodledata folder, before Moodle drops the tables. |
 
 ### WordPress shell
 
