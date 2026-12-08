@@ -24,7 +24,9 @@ declare(strict_types=1);
  * 2. copy the tracked files of domain/ to <artifact>/domain/ byte for byte,
  *    except domain/Seed/; copy the ui build to <artifact>/public/build/
  *    (ui/dist/ in a host plugin; a bundle with an absolute asset path
- *    fails); write the language files of a host (Moodle:
+ *    fails, and so does a bundle without the module list of its npm packages,
+ *    .vite/third-party.json with THIRD-PARTY-LICENSES.txt, or with a package
+ *    outside the list of the target); write the language files of a host (Moodle:
  *    lang/en/local_middaghelpdesk.php; WordPress: languages/*.po and .mo);
  *    add the license set (DEMO-003): the LICENSE of the target, the root
  *    NOTICE unchanged, and LICENSES/<id>.txt for each SPDX identifier in the
@@ -34,7 +36,10 @@ declare(strict_types=1);
  * 4. composer install --no-dev from the lock with an empty COMPOSER_HOME (a
  *    missing or stale lock fails), then composer audit --locked, and composer
  *    licenses: a vendored package with no license, or one outside the list of
- *    the target (LicenseRules::VENDOR_LICENSES), fails;
+ *    the target (LicenseRules::VENDOR_LICENSES), fails; the Moodle plugin
+ *    gets its thirdpartylibs.xml: domain/, every vendored package and every
+ *    npm package of the bundle, each license in Moodle's vocabulary (an id
+ *    with no mapping fails);
  * 5. remove vendor/bin and zip the staging directory.
  */
 
@@ -216,6 +221,81 @@ function absoluteBundlePaths(string $bundle): array
 }
 
 /**
+ * The npm packages of a ui bundle, from the module list the ui build writes
+ * out of the module graph of the bundle (ui/vite.third-party.ts): a bundle
+ * with a script and no list, no THIRD-PARTY-LICENSES.txt, or a package with
+ * no license or one outside the list of the target fails. A build with no
+ * script (an empty ui directory) bundles no package.
+ *
+ * @return list<array{name: string, version: string, license: string}>
+ */
+function bundledPackages(string $bundle, string $target): array
+{
+    $scripts = false;
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($bundle, FilesystemIterator::SKIP_DOTS)) as $entry) {
+        if ($entry instanceof SplFileInfo && $entry->isFile() && in_array($entry->getExtension(), ['js', 'mjs', 'cjs'], true)) {
+            $scripts = true;
+
+            break;
+        }
+    }
+
+    if (!$scripts) {
+        return [];
+    }
+
+    $list = json_decode((string) @file_get_contents($bundle . '/.vite/third-party.json'), true);
+    if (!is_array($list) || !is_file($bundle . '/THIRD-PARTY-LICENSES.txt')) {
+        fail('the ui bundle has no module list of its npm packages (.vite/third-party.json and THIRD-PARTY-LICENSES.txt); build it with npm run build:dist');
+    }
+
+    $refused = LicenseRules::npmLicenseProblems(array_values($list), $target);
+    if ($refused !== []) {
+        fail('npm licenses: ' . implode('; ', $refused));
+    }
+
+    return array_map(static fn (array $package): array => ['name' => (string) $package['name'], 'version' => (string) ($package['version'] ?? ''), 'license' => (string) $package['license']], array_values($list));
+}
+
+/**
+ * The Moodle thirdpartylibs.xml of the plugin: domain/ under Apache 2.0, then
+ * one library per vendored package and per npm package of the ui bundle, each
+ * license mapped to Moodle's vocabulary. An id with no mapping fails.
+ *
+ * @param array<string, mixed>                                     $vendored name => entry of `composer licenses --format=json`
+ * @param list<array{name: string, version: string, license: string}> $npm
+ */
+function moodleThirdpartylibs(array $vendored, array $npm, string $release): string
+{
+    $library = static function (string $location, string $name, string $version, array $declared): string {
+        $license = LicenseRules::moodleLicense($declared) ?? fail('thirdpartylibs.xml: no Moodle license name for ' . $name . ' (' . implode(' or ', $declared) . ')');
+        $text = static fn (string $value): string => htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
+        return "  <library>\n"
+            . '    <location>' . $text($location) . "</location>\n"
+            . '    <name>' . $text($name) . "</name>\n"
+            . '    <version>' . $text($version) . "</version>\n"
+            . '    <license>' . $text($license[0]) . "</license>\n"
+            . '    <licenseversion>' . $text($license[1]) . "</licenseversion>\n"
+            . "  </library>\n";
+    };
+
+    $xml = "<?xml version=\"1.0\"?>\n<libraries>\n" . $library('domain', 'middag-io/demo-standalone domain', $release, ['Apache-2.0']);
+
+    ksort($vendored);
+    foreach ($vendored as $name => $package) {
+        $declared = is_array($package) && is_array($package['license'] ?? null) ? array_values(array_filter($package['license'], is_string(...))) : [];
+        $xml .= $library('vendor/' . $name, (string) $name, is_array($package) ? (string) ($package['version'] ?? '') : '', $declared);
+    }
+
+    foreach ($npm as $package) {
+        $xml .= $library(UI_TARGET['moodle'], $package['name'], $package['version'], [$package['license']]);
+    }
+
+    return $xml . "</libraries>\n";
+}
+
+/**
  * The WordPress .mo file of the same strings: the GNU gettext binary format,
  * little-endian, with no hash table.
  */
@@ -361,6 +441,8 @@ if ($absolute !== []) {
     fail('the ui bundle holds absolute asset paths: ' . implode(', ', $absolute) . '; build it with a relative base (npm run build:dist)');
 }
 
+$npmPackages = bundledPackages($uiDist, $target);
+
 removeTree($out);
 mkdir($out, 0o755, true);
 
@@ -454,6 +536,12 @@ try {
     $refused = LicenseRules::vendorLicenseProblems($licenses['dependencies'], $target);
     if ($refused !== []) {
         fail('vendored licenses: ' . implode('; ', $refused));
+    }
+
+    // 3c. The Moodle plugin lists its bundled code (DEMO-003, "thirdpartylibs.xml").
+    if ($target === 'moodle') {
+        preg_match('/\\$plugin->release\s*=\s*\'([^\']*)\'/', (string) file_get_contents($out . '/version.php'), $release);
+        file_put_contents($out . '/thirdpartylibs.xml', moodleThirdpartylibs($licenses['dependencies'], $npmPackages, $release[1] ?? ''));
     }
 } finally {
     removeTree($home);

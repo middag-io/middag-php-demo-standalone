@@ -70,8 +70,7 @@ final class BuildTargetArtifactTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::$work = sys_get_temp_dir() . '/demo-build-' . bin2hex(random_bytes(4));
-        mkdir(self::$work . '/ui', 0o755, true);
-        file_put_contents(self::$work . '/ui/app.js', "console.log('ui');\n");
+        BuildTargetLicenseTest::writeUiBundle(self::$work . '/ui');
 
         foreach (self::FOLDER as $target => $folder) {
             $out = self::$work . '/' . $target . ($folder === '' ? '' : '/' . $folder);

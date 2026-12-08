@@ -33,7 +33,12 @@ use ZipArchive;
  * WordPress zip also the GPL version 3 text), its shipped sources byte for
  * byte with their headers (domain/ keeps Apache-2.0 in the host zips), and
  * its vendored packages with their license files and under a license of the
- * target's list; a vendored package outside the list fails the build.
+ * target's list; a vendored package outside the list fails the build. The
+ * npm packages of the ui bundle come from the module list the ui build writes
+ * out of the module graph of the bundle: each zip carries it with
+ * THIRD-PARTY-LICENSES.txt, a package outside the list fails the build, and the
+ * Moodle zip lists domain/, the vendored and the npm packages in
+ * thirdpartylibs.xml.
  *
  * @internal
  */
@@ -45,6 +50,12 @@ final class BuildTargetLicenseTest extends TestCase
 
     private const array PLUGIN_FOLDER = ['standalone' => '', 'moodle' => 'middaghelpdesk', 'wordpress' => 'middag-helpdesk'];
 
+    /** Where the ui build lands in each zip. */
+    private const array UI_TARGET = ['standalone' => 'public/build', 'moodle' => 'ui/dist', 'wordpress' => 'ui/dist'];
+
+    /** The one npm package of the test bundle. */
+    private const array UI_PACKAGE = ['name' => 'fake-ui-dependency', 'version' => '1.0.0', 'license' => 'MIT', 'modules' => 1];
+
     private static string $work = '';
 
     /** @var array<string, array<string, string>> target => zip entry (without the plugin folder) => contents */
@@ -53,8 +64,7 @@ final class BuildTargetLicenseTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::$work = sys_get_temp_dir() . '/demo-build-license-' . bin2hex(random_bytes(4));
-        mkdir(self::$work . '/ui', 0o755, true);
-        file_put_contents(self::$work . '/ui/app.js', "console.log('ui');\n");
+        self::writeUiBundle(self::$work . '/ui');
 
         foreach (self::PLUGIN_FOLDER as $target => $folder) {
             $out = self::$work . '/' . $target . ($folder === '' ? '' : '/' . $folder);
@@ -211,6 +221,113 @@ final class BuildTargetLicenseTest extends TestCase
     }
 
     #[Test]
+    public function moodleZipHasThirdpartylibs(): void
+    {
+        $zip = self::$zips['moodle'];
+        self::assertArrayHasKey('thirdpartylibs.xml', $zip);
+        $xml = simplexml_load_string($zip['thirdpartylibs.xml']);
+        self::assertNotFalse($xml);
+
+        $libraries = [];
+        foreach ($xml->library as $library) {
+            $libraries[$library->location . ' ' . $library->name] = [(string) $library->license, (string) $library->licenseversion, (string) $library->version];
+        }
+
+        self::assertSame(['Apache', '2.0'], \array_slice($libraries['domain middag-io/demo-standalone domain'] ?? [], 0, 2));
+        self::assertSame(['MIT', '', '1.0.0'], $libraries['ui/dist fake-ui-dependency'] ?? null, 'the npm package of the bundle is listed');
+
+        $installed = json_decode($zip['vendor/composer/installed.json'] ?? '', true);
+        self::assertIsArray($installed);
+        foreach ($installed['packages'] as $package) {
+            $entry = $libraries['vendor/' . $package['name'] . ' ' . $package['name']] ?? null;
+            self::assertNotNull($entry, $package['name'] . ' is listed');
+            self::assertNotSame('', $entry[0], $package['name'] . ' has a Moodle license name');
+            self::assertSame($package['version'], $entry[2], $package['name']);
+        }
+        self::assertCount(\count($installed['packages']) + 2, $libraries);
+
+        self::assertArrayNotHasKey('thirdpartylibs.xml', self::$zips['standalone']);
+        self::assertArrayNotHasKey('thirdpartylibs.xml', self::$zips['wordpress']);
+
+        // The ids of the lists map to Moodle's vocabulary; any other id does not.
+        self::assertSame(['BSD', '3-Clause'], LicenseRules::moodleLicense(['BSD-3-Clause']));
+        self::assertSame(['MIT/ISC', ''], LicenseRules::moodleLicense(['MIT AND ISC']));
+        self::assertSame(['SIL OFL', '1.1'], LicenseRules::moodleLicense(['OFL-1.1']));
+        self::assertSame(['LGPL', '2.1+'], LicenseRules::moodleLicense(['LGPL-2.1+']));
+        self::assertSame(['MIT', ''], LicenseRules::moodleLicense(['GPL-2.0-only', 'MIT']), 'a Composer array keeps the alternative that maps');
+        self::assertNull(LicenseRules::moodleLicense(['Remix Icon License 1.0']));
+        self::assertNull(LicenseRules::moodleLicense(['MIT AND proprietary']));
+    }
+
+    #[Test]
+    public function thirdpartylibsIsNotCommitted(): void
+    {
+        self::assertSame([], array_values(array_filter($this->tracked('.'), static fn (string $file): bool => basename($file) === 'thirdpartylibs.xml')));
+    }
+
+    #[Test]
+    public function npmLicensesAreCompatibleWithTheTarget(): void
+    {
+        foreach (self::$zips as $target => $zip) {
+            $list = json_decode($zip[self::UI_TARGET[$target] . '/.vite/third-party.json'] ?? '', true);
+            self::assertSame([self::UI_PACKAGE], $list, $target);
+            self::assertArrayHasKey(self::UI_TARGET[$target] . '/THIRD-PARTY-LICENSES.txt', $zip, $target);
+        }
+
+        // A bundled package under a refused license fails the build.
+        $refused = self::$work . '/refused-ui';
+        self::writeUiBundle($refused, (string) file_get_contents(self::root() . '/tests/Build/Fixtures/License/third-party-refused.json.fixture'));
+        [$status, $output] = self::build(self::root(), 'moodle', self::$work . '/refused-npm/middaghelpdesk', ['--no-zip'], $refused);
+        self::assertNotSame(0, $status, 'a bundled package outside the list fails the build');
+        self::assertStringContainsString('npm licenses: acme-gpl-only@1.0.0 is under GPL-2.0-only, outside the list of the moodle target', $output);
+
+        // A bundle with a script and no module list fails the build.
+        $unlisted = self::$work . '/unlisted-ui';
+        mkdir($unlisted, 0o755, true);
+        file_put_contents($unlisted . '/app.js', "console.log('ui');\n");
+        [$status, $output] = self::build(self::root(), 'standalone', self::$work . '/unlisted', ['--no-zip'], $unlisted);
+        self::assertNotSame(0, $status, 'a bundle without its module list fails the build');
+        self::assertStringContainsString('the ui bundle has no module list of its npm packages', $output);
+
+        self::assertSame(['p@1 declares no license'], LicenseRules::npmLicenseProblems([['name' => 'p', 'version' => '1', 'license' => '']], 'standalone'));
+        self::assertSame([], LicenseRules::npmLicenseProblems([['name' => 'v', 'version' => '1', 'license' => 'MIT AND ISC'], ['name' => 'f', 'version' => '1', 'license' => 'OFL-1.1']], 'wordpress'));
+    }
+
+    /**
+     * The module list of the real ui build (`npm run build:dist`), when it is
+     * there: every bundled package is in the list of each target, the d3
+     * modules count under their own ISC license, and no icon set under a
+     * non-free license is bundled.
+     */
+    #[Test]
+    public function theRealUiBundleListsOnlyAcceptedPackages(): void
+    {
+        $dist = self::root() . '/ui/dist';
+        if (!is_file($dist . '/.vite/third-party.json')) {
+            self::markTestSkipped('ui/dist is not built (npm run build:dist)');
+        }
+
+        $list = json_decode((string) file_get_contents($dist . '/.vite/third-party.json'), true);
+        self::assertIsArray($list);
+        self::assertNotSame([], $list);
+        self::assertFileExists($dist . '/THIRD-PARTY-LICENSES.txt');
+
+        foreach (array_keys(self::PLUGIN_FOLDER) as $target) {
+            self::assertSame([], LicenseRules::npmLicenseProblems($list, $target), $target);
+        }
+
+        $licenses = array_column($list, 'license', 'name');
+        self::assertArrayNotHasKey('@remixicon/react', $licenses);
+        self::assertSame('Apache-2.0', $licenses['@middag-io/react'] ?? null);
+        foreach ($licenses as $name => $license) {
+            if (str_starts_with($name, 'd3-')) {
+                self::assertSame('ISC', $license, $name);
+            }
+        }
+        self::assertArrayHasKey('d3-scale', $licenses, 'the charts bundle the d3 modules of victory-vendor');
+    }
+
+    #[Test]
     public function composerLicenseArraysAndDeprecatedIdsAreNormalised(): void
     {
         self::assertSame('GPL-2.0-only', LicenseRules::normaliseLicense('GPL-2.0'));
@@ -268,6 +385,18 @@ final class BuildTargetLicenseTest extends TestCase
         }
     }
 
+    /**
+     * A ui bundle for the build: one script and the module list the ui build
+     * writes (one MIT package unless `$list` says otherwise).
+     */
+    public static function writeUiBundle(string $directory, ?string $list = null): void
+    {
+        mkdir($directory . '/.vite', 0o755, true);
+        file_put_contents($directory . '/app.js', "console.log('ui');\n");
+        file_put_contents($directory . '/.vite/third-party.json', $list ?? json_encode([self::UI_PACKAGE], JSON_PRETTY_PRINT) . "\n");
+        file_put_contents($directory . '/THIRD-PARTY-LICENSES.txt', "fake-ui-dependency 1.0.0 (MIT)\n");
+    }
+
     private static function isLicenseFile(string $name): bool
     {
         return preg_match('/^(LICENSE|LICENCE|COPYING|NOTICE)(\.[A-Za-z]+)?$/i', $name) === 1;
@@ -278,12 +407,12 @@ final class BuildTargetLicenseTest extends TestCase
      *
      * @return array{int, string}
      */
-    private static function build(string $root, string $target, string $out, array $options = []): array
+    private static function build(string $root, string $target, string $out, array $options = [], ?string $ui = null): array
     {
         $cache = getenv('COMPOSER_CACHE_DIR') ?: trim((string) shell_exec('composer config --global cache-dir 2>/dev/null'));
         $command = ($cache !== '' ? 'COMPOSER_CACHE_DIR=' . escapeshellarg($cache) . ' ' : '')
             . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/build-target') . ' ' . $target
-            . ' --out=' . escapeshellarg($out) . ' --ui-dist=' . escapeshellarg(self::$work . '/ui')
+            . ' --out=' . escapeshellarg($out) . ' --ui-dist=' . escapeshellarg($ui ?? self::$work . '/ui')
             . ($options === [] ? '' : ' ' . implode(' ', $options)) . ' 2>&1';
         exec($command, $output, $status);
 

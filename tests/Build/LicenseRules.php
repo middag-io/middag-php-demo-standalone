@@ -62,6 +62,26 @@ final class LicenseRules
      */
     private const array PERMISSIVE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Apache-2.0', 'MPL-2.0', 'LGPL-2.1-or-later', 'LGPL-3.0-or-later', 'OFL-1.1'];
 
+    /**
+     * The ids of the lists in the vocabulary of Moodle's thirdpartylibs.xml,
+     * as Moodle core's lib/thirdpartylibs.xml writes them: license and
+     * licenseversion.
+     */
+    private const array MOODLE_LICENSES = [
+        'MIT' => ['MIT', ''],
+        'ISC' => ['ISC', ''],
+        '0BSD' => ['0BSD', ''],
+        'BSD-2-Clause' => ['BSD', '2-Clause'],
+        'BSD-3-Clause' => ['BSD', '3-Clause'],
+        'Apache-2.0' => ['Apache', '2.0'],
+        'MPL-2.0' => ['MPL', '2.0'],
+        'LGPL-2.1-or-later' => ['LGPL', '2.1+'],
+        'LGPL-3.0-or-later' => ['LGPL', '3.0+'],
+        'GPL-2.0-or-later' => ['GPL', '2.0+'],
+        'GPL-3.0-or-later' => ['GPL', '3.0+'],
+        'OFL-1.1' => ['SIL OFL', '1.1'],
+    ];
+
     /** Deprecated SPDX ids and the id each one stands for. */
     private const array DEPRECATED_IDS = [
         'GPL-2.0' => 'GPL-2.0-only',
@@ -270,6 +290,78 @@ final class LicenseRules
         }
 
         return $problems;
+    }
+
+    /**
+     * What keeps a target from shipping the npm packages of its ui bundle: an
+     * entry of the module list the ui build writes (`.vite/third-party.json`)
+     * with no declared license, or one outside the list of the target.
+     *
+     * @param list<mixed> $packages the entries of the module list (`name`, `version`, `license`)
+     *
+     * @return list<string>
+     */
+    public static function npmLicenseProblems(array $packages, string $target): array
+    {
+        $problems = [];
+
+        foreach ($packages as $package) {
+            $name = \is_array($package) && \is_string($package['name'] ?? null) ? $package['name'] . '@' . ($package['version'] ?? '') : 'an unnamed module';
+            $license = \is_array($package) && \is_string($package['license'] ?? null) ? trim($package['license']) : '';
+
+            if ($license === '') {
+                $problems[] = $name . ' declares no license';
+            } elseif (!self::licenseAccepted([$license], self::VENDOR_LICENSES[$target])) {
+                $problems[] = $name . ' is under ' . $license . ', outside the list of the ' . $target . ' target';
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * A license declaration in the vocabulary of Moodle's thirdpartylibs.xml:
+     * `[license, licenseversion]`. The alternatives of a Composer array or an
+     * `OR` expression that map are kept, the operands of an `AND` expression
+     * must all map, and several names or versions are joined by `/` as Moodle
+     * core writes them (`BSD/LGPL`, `3-Clause/2.1+`). Only the ids of the lists
+     * are mapped; `null` when nothing maps, which the build refuses.
+     *
+     * @param list<string> $declared the license field, as an array
+     *
+     * @return null|array{string, string}
+     */
+    public static function moodleLicense(array $declared): ?array
+    {
+        $names = [];
+        $versions = [];
+
+        foreach ($declared as $declaration) {
+            foreach (preg_split('/\s+OR\s+/', trim($declaration, " \t()")) ?: [] as $alternative) {
+                $mapped = [];
+                foreach (preg_split('/\s+AND\s+/', trim($alternative, " \t()")) ?: [] as $operand) {
+                    $mapped[] = self::MOODLE_LICENSES[self::normaliseLicense($operand)] ?? null;
+                }
+
+                if ($mapped === [] || \in_array(null, $mapped, true)) {
+                    continue;
+                }
+
+                foreach ($mapped as [$name, $version]) {
+                    $names[] = $name;
+                    $versions[] = $version;
+                }
+            }
+        }
+
+        if ($names === []) {
+            return null;
+        }
+
+        return [
+            implode('/', array_values(array_unique($names))),
+            implode('/', array_values(array_unique(array_filter($versions, static fn (string $version): bool => $version !== '')))),
+        ];
     }
 
     /**
