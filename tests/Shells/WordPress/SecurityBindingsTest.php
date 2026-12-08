@@ -40,8 +40,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * adapter's authenticator, capability checker and nonce verifier and no
  * decorator; RouteAccessListener is the framework's, on kernel.controller at
  * 128; the access default is RequireLogin; an unmapped key is denied (the
- * adapter's checker does not log that denial, see DEMO-002, rule 8). The container is the booted plugin's: the private
- * ports are read through the host entries that hold them.
+ * adapter's checker logs that denial as a warning, which this test does not
+ * assert; see DEMO-002, rule 8). The container is the booted plugin's: the
+ * private ports are read through the host entries that hold them.
  *
  * @internal
  */
