@@ -46,6 +46,12 @@ export interface E2ETarget {
    * where stripping the prefix is not enough. pathOf() uses it when the target has one.
    */
   path?(url: URL): string;
+  /**
+   * Query parameters the host itself reads on every page of the app and that
+   * must survive every navigation of the app (WordPress: the admin screen's
+   * `page`). Absent when the host reads none.
+   */
+  readonly hostQuery?: Readonly<Record<string, string>>;
   /** Path of the login screen of the host. */
   readonly loginPath: string;
   /**

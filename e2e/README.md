@@ -52,8 +52,10 @@ Specs build URLs with `route(target, path)`, read a URL back with `pathOf(target
 comment, close through a danger Confirmation, permission denied, CSRF (403
 `csrf_token_mismatch`), queue processed, scheduled task, flash list,
 validation (422 `validation_failed` plus the Inertia field error), a host
-account with no help-desk capability denied (403 on `/tickets`), and login
-required (a guest is sent to the login of the host). It signs in
+account with no help-desk capability denied (403 on `/tickets`), login
+required (a guest is sent to the login of the host), and the table state in the
+URL (a sorted second page survives a reload, a new page and history, under the
+block key `tickets[...]`, and the host's own parameters survive with it). It signs in
 per test and runs serially, because the triggers drain shared host state.
 
 ### The differences catalog

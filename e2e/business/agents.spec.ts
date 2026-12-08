@@ -34,7 +34,7 @@ test('renders the roster with its variant cells and metrics', async ({ page }) =
 });
 
 test('sorts the roster by name on the server', async ({ page }) => {
-  await page.goto(route(target, '/agents?sort=name&direction=desc'));
+  await page.goto(route(target, '/agents?agents[sort]=name&agents[direction]=desc'));
 
   // The server answers in the requested order: Carla Dias before Ana Souza.
   // (Diego Melo is left out: the panel test renames him.)
@@ -58,8 +58,8 @@ test('sorts the roster from the Name header', async ({ page, isMobile }) => {
   const descending = page.waitForRequest((r) => isPath(r.url(), '/agents'));
   await header.getByRole('button').click();
   const descendingParams = new URL((await descending).url()).searchParams;
-  expect(descendingParams.get('sort')).toBe('name');
-  expect(descendingParams.get('direction')).toBe('desc');
+  expect(descendingParams.get('agents[sort]')).toBe('name');
+  expect(descendingParams.get('agents[direction]')).toBe('desc');
   await expect(header).toHaveAttribute('aria-sort', 'descending');
   await expect(names.first()).toHaveText('Carla Dias');
   await expect(names.last()).toHaveText('Ana Souza');
@@ -69,8 +69,8 @@ test('sorts the roster from the Name header', async ({ page, isMobile }) => {
   const cleared = page.waitForRequest((r) => isPath(r.url(), '/agents'));
   await header.getByRole('button').click();
   const clearedParams = new URL((await cleared).url()).searchParams;
-  expect(clearedParams.has('sort')).toBe(false);
-  expect(clearedParams.has('direction')).toBe(false);
+  expect(clearedParams.has('agents[sort]')).toBe(false);
+  expect(clearedParams.has('agents[direction]')).toBe(false);
   await expect(header).toHaveAttribute('aria-sort', 'ascending');
   await expect(names.first()).toHaveText('Ana Souza');
   await expect(names.last()).toHaveText('Carla Dias');
@@ -82,7 +82,7 @@ test('searches the roster on the server', async ({ page }) => {
 
   await app(page).getByPlaceholder(/search/i).fill('carla');
 
-  await expect(page).toHaveURL(/search=carla/);
+  await expect(page).toHaveURL(/agents(%5B|\[)search(%5D|\])=carla/);
   await expect(page.getByText('Carla Dias').first()).toBeVisible();
   await expect(page.getByText('Bruno Lima')).toHaveCount(0);
 });

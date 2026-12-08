@@ -70,6 +70,7 @@ export const wordpress: E2ETarget = {
   routePrefix: `/wp-admin/admin.php?page=${COMPONENT}&route=`,
   url,
   path,
+  hostQuery: { page: COMPONENT },
   loginPath: '/wp-login.php',
   users: {
     get supervisor(): Credentials {

@@ -28,6 +28,6 @@ test('core 5: CSRF, a POST without the token answers 403 with csrf_token_mismatc
   // The same subject posted with the token: the queue search then lists it
   // once, so the refused POST wrote nothing.
   await createTicket(page.request, { subject });
-  await page.goto(route(target, `/tickets?search=${encodeURIComponent(subject)}`));
+  await page.goto(route(target, `/tickets?tickets[search]=${encodeURIComponent(subject)}`));
   await expect(page.getByText(subject, { exact: true })).toHaveCount(1);
 });
