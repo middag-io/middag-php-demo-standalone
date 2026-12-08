@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-/*
- * The E2E test users of the WordPress shell, run by the E2E job against the
- * installed plugin through `wp eval-file`: the supervisor (administrator,
- * both capabilities), the agent (the plugin's agent role, access only) and a
- * plain subscriber (no help-desk capability). The password comes from
- * DEMO_USER_PASSWORD; no password is written here. Not shipped.
+/**
+ * middag-io/demo-helpdesk-wordpress — the MIDDAG help desk as a WordPress plugin.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     GPL-2.0-or-later
  */
 
 if (!defined('ABSPATH')) {

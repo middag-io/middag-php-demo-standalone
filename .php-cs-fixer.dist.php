@@ -25,7 +25,7 @@ $finder = Finder::create()
         __DIR__ . '/tests',
     ])
     // shells/moodle follows Moodle's GPL boilerplate and coding style and shells/wordpress
-    // carries the GPL-2.0-or-later header (DEMO-003), not the Apache-2.0 header this
+    // has its own configuration, .php-cs-fixer.wordpress.php, with the GPL-2.0-or-later header (DEMO-003), not the Apache-2.0 header this
     // configuration writes.
     ->exclude(['standalone/var', 'standalone/coverage', 'Architecture/Fixtures', 'moodle', 'wordpress'])
     ->append([__DIR__ . '/shells/standalone/bin/console', __DIR__ . '/shells/standalone/bin/debug.php']);

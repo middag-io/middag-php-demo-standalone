@@ -5,6 +5,14 @@
 
 declare(strict_types=1);
 
+/**
+ * middag-io/demo-helpdesk-wordpress — the MIDDAG help desk as a WordPress plugin.
+ *
+ * @author      MIDDAG <opensource@middag.io>
+ * @copyright   2026 MIDDAG (https://middag.io)
+ * @license     GPL-2.0-or-later
+ */
+
 namespace Middag\Demo\Helpdesk\Shell\WordPress;
 
 use Middag\Demo\Helpdesk\Form\AgentEntitySource;
@@ -163,6 +171,21 @@ final class Kernel extends WpKernel
         return __DIR__ . '/../' . self::COMPONENT . '.php';
     }
 
+    /**
+     * The activation hook of the main file: the recurring commands need
+     * Action Scheduler (SweepSlaCommand has a cron expression, WP-010, rule
+     * 30), so activation stops with the adapter's message when it is not
+     * loaded, before the adapter's activation creates the tables or schedules
+     * anything; then the adapter's activation, on each site WordPress
+     * activates the plugin on (WP-011).
+     */
+    public static function activatePlugin(bool $networkWide = false): void
+    {
+        ActionSchedulerRequirement::assert(SweepSlaCommand::class);
+
+        self::activate($networkWide);
+    }
+
     protected static function plugin(): WpPluginOptions
     {
         return new WpPluginOptions(
@@ -255,21 +278,6 @@ final class Kernel extends WpKernel
         foreach (self::REST_CONTROLLERS as $controller) {
             $builder->getDefinition($controller)->addTag(WpBootstrap::REST_CONTROLLER_TAG);
         }
-    }
-
-    /**
-     * The activation hook of the main file: the recurring commands need
-     * Action Scheduler (SweepSlaCommand has a cron expression, WP-010, rule
-     * 30), so activation stops with the adapter's message when it is not
-     * loaded, before the adapter's activation creates the tables or schedules
-     * anything; then the adapter's activation, on each site WordPress
-     * activates the plugin on (WP-011).
-     */
-    public static function activatePlugin(bool $networkWide = false): void
-    {
-        ActionSchedulerRequirement::assert(SweepSlaCommand::class);
-
-        self::activate($networkWide);
     }
 
     /**
