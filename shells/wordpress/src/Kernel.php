@@ -291,6 +291,7 @@ final class Kernel extends WpKernel
      */
     protected static function onUninstall(): void
     {
+        HelpdeskUninstall::deleteAttachments();
         HelpdeskUninstall::dropTables();
         HelpdeskUninstall::dropSessions();
         RoleInstaller::uninstall();
