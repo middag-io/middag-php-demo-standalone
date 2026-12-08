@@ -3,7 +3,7 @@
 
 import { test, expect } from '@playwright/test';
 import { route, target } from '../targets';
-import { expectPath } from '../helpers/route';
+import { app, expectPath } from '../helpers/route';
 
 /**
  * Authenticated (storageState from the setup project). Navigation is driven by
@@ -17,6 +17,15 @@ test.describe('primary navigation', () => {
     await page.goto(route(target, '/'));
     await expectPath(page, /^\/$/);
     await expect(page.getByText('Help-desk dashboard')).toBeVisible();
+  });
+
+  test('the app stylesheet applies inside the host page', async ({ page }) => {
+    await page.goto(route(target, '/'));
+    await expect(page.getByText('Help-desk dashboard')).toBeVisible();
+    // A utility class of the ui takes effect: the stylesheet of the entry is
+    // linked by the shell and reaches the mount element.
+    const flex = app(page).locator('[class~="flex"]').first();
+    await expect(flex).toHaveCSS('display', 'flex');
   });
 
   test('tickets list renders', async ({ page }) => {
