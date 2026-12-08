@@ -30,7 +30,7 @@ E2E_TARGET=moodle MOODLE_URL=http://127.0.0.1:8000 MOODLE_DIR=/path/to/moodle np
 
 | Member | Standalone | Moodle | WordPress |
 |---|---|---|---|
-| `baseURL`, `routePrefix`, `url()`, `path()` | `http://localhost:$E2E_PORT` (default 8080), no prefix | `$MOODLE_URL`, every route under the plugin's entry script `/local/middaghelpdesk/index.php` | `$WORDPRESS_URL`; `url()` puts a domain path in the `route` argument of the plugin's admin page (`/wp-admin/admin.php?page=middag-helpdesk&route=/tickets`), and `/help` on the front route `/middag-helpdesk/help`; `path()` reads it back |
+| `baseURL`, `routePrefix`, `url()`, `path()` | `http://localhost:$E2E_PORT` (default 8080), no prefix | `$MOODLE_URL`, every route under the plugin's entry script `/local/middaghelpdesk/index.php` | `$WORDPRESS_URL`; `url()` puts a domain path in the `route` argument of the plugin's admin page (`/wp-admin/admin.php?page=middag-helpdesk&route=%2Ftickets`, the form of WordPress's canonical admin URL), and `/help` on the front route `/middag-helpdesk/help`; `path()` reads it back |
 | `loginPath`, `submitLogin()`, `login()` | `/login`, the shell's own form | `/login/index.php`, by email | `/wp-login.php`, by email |
 | `logout()` | the account menu of the app header | the logout link of Moodle's user menu | the logout link of the admin bar |
 | `users` | `demo@middag.io` (supervisor), `agent@middag.io` (agent), password `DEMO_USER_PASSWORD` | the same emails, created by `shells/moodle/cli/seed.php` | `demo@example.com` (supervisor), `agent@example.com` (agent), created by `shells/wordpress/dev/seed-users.php`, password `DEMO_USER_PASSWORD` |

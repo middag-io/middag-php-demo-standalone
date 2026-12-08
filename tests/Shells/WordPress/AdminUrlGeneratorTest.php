@@ -26,7 +26,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The wp-admin URLs of the help desk: `page` names the plugin's screen and
  * `route` the domain path, and a table's state rides under its block key
- * (UI-004) beside them, so `page` is always the plugin's slug. A route that
+ * (UI-004) beside them, so `page` is always the plugin's slug, and the route
+ * is encoded whole, the form of WordPress's canonical admin URL. A route that
  * would write a top-level `page` or `route` is refused.
  *
  * @internal
@@ -41,7 +42,7 @@ final class AdminUrlGeneratorTest extends TestCase
         $query = (string) parse_url($url, PHP_URL_QUERY);
         parse_str($query, $arguments);
 
-        self::assertStringStartsWith(admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=/tickets&'), $url);
+        self::assertStringStartsWith(admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=%2Ftickets&'), $url);
         self::assertSame(Kernel::COMPONENT, $arguments['page'] ?? null);
         self::assertSame('/tickets', $arguments['route'] ?? null);
         self::assertSame(['page' => '2', 'sort' => 'subject', 'filter' => ['status' => ['new', 'closed']]], $arguments['tickets'] ?? null);
@@ -50,7 +51,7 @@ final class AdminUrlGeneratorTest extends TestCase
     #[Test]
     public function aRouteWithoutQueryNamesOnlyTheScreenAndTheRoute(): void
     {
-        self::assertSame(admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=/tickets/7'), $this->generator()->generate('tickets.show', ['id' => 7]));
+        self::assertSame(admin_url('admin.php?page=' . Kernel::COMPONENT . '&route=%2Ftickets%2F7'), $this->generator()->generate('tickets.show', ['id' => 7]));
     }
 
     #[Test]

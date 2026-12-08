@@ -27,7 +27,7 @@ use Symfony\Component\Routing\Route;
  * The URLs of the help desk on WordPress. The adapter's router generates
  * Symfony paths (`/tickets/7`) and leaves the wp-admin URL to the plugin: the
  * admin entry reads the path from the `route` argument of the plugin's page
- * (`admin.php?page=middag-helpdesk&route=/tickets/7`, WpRouter). This
+ * (`admin.php?page=middag-helpdesk&route=%2Ftickets%2F7`, WpRouter). This
  * generator writes that URL for an admin route, the site URL for the front
  * route, and WordPress's own logout URL for `logout`, the one route of the
  * domain's shared props that the host owns.
@@ -71,13 +71,13 @@ final readonly class AdminUrlGenerator implements UrlGeneratorInterface
             }
         }
 
-        // The path stays readable in the route argument: `/` needs no escape
-        // in a query, and every other reserved character is escaped.
-        $url = http_build_query(['page' => Kernel::COMPONENT], '', '&', PHP_QUERY_RFC3986)
-            . '&route=' . str_replace('%2F', '/', rawurlencode($route));
-        $rest = http_build_query($arguments, '', '&', PHP_QUERY_RFC3986);
+        // The route argument is encoded whole, `/` as `%2F`, the form of the
+        // canonical URL WordPress writes into the address bar on every full
+        // load of an admin screen: a URL in another form is rewritten there,
+        // and the client then records a second history entry for one page.
+        $query = http_build_query(['page' => Kernel::COMPONENT, 'route' => $route, ...$arguments], '', '&', PHP_QUERY_RFC3986);
 
-        return admin_url('admin.php?' . $url . ($rest === '' ? '' : '&' . $rest));
+        return admin_url('admin.php?' . $query);
     }
 
     public function setContext(RequestContext $context): void
