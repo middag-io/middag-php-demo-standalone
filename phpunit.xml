@@ -26,7 +26,9 @@
             <!-- WordPress tests that need WordPress: they run on a WordPress site with the installed plugin. -->
             <exclude>tests/Shells/WordPress/AccessDeclarationsTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentStoreTest.php</exclude>
+            <exclude>tests/Shells/WordPress/AttachmentUninstallTest.php</exclude>
             <exclude>tests/Shells/WordPress/NonceBindingTest.php</exclude>
+            <exclude>tests/Shells/WordPress/PersonalDataTest.php</exclude>
             <exclude>tests/Shells/WordPress/SiteBrowser.php</exclude>
             <exclude>tests/Shells/WordPress/RestNonceTest.php</exclude>
             <exclude>tests/Shells/WordPress/RoleInstallerTest.php</exclude>
