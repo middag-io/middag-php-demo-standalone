@@ -32,7 +32,7 @@
     "filp/whoops": "^2.18",
     "friendsofphp/php-cs-fixer": "^3.0",
     "middag-io/moodle": "^2.0.0-rc.21",
-    "middag-io/wordpress": "^2.0.0-rc.12",
+    "middag-io/wordpress": "^2.0.0-rc.13",
     "opis/json-schema": "^2.4",
     "php-stubs/wordpress-stubs": "^7.1",
     "phpstan/phpstan": "^2.0",

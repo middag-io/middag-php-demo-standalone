@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3ccb08a717cd663a31e9991101c15502",
+    "content-hash": "6bd26df3926c72a82b8e569a724d97af",
     "packages": [
         {
             "name": "doctrine/deprecations",
@@ -475,16 +475,16 @@
         },
         {
             "name": "middag-io/wordpress",
-            "version": "v2.0.0-rc.12",
+            "version": "v2.0.0-rc.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/middag-io/middag-php-wordpress.git",
-                "reference": "476faa385ed8fa216011ff3e8e6dd1f5df536fb9"
+                "reference": "3c7535e3a449f4d8b42c53ee98d4cd38435d4ca0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/middag-io/middag-php-wordpress/zipball/476faa385ed8fa216011ff3e8e6dd1f5df536fb9",
-                "reference": "476faa385ed8fa216011ff3e8e6dd1f5df536fb9",
+                "url": "https://api.github.com/repos/middag-io/middag-php-wordpress/zipball/3c7535e3a449f4d8b42c53ee98d4cd38435d4ca0",
+                "reference": "3c7535e3a449f4d8b42c53ee98d4cd38435d4ca0",
                 "shasum": ""
             },
             "require": {
@@ -554,8 +554,8 @@
                 "security": "https://github.com/middag-io/middag-php-wordpress/security/policy",
                 "source": "https://github.com/middag-io/middag-php-wordpress"
             },
-            "time": "2026-12-08T00:23:38+00:00",
-            "published-time": "2026-12-08T00:26:07+00:00"
+            "time": "2026-12-08T03:00:02+00:00",
+            "published-time": "2026-12-08T03:02:37+00:00"
         },
         {
             "name": "monolog/monolog",

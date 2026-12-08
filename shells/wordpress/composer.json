@@ -7,7 +7,7 @@
     "php": "^8.3",
     "middag-io/framework": "^2.0.0-rc.23",
     "middag-io/ui": "^2.0.0-rc.9",
-    "middag-io/wordpress": "^2.0.0-rc.12"
+    "middag-io/wordpress": "^2.0.0-rc.13"
   },
   "suggest": {
     "woocommerce/action-scheduler": "Installed as the Action Scheduler plugin of the site: the help desk's queue and its cron-expression recurring command run on it (WP-010)."
