@@ -31,6 +31,8 @@ readonly NGINX_IMAGE='public.ecr.aws/docker/library/nginx:1.27'
 readonly APACHE_PORT=8081
 readonly NGINX_PORT=8082
 readonly FPM_PORT=9123
+# Where the containers mount the site; the same path for nginx and php-fpm.
+readonly DOCROOT=/srv/wordpress
 
 prefix="${WEB_SERVERS_PREFIX:-demo-web-servers}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,20 +79,21 @@ start() {
 
   # Apache, its workers as the site's owner.
   docker run -d --name "$prefix-apache" --network host \
-    -v "$dir:/var/www/html" \
+    -v "$dir:$DOCROOT" \
     "$APACHE_IMAGE" bash -c "
       $(owner_script)
       echo \"export APACHE_RUN_USER=\$(getent passwd $uid | cut -d: -f1) APACHE_RUN_GROUP=\$(getent group $gid | cut -d: -f1)\" >> /etc/apache2/envvars
       docker-php-ext-install mysqli >/dev/null
       sed -i 's/^Listen 80\$/Listen 127.0.0.1:$APACHE_PORT/' /etc/apache2/ports.conf
       sed -i 's/<VirtualHost \*:80>/<VirtualHost *:$APACHE_PORT>/' /etc/apache2/sites-enabled/000-default.conf
-      printf '<Directory /var/www/html>\n    AllowOverride All\n</Directory>\n' > /etc/apache2/conf-enabled/wordpress.conf
+      sed -i 's#DocumentRoot .*#DocumentRoot $DOCROOT#' /etc/apache2/sites-enabled/000-default.conf
+      printf '<Directory $DOCROOT>\n    Options FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-enabled/wordpress.conf
       a2enmod rewrite headers >/dev/null
       exec apache2-foreground" >/dev/null
 
   # php-fpm for nginx, its pool as the site's owner.
   docker run -d --name "$prefix-fpm" --network host \
-    -v "$dir:/var/www/html" \
+    -v "$dir:$DOCROOT" \
     "$FPM_IMAGE" bash -c "
       $(owner_script)
       docker-php-ext-install mysqli >/dev/null
@@ -105,7 +108,7 @@ start() {
   cat >"$conf" <<NGINX
 server {
     listen 127.0.0.1:$NGINX_PORT;
-    root /var/www/html;
+    root $DOCROOT;
     index index.php;
 
     include /etc/nginx/middag/wordpress-nginx.conf;
@@ -123,7 +126,7 @@ server {
 NGINX
   chmod 0644 "$conf"
   docker run -d --name "$prefix-nginx" --network host \
-    -v "$dir:/var/www/html:ro" \
+    -v "$dir:$DOCROOT:ro" \
     -v "$conf:/etc/nginx/conf.d/default.conf:ro" \
     -v "$repo/docs/wordpress-nginx.conf:/etc/nginx/middag/wordpress-nginx.conf:ro" \
     "$NGINX_IMAGE" bash -c "
