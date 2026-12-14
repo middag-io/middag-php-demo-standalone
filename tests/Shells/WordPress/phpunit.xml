@@ -26,6 +26,7 @@
             <file>AttachmentStoreTest.php</file>
             <file>AttachmentUninstallTest.php</file>
             <file>DomainCompositionTest.php</file>
+            <file>MailQueueTest.php</file>
             <file>NonceBindingTest.php</file>
             <file>PersonalDataTest.php</file>
             <file>RestNonceTest.php</file>
