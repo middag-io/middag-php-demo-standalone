@@ -53,6 +53,7 @@
   },
   "autoload-dev": {
     "psr-4": {
+      "Middag\\Demo\\Build\\": "bin/lib/",
       "Middag\\Demo\\Helpdesk\\Tests\\": "tests/"
     },
     "exclude-from-classmap": [

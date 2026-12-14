@@ -13,11 +13,14 @@ declare(strict_types=1);
  * @license     Apache-2.0
  */
 
-namespace Middag\Demo\Helpdesk\Tests\Build;
+namespace Middag\Demo\Build;
 
 /**
  * The license rules of DEMO-003, as pure functions over a path and its
  * contents, so the test reads the tracked tree and its fixtures the same way.
+ * bin/build-target loads this file, so it lives beside the build and not
+ * under tests/: a copy of the repository without tests/ (git archive leaves
+ * it out) still builds, and the license tests read the same rules.
  *
  * Header format, the same in every language: two line comments at the top of
  * the file, the SPDX license identifier (the id of the folder) and the SPDX

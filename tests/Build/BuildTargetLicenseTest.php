@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Build;
 
 use FilesystemIterator;
+use Middag\Demo\Build\LicenseRules;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -196,7 +197,7 @@ final class BuildTargetLicenseTest extends TestCase
     public function refusedVendorLicenseFailsTheBuild(): void
     {
         $copy = self::$work . '/repo';
-        foreach (['bin/build-target', 'tests/Build/LicenseRules.php', 'LICENSE', 'NOTICE', ...$this->tracked('LICENSES'), ...$this->tracked('domain'), ...$this->tracked('shells/standalone')] as $file) {
+        foreach (['bin/build-target', 'bin/lib/LicenseRules.php', 'LICENSE', 'NOTICE', ...$this->tracked('LICENSES'), ...$this->tracked('domain'), ...$this->tracked('shells/standalone')] as $file) {
             if (!is_dir(\dirname($copy . '/' . $file))) {
                 mkdir(\dirname($copy . '/' . $file), 0o755, true);
             }

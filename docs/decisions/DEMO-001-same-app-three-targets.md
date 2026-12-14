@@ -42,6 +42,7 @@ shells/
 ui/                     one React build for the three targets
 e2e/                    one Playwright suite: core/ for the three targets, standalone/ for the standalone-only specs
 bin/build-target        builds the installable artifact of one target
+bin/lib/                what the build loads (the license rules the license tests share)
 tests/                  Architecture/, Domain/, Build/ plus Shells/<Target>/
 docs/decisions/         these records
 ```

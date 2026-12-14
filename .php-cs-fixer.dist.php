@@ -20,6 +20,7 @@ EOF;
 
 $finder = Finder::create()
     ->in([
+        __DIR__ . '/bin/lib',
         __DIR__ . '/domain',
         __DIR__ . '/shells',
         __DIR__ . '/tests',

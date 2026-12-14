@@ -7,7 +7,7 @@
 # Writes <host>=true to GITHUB_OUTPUT when the E2E job of that host has to
 # run: on a push or a manual run always; on a pull request when it changes a
 # path the host target is built from or tested by: domain/, the host's shell,
-# ui/, e2e/, the build script and what it reads (tests/Build/LicenseRules.php,
+# ui/, e2e/, the build script and what it reads (bin/lib/,
 # LICENSES/, NOTICE, LICENSE), the locks, this workflow or this script. The
 # Moodle job also installs the fixture plugin of tests/Shells/Moodle/fixtures/,
 # and the WordPress jobs also run tests/Shells/WordPress/.
@@ -34,7 +34,7 @@ head="${HEAD_SHA:?}"
 # differences a newer base brings.
 changed=$(git diff --name-only "$base...$head")
 
-if printf '%s\n' "$changed" | grep -q -E "^(domain/|${own}|ui/|e2e/|bin/build-target$|tests/Build/LicenseRules\.php$|LICENSES/|NOTICE$|LICENSE$|composer\.(json|lock)$|\.github/workflows/ci\.yml$|\.github/scripts/(host-e2e-changes|wordpress-e2e-site)\.sh$)"; then
+if printf '%s\n' "$changed" | grep -q -E "^(domain/|${own}|ui/|e2e/|bin/build-target$|bin/lib/|LICENSES/|NOTICE$|LICENSE$|composer\.(json|lock)$|\.github/workflows/ci\.yml$|\.github/scripts/(host-e2e-changes|wordpress-e2e-site)\.sh$)"; then
   echo "${host}=true" >>"$output"
 else
   echo "${host}=false" >>"$output"
