@@ -28,9 +28,13 @@ use Symfony\Component\Mime\Email;
  * The summary is written to the attachment store first, so the attachment is
  * read back from the same FilesystemInterface the uploads use.
  *
+ * It runs in the worker, from MailNewTicketCommandHandler, never inside the
+ * request that creates the ticket: a mailer that throws fails the message,
+ * which the transport retries and then keeps in the failure transport.
+ *
  * `#[Lazy]`: the container hands out a lazy object, so the mailer transport
  * and the attachment store are built on the first notify(), not when the
- * listener that holds the notifier is created. Lazy objects cannot be final.
+ * handler that holds the notifier is created. Lazy objects cannot be final.
  */
 #[Lazy]
 readonly class TicketCreatedNotifier

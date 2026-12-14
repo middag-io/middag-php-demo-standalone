@@ -34,6 +34,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 
 /**
@@ -301,6 +302,27 @@ abstract class DemoTestCase extends TestCase
         \assert($receiver instanceof MessageCountAwareInterface);
 
         return $receiver->getMessageCount();
+    }
+
+    /**
+     * The messages of one class waiting on a transport, listed without
+     * claiming them.
+     *
+     * @param class-string $class
+     */
+    protected function queuedOf(string $class, string $transport = 'async'): int
+    {
+        $receiver = $this->service('messenger.transport.' . $transport);
+        \assert($receiver instanceof ListableReceiverInterface);
+
+        $count = 0;
+        foreach ($receiver->all() as $envelope) {
+            if ($envelope->getMessage() instanceof $class) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**

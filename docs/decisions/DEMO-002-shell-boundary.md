@@ -252,6 +252,8 @@ The query parameter of the table's page (open point 6) is closed by UI-004 with 
 
 Two points of the shell's own are closed. The privacy wiring uses the adapter's `PrivacyRegistrar::addProviderFactory()` (`middag-io/wordpress` 2.0.0-rc.13): the kernel registers a factory of `HelpdeskPersonalData` and the registrar's `register()` adds the privacy filters, so the shell no longer hooks the filters to the registrar's collectors by hand. The personal data provider reads the adapter's failure table (open point 7): a failed message stamped with the requester's id is exported and deleted, as on Moodle (`tests/Shells/WordPress/PersonalDataTest`).
 
+The domain's own point 11 is closed too: the new-ticket mail goes through the bus. The `TicketCreated` listener sends `MailNewTicketCommand` to the `async` transport (`#[AsMessage]`, as `EscalateSlaCommand`), which each target already routes to its durable lane (the Doctrine transport, Moodle's adhoc tasks, Action Scheduler), and its handler writes the summary and mails. The request only records the ticket and the message, so a mail transport that fails, on a WordPress site without mail configured for one, goes through the retries and the failure transport and never turns the ticket creation into a 500 (`tests/MailFailureTest`).
+
 These points are open:
 
 | # | Needed | Form in the shell until then |
@@ -259,7 +261,6 @@ These points are open:
 | 8 | A second framework-based fixture plugin for WordPress | `tests/Shells/WordPress/TwoPluginsOneSiteTest` is not written: the WordPress site of the E2E job installs the help desk alone. The Moodle shell proves the case with its fixture plugin, in PHPUnit and over HTTP (`e2e/auth/two-plugins.spec.ts`). |
 | 9 | A web server that reads the deny files of the protected store | The probe that the stored path of an upload answers 403 or 404 without the download route is not run on WordPress: the E2E job serves the site with PHP's built-in server, which ignores the store's `.htaccess` and `web.config`. Standalone and Moodle keep the store outside the web root. |
 | 10 | The demo's page in the libraries hub | The hub has no page for the demo yet: what it proves on each target, how to run it, and the record of these points. |
-| 11 | Nothing: the domain's own gap | A failure of the synchronous mail of `TicketCreatedNotifier` fails the ticket creation with a 500: on a WordPress site without mail configured, the new-ticket form breaks. The likely direction is to send the mail through the bus (async) or to catch and log the failure in the notifier. The E2E sites turn mail off (Moodle `$CFG->noemailever`, WordPress `pre_wp_mail`). |
 
 ### Provided by the adapter, never by a shell class
 

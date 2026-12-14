@@ -59,9 +59,10 @@ use Middag\Moodle\Privacy\Contract\PrivacyRepositoryInterface;
  *    id of its `user-context` header is tied to it, not only the last one
  *    the message ran as. The bus stamps who is acting when it sends (FW-008):
  *    an escalation that TicketHooks sends while a user opens a high or
- *    urgent ticket names that user, so its row is that user's; the SLA sweep
+ *    urgent ticket names that user, so its row is that user's, and so does
+ *    the new-ticket mail sent while the user opens a ticket; the SLA sweep
  *    runs as system work and stamps no user, so its rows have no owner.
- *    Neither carries personal data in its body.
+ *    None carries personal data in its body.
  *
  * Export writes the opened tickets and the comments whole, the tickets the
  * user was responsible of without their subject or description (they are the
@@ -297,8 +298,8 @@ final readonly class HelpdeskPrivacyRepository implements PrivacyRepositoryInter
     /**
      * The failed messages in which the user appears. A failed row keeps the
      * envelope the framework's CommandSerializer wrote: the body is the
-     * command's payload (the escalation's ticket id, priority and reason, no
-     * personal data), and the headers carry the `user-context` stamps when
+     * command's payload (the escalation's ticket id, priority and reason, or
+     * the new-ticket mail's ticket id; no personal data), and the headers carry the `user-context` stamps when
      * the dispatcher added one (FW-008). A row without that stamp belongs to
      * no user. Each call reads the whole table: a delete in the system
      * context reads it once per user, which a demo's retry backlog affords.

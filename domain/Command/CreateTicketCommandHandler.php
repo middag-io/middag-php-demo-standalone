@@ -30,7 +30,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Handler for {@see CreateTicketCommand}. Persists through TicketRepository; new tickets start
  * in the `new` state (unassigned). Fires the `demo.ticket.created` action hook
  * (the SLA escalation and the webhook) and dispatches the TicketCreated domain
- * event (the mail listener). Returns the new id.
+ * event (the listener that queues the mail). Returns the new id.
  */
 #[AsMessageHandler]
 final readonly class CreateTicketCommandHandler

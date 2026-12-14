@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
+use Middag\Demo\Helpdesk\Command\MailNewTicketCommand;
 use Middag\Demo\Helpdesk\Event\TicketCreated;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
@@ -30,8 +31,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * The domain event reaches its #[AsEventListener] through the composition's
  * Symfony event dispatcher, both when the create handler dispatches it and
- * when a caller dispatches it directly. The listener mails the help desk;
- * the test-only SpyMailer records the mail.
+ * when a caller dispatches it directly. The listener sends the mail command to
+ * the async transport, so nothing is mailed inside the request; the worker
+ * mails the help desk when it drains the transport, and the test-only
+ * SpyMailer records the mail.
  *
  * @internal
  */
@@ -48,6 +51,10 @@ final class EventListenerWiringTest extends DemoTestCase
         $event = new TicketCreated($id, 'low');
 
         self::assertSame($event, $this->service(EventDispatcherInterface::class)->dispatch($event));
+        self::assertSame(1, $this->queuedOf(MailNewTicketCommand::class), 'the mail is queued');
+        self::assertSame([], $this->mailer()->subjects, 'nothing is mailed before the worker runs');
+
+        $this->drain();
         self::assertSame(['New ticket #' . $id . ': Printer jam'], $this->mailer()->subjects);
     }
 
@@ -58,6 +65,10 @@ final class EventListenerWiringTest extends DemoTestCase
         $id = (int) $envelope->last(HandledStamp::class)?->getResult();
 
         self::assertGreaterThan(0, $id);
+        self::assertSame(1, $this->queuedOf(MailNewTicketCommand::class), 'the mail is queued');
+        self::assertSame([], $this->mailer()->subjects, 'nothing is mailed before the worker runs');
+
+        $this->drain();
         self::assertSame(['New ticket #' . $id . ': Printer jam'], $this->mailer()->subjects);
     }
 
