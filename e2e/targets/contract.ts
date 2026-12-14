@@ -69,6 +69,8 @@ export interface E2ETarget {
   writeHeaders(request: APIRequestContext): Promise<Record<string, string>>;
   /** Runs the queue of the host until the messages enqueued so far are handled. */
   drainQueue(): Promise<void>;
+  /** The same for the fault server, on a target that has one (faultURL). */
+  drainFaultQueue?(): Promise<void>;
   /** Fires one recurring command now, the way the host fires it, without waiting for the clock. */
   runScheduledTask(command: RecurringCommandName): Promise<void>;
   /** The recurring commands the host has registered, by short class name. */

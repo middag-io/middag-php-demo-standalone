@@ -15,11 +15,13 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
+use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Privacy\HelpdeskPersonalData;
 use Middag\Framework\Exception\MiddagInfrastructureException;
 use Middag\WordPress\Database\WpTableNames;
+use Middag\WordPress\Exception\WordPressDatabaseException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -31,10 +33,13 @@ use wpdb;
  * eraser the plugin registers through the adapter's PrivacyRegistrar, called
  * as WordPress calls them, through the privacy filters. The reach is the
  * Moodle shell's: the tickets the user opened and those the user was
- * responsible of, the comments, the uploads and the linked agent. Erasure
- * anonymises in place, deletes the upload (file and row) and the summary of
- * an opened ticket, and another user's rows stay. A store that fails leaves
- * no summary behind, and a retry finds the uploads again. A user without
+ * responsible of, the comments, the uploads, the linked agent and the failed
+ * messages a user-context stamp ties to the user. Erasure anonymises in
+ * place, deletes the upload (file and row), the summary of an opened ticket
+ * and the user's failed messages, and another user's rows stay. A store that fails leaves
+ * no summary behind, and a retry finds the uploads again. A failure table
+ * that wpdb cannot read or delete from throws instead of reporting no failed
+ * messages, and the erasure rolls back. A user without
  * helpdesk:supervise gets a WP_Error and nothing changes.
  *
  * @internal
@@ -47,7 +52,7 @@ final class PersonalDataTest extends TestCase
     private string $email = '';
 
     /** @var array<string, list<int>> */
-    private array $rows = ['tickets' => [], 'comments' => [], 'agents' => [], 'attachments' => []];
+    private array $rows = ['tickets' => [], 'comments' => [], 'agents' => [], 'attachments' => [], 'messenger_failures' => []];
 
     private string $token = '';
 
@@ -68,6 +73,13 @@ final class PersonalDataTest extends TestCase
         $this->insert('tickets', ['subject' => "Not the requester's", 'body' => 'Stays', 'customer_id' => 1, 'user_id' => 1, 'created_at' => time()]);
         $this->insert('comments', ['ticket_id' => $opened, 'author' => 'Requester', 'body' => 'Private comment', 'user_id' => $this->user, 'created_at' => time()]);
         $this->insert('agents', ['name' => 'Requester Agent', 'email' => $this->email, 'user_id' => $this->user, 'created_at' => time()]);
+
+        // Three failed messages in the adapter's failure table: one whose
+        // stamps name another user and then the requester (the requester's),
+        // one stamped with another user only, and one sent as system work.
+        $this->failed([1, $this->user]);
+        $this->failed([1]);
+        $this->failed(null);
 
         // The requester's upload and the summary file of the opened ticket, in the plugin's store.
         $this->token = bin2hex(random_bytes(16));
@@ -107,6 +119,7 @@ final class PersonalDataTest extends TestCase
         self::assertSame(1, $groups['middag-helpdesk-tickets-responsible'] ?? 0);
         self::assertSame(1, $groups['middag-helpdesk-comments'] ?? 0);
         self::assertSame(1, $groups['middag-helpdesk-agent'] ?? 0);
+        self::assertSame(1, $groups['middag-helpdesk-failed-messages'] ?? 0, 'only the failed message a stamp ties to the requester');
         $values = json_encode($result['data'], JSON_THROW_ON_ERROR);
         self::assertStringContainsString('Private description', $values);
         self::assertStringNotContainsString("Another user's description", $values, 'a ticket the requester was responsible of is exported without its description');
@@ -134,6 +147,11 @@ final class PersonalDataTest extends TestCase
         self::assertFalse(Kernel::privateStore()->exists($this->upload()), 'the upload file goes');
         self::assertNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the upload row goes');
         self::assertFalse(Kernel::privateStore()->exists($this->summary), 'the summary of the opened ticket goes');
+
+        [$requesters, $anothers, $system] = $this->rows['messenger_failures'];
+        self::assertNull($this->rowOrNull('messenger_failures', $requesters), "the requester's failed message goes");
+        self::assertNotNull($this->rowOrNull('messenger_failures', $anothers), "another user's failed message stays");
+        self::assertNotNull($this->rowOrNull('messenger_failures', $system), 'a failed message with no user stays');
     }
 
     #[Test]
@@ -169,6 +187,68 @@ final class PersonalDataTest extends TestCase
     }
 
     #[Test]
+    public function aFailedDeleteOfAFailedMessageRollsTheErasureBack(): void
+    {
+        wp_set_current_user(1);
+        // wpdb answers a failed query with false and no exception: the DELETE
+        // on the failure table is sent to a table that does not exist.
+        $table = $this->table('messenger_failures');
+        $broken = static fn (string $query): string => str_starts_with($query, "DELETE FROM `{$table}`")
+            ? str_replace("`{$table}`", "`{$table}_missing`", $query)
+            : $query;
+        $wpdb = $this->wpdb();
+        $suppressed = $wpdb->suppress_errors(true);
+        add_filter('query', $broken);
+
+        try {
+            $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+            self::fail('the failed delete reaches WordPress');
+        } catch (WordPressDatabaseException) {
+            // The request fails; the operator retries.
+        } finally {
+            remove_filter('query', $broken);
+            $wpdb->suppress_errors($suppressed);
+        }
+
+        self::assertNotNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]), "the requester's failed message stays");
+        self::assertSame([(string) $this->user, 'Private description'], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'), 'the transaction rolled back');
+        self::assertSame([(string) $this->user], $this->row('agents', $this->rows['agents'][0], 'user_id'), 'the agent keeps its user');
+        self::assertNotNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the upload waits for the retry');
+
+        $result = $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+
+        self::assertIsArray($result);
+        self::assertTrue($result['items_removed']);
+        self::assertNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]), 'the retry deletes the failed message');
+        self::assertSame(['0', null], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'));
+    }
+
+    #[Test]
+    public function anUnreadableFailureTableFailsTheExportInsteadOfReportingNone(): void
+    {
+        wp_set_current_user(1);
+        $table = $this->table('messenger_failures');
+        $broken = static fn (string $query): string => str_contains($query, "FROM {$table} ")
+            ? str_replace("FROM {$table} ", "FROM {$table}_missing ", $query)
+            : $query;
+        $wpdb = $this->wpdb();
+        $suppressed = $wpdb->suppress_errors(true);
+        add_filter('query', $broken);
+
+        try {
+            $this->entryOf('wp_privacy_personal_data_exporters')($this->email, 1);
+            self::fail('the failed read reaches WordPress');
+        } catch (WordPressDatabaseException) {
+            // The request fails instead of exporting no failed messages.
+        } finally {
+            remove_filter('query', $broken);
+            $wpdb->suppress_errors($suppressed);
+        }
+
+        self::assertNotNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]));
+    }
+
+    #[Test]
     public function aUserWithoutSuperviseGetsAnErrorAndNothingChanges(): void
     {
         wp_set_current_user($this->user);
@@ -176,6 +256,7 @@ final class PersonalDataTest extends TestCase
         self::assertInstanceOf(WP_Error::class, $this->entryOf('wp_privacy_personal_data_exporters')($this->email, 1));
         self::assertInstanceOf(WP_Error::class, $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1));
         self::assertSame([(string) $this->user, 'Private description'], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'));
+        self::assertNotNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]), "the requester's failed message stays");
     }
 
     private function entryOf(string $filter): callable
@@ -185,6 +266,29 @@ final class PersonalDataTest extends TestCase
         self::assertArrayHasKey(HelpdeskPersonalData::KEY, $entries, 'the plugin registered its entry');
 
         return $entries[HelpdeskPersonalData::KEY]['callback'];
+    }
+
+    /**
+     * A row of the plugin's failure table as the adapter's failure transport
+     * writes it: the command's payload as the body and the serializer's
+     * headers as JSON, with the `user-context` stamps when the list is given.
+     *
+     * @param null|list<int> $userIds
+     */
+    private function failed(?array $userIds): void
+    {
+        $headers = ['type' => EscalateSlaCommand::class];
+
+        if ($userIds !== null) {
+            $headers['X-Message-Stamp-user-context'] = json_encode(array_map(static fn (int $id): array => ['userId' => $id], $userIds), JSON_THROW_ON_ERROR);
+        }
+
+        $this->insert('messenger_failures', [
+            'body' => json_encode(['ticketId' => $this->rows['tickets'][0], 'priority' => 'urgent', 'reason' => 'sla'], JSON_THROW_ON_ERROR),
+            'headers' => json_encode($headers, JSON_THROW_ON_ERROR),
+            'transport' => 'async',
+            'created_gmt' => gmdate('Y-m-d H:i:s'),
+        ]);
     }
 
     /**

@@ -36,7 +36,8 @@ it, mount the shell's var directory:
 ## Worker and failed messages
 
 The `worker` command runs `messenger:consume async scheduler_default --time-limit=3600
---memory-limit=128M`: the durable Doctrine `async` transport and the scheduler transport
+--memory-limit=128M`: the durable Doctrine `async` transport (the SLA escalation, and the
+new-ticket mail with the ticket summary it writes and attaches) and the scheduler transport
 (the SLA sweep every 5 minutes, the daily stale reminder). The worker exits after an
 hour or once it uses 128 MB, and the compose `worker` service has
 `restart: unless-stopped`, so a fresh process takes over. A plain `docker run` of the

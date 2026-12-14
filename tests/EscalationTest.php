@@ -66,7 +66,7 @@ final class EscalationTest extends DemoTestCase
         self::assertGreaterThan(0, $ticketId);
 
         // Routed async by the SendersLocator — queued, not handled inline.
-        self::assertSame(1, $this->queued(), 'escalation queued, not handled inline');
+        self::assertSame(1, $this->queuedOf(EscalateSlaCommand::class), 'escalation queued, not handled inline');
         self::assertSame(0, $this->escalationCount($ticketId), 'no escalation comment before drain');
 
         $this->drain();
@@ -109,7 +109,7 @@ final class EscalationTest extends DemoTestCase
         ));
         $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
 
-        self::assertSame(0, $this->queued(), 'normal priority enqueues no escalation');
+        self::assertSame(0, $this->queuedOf(EscalateSlaCommand::class), 'normal priority enqueues no escalation');
         self::assertSame(0, $this->escalationCount($ticketId));
     }
 

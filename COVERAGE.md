@@ -34,7 +34,7 @@ Generated from `middag-io/framework` v2.0.0-rc.23 and `middag-io/ui` v2.0.0-rc.9
 | `Bus\Console\ConsumeMessagesCommand` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Bus\Console\RunRecurringCommand` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Bus\Context\UserContextStamp` | covered | `domain/Hook/TicketHooks.php` | `EscalationTest::anEscalationSentWhileAUserActsCarriesThatUser`<br>`EscalationTest::theSweepSendsItsEscalationsWithNoUser` | — |
-| `Bus\Contract\CommandInterface` | covered | Reached through AbstractCommand. | `BusTest::syncDispatchPersistsTicketAndReturnsIdViaHandledStamp` | — |
+| `Bus\Contract\CommandInterface` | covered | Reached through AbstractCommand, and by the async help-desk mail command, which a failing mail transport sends through the retries to the failure transport. | `BusTest::syncDispatchPersistsTicketAndReturnsIdViaHandledStamp`<br>`MailFailureTest::theWorkerRetriesTheFailedMailThenParksItInTheFailureTransport` | — |
 | `Bus\Contract\UserContextResolverInterface` | host | OSS default SessionUserContextResolver (used by the demo); moodle and wordpress implement their own. | — | — |
 | `Bus\DependencyInjection\BusOptions` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |
 | `Bus\DependencyInjection\MessageRoutingPass` | gap | Not exercised directly by the standalone help desk; the composition may reach it internally. | — | — |

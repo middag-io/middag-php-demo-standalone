@@ -28,6 +28,7 @@
             <file>SharedPropsTest.php</file>
             <file>UninstallTest.php</file>
             <file>DomainCompositionTest.php</file>
+            <file>MailQueueTest.php</file>
         </testsuite>
     </testsuites>
 </phpunit>

@@ -62,12 +62,12 @@ final class BusTest extends DemoTestCase
         // A `normal` ticket does not auto-escalate, so the transport starts empty.
         $envelope = $this->bus()->dispatch(new CreateTicketCommand(subject: 'Quiet', priority: 'normal', customerId: 1));
         $ticketId = (int) $envelope->last(HandledStamp::class)?->getResult();
-        self::assertSame(0, $this->queued(), 'normal ticket does not enqueue an escalation');
+        self::assertSame(0, $this->queuedOf(EscalateSlaCommand::class), 'normal ticket does not enqueue an escalation');
 
         // #[AsMessage(transport: 'async')] routes it to the durable transport.
         $sent = $this->bus()->dispatch(new EscalateSlaCommand($ticketId, 'high'));
         self::assertNull($sent->last(HandledStamp::class), 'queued, not handled inline');
-        self::assertSame(1, $this->queued());
+        self::assertSame(1, $this->queuedOf(EscalateSlaCommand::class));
 
         $this->drain();
         self::assertSame(0, $this->queued());

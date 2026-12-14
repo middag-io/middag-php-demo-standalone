@@ -10,7 +10,8 @@ import { app } from "../helpers/route";
  * `tickets[...]` (UI-004), so a sorted second page survives a reload, a copy
  * of the URL in a new page, and back and forward; a search and a filter set
  * on page 2 go back to page 1. Every URL stays on the help desk's queue and
- * keeps the parameters the host reads itself (WordPress: `page=<slug>`).
+ * keeps the parameters the host reads itself (WordPress: `page=<slug>`). A
+ * block key that is not a map (`?tickets=x`, `?agents=x`) answers 400.
  */
 async function rows(page: Page): Promise<string[]> {
   const body = app(page).locator("tbody tr");
@@ -158,4 +159,18 @@ test("core 12: table state, a sorted second page survives reload, a new page and
   await expect(app(page).getByText("Invoice PDF export is blank")).toHaveCount(
     0,
   );
+
+  // A block key that is not a map is a malformed request, answered the same
+  // way on every server-mode table: 400.
+  for (const [path, key] of [
+    ["/tickets", "tickets"],
+    ["/agents", "agents"],
+  ]) {
+    const response = await page.request.get(
+      route(target, `${path}?${key}=x`),
+      { headers: { Accept: "application/json" } },
+    );
+    expect(response.status(), `${path}?${key}=x`).toBe(400);
+    expect((await response.json()).success, `${path}?${key}=x`).toBe(false);
+  }
 });

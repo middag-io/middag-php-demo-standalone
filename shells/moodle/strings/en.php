@@ -60,7 +60,7 @@ return [
     'privacy:metadata:comments:body' => 'The text of the comment.',
     'privacy:metadata:comments:created_at' => 'The time the comment was written.',
     'privacy:metadata:failed' => 'Background messages that failed for good, kept for a retry; a row records a user only when a user stamp of the message names that user.',
-    'privacy:metadata:failed:body' => 'The message: a ticket id, a priority and a reason.',
+    'privacy:metadata:failed:body' => 'The message: a ticket id, and for an escalation a priority and a reason.',
     'privacy:metadata:failed:headers' => 'The headers of the message, including the id of every user a user stamp of the message names; the message runs as the last one.',
     'privacy:metadata:failed:transport' => 'The queue the message came from.',
     'privacy:metadata:failed:timecreated' => 'The time the message failed.',

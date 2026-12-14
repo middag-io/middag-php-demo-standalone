@@ -18,6 +18,7 @@ const SHELL = `${ROOT}shells/standalone`;
 const PORT = Number(process.env.E2E_PORT ?? 8080);
 const FAULT_PORT = Number(process.env.E2E_FAULT_PORT ?? PORT + 1);
 const DATABASE_URL = `pdo-sqlite:///${SHELL}/var/demo.sqlite`;
+const FAULT_DATABASE_URL = `pdo-sqlite:///${SHELL}/var/fault.sqlite`;
 
 // The seeded logins read their password from DEMO_USER_PASSWORD (set by
 // playwright.config.ts, inherited by the workers).
@@ -33,11 +34,15 @@ function runConsole(...args: string[]): string {
   });
 }
 
-/** Runs a test-only script of this target against the database of the main server. */
+/** Runs a test-only script of this target against the database of the main server, or of the given one. */
 function runScript(script: string, ...args: string[]): string {
+  return runScriptOn(DATABASE_URL, script, ...args);
+}
+
+function runScriptOn(database: string, script: string, ...args: string[]): string {
   return execFileSync('php', [`${ROOT}e2e/targets/standalone/${script}`, ...args], {
     cwd: ROOT,
-    env: { ...process.env, DATABASE_URL },
+    env: { ...process.env, DATABASE_URL: database },
     encoding: 'utf8',
     timeout: 60_000,
   });
@@ -117,6 +122,12 @@ export const standalone: E2ETarget = {
     runScript('drain-queue.php');
   },
 
+  async drainFaultQueue(): Promise<void> {
+    // The fault server's own database; the worker's mail lands in the same
+    // var/mail outbox the fault server reads.
+    runScriptOn(FAULT_DATABASE_URL, 'drain-queue.php');
+  },
+
   async runScheduledTask(command: RecurringCommandName): Promise<void> {
     runScript('run-recurring.php', `Middag\\Demo\\Helpdesk\\Schedule\\${command}`);
   },
@@ -143,7 +154,7 @@ export const standalone: E2ETarget = {
       command: serve('fault.sqlite', FAULT_PORT),
       url: `http://localhost:${FAULT_PORT}/login`,
       env: {
-        DATABASE_URL: `pdo-sqlite:///${SHELL}/var/fault.sqlite`,
+        DATABASE_URL: FAULT_DATABASE_URL,
         DEMO_FAULT_MODE: '1',
         MAIL_CAPTURE: '1',
         MAINTENANCE_FLAG: `${SHELL}/var/fault-maintenance.flag`,

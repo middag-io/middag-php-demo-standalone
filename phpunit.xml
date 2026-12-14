@@ -22,6 +22,7 @@
             <exclude>tests/Shells/Moodle/TwoPluginsOneSiteTest.php</exclude>
             <exclude>tests/Shells/Moodle/SharedPropsTest.php</exclude>
             <exclude>tests/Shells/Moodle/DomainCompositionTest.php</exclude>
+            <exclude>tests/Shells/Moodle/MailQueueTest.php</exclude>
             <exclude>tests/Shells/Moodle/fixtures</exclude>
             <exclude>tests/Shells/Moodle/bootstrap.php</exclude>
             <exclude>tests/Shells/Moodle/UninstallTest.php</exclude>
@@ -32,6 +33,7 @@
             <exclude>tests/Shells/WordPress/AttachmentStoreTest.php</exclude>
             <exclude>tests/Shells/WordPress/AttachmentUninstallTest.php</exclude>
             <exclude>tests/Shells/WordPress/DomainCompositionTest.php</exclude>
+            <exclude>tests/Shells/WordPress/MailQueueTest.php</exclude>
             <exclude>tests/Shells/WordPress/NonceBindingTest.php</exclude>
             <exclude>tests/Shells/WordPress/PersonalDataTest.php</exclude>
             <exclude>tests/Shells/WordPress/RestNonceTest.php</exclude>

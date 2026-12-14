@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Shell\WordPress;
 
+use LogicException;
 use Middag\Demo\Helpdesk\Form\AgentEntitySource;
 use Middag\Demo\Helpdesk\Form\CustomerEntitySource;
 use Middag\Demo\Helpdesk\Http\AgentController;
@@ -399,11 +400,24 @@ final class Kernel extends WpKernel
 
         // The help desk's exporter and eraser in WordPress's personal data
         // tools, through the adapter's registrar, which asks the gate before
-        // each call (WP-008, rule 24). The registrar takes the provider as an
-        // object, so its two collectors run inside WordPress's own filters and
-        // the provider is built only when WordPress asks for them.
-        $this->on('wp_privacy_personal_data_exporters', static fn (array $exporters): array => self::privacy()?->collectExporters($exporters) ?? $exporters);
-        $this->on('wp_privacy_personal_data_erasers', static fn (array $erasers): array => self::privacy()?->collectErasers($erasers) ?? $erasers);
+        // each call (WP-008, rule 24). The provider goes in as a factory: the
+        // registrar builds it inside WordPress's privacy filters, so a request
+        // that never opens the privacy tools never builds it, and a provider
+        // that fails to build answers an error for its key only.
+        $this->on('init', static function (): void {
+            $privacy = self::get(PrivacyRegistrar::class);
+
+            if ($privacy instanceof PrivacyRegistrar) {
+                $privacy->addProviderFactory(HelpdeskPersonalData::KEY, static function (): HelpdeskPersonalData {
+                    $provider = self::get(HelpdeskPersonalData::class);
+
+                    return $provider instanceof HelpdeskPersonalData
+                        ? $provider
+                        : throw new LogicException(\sprintf('The service "%s" is not the help desk personal data provider.', HelpdeskPersonalData::class));
+                });
+                $privacy->register();
+            }
+        });
 
         // The operator commands, under WP-CLI only: `wp middag-helpdesk failed
         // ...` and `wp middag-helpdesk recurring run <command>` (WP-010, rule 20).
@@ -414,29 +428,5 @@ final class Kernel extends WpKernel
                 (new MessengerCommandRegistrar($console, self::COMPONENT))->register();
             }
         });
-    }
-
-    /**
-     * The adapter's privacy registrar with the help desk's provider, built on
-     * the first privacy filter of the request; null when the plugin did not boot.
-     */
-    private static function privacy(): ?PrivacyRegistrar
-    {
-        static $registrar = null;
-
-        if ($registrar instanceof PrivacyRegistrar) {
-            return $registrar;
-        }
-
-        $privacy = self::get(PrivacyRegistrar::class);
-        $provider = self::get(HelpdeskPersonalData::class);
-
-        if (!$privacy instanceof PrivacyRegistrar || !$provider instanceof HelpdeskPersonalData) {
-            return null;
-        }
-
-        $privacy->addProvider($provider);
-
-        return $registrar = $privacy;
     }
 }

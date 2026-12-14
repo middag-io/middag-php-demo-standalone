@@ -30,7 +30,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - `demo.ui.page` filter (applied by UiController::page());
  * - `demo.ticket.created` actions: the asynchronous SLA escalation of a high or
  *   urgent ticket (priority 10) and the signed webhook (20). The mail with the
- *   summary is the TicketCreated domain event listener, MailOnTicketCreated.
+ *   summary is queued by the TicketCreated domain event listener,
+ *   MailOnTicketCreated, and sent by the worker.
  *
  * HelpdeskModule lists it in its HOOKS, so the module runs register() once per
  * boot with the container's HookManagerInterface.

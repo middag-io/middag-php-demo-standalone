@@ -71,8 +71,8 @@ mkdir -p "$dir"
 wp core download --version="$version" --skip-content
 mkdir -p "$dir/wp-content/plugins" "$dir/wp-content/uploads" "$dir/wp-content/mu-plugins"
 # Mail is off, as on the Moodle site ($CFG->noemailever): a runner has no
-# sendmail, and the help desk mails its mailbox synchronously when a ticket
-# opens. wp_mail() reports a sent message and sends nothing.
+# sendmail, and the queue drain mails the help desk's mailbox for each new
+# ticket. wp_mail() reports a sent message and sends nothing.
 cat >"$dir/wp-content/mu-plugins/e2e-no-mail.php" <<'PHP'
 <?php
 add_filter('pre_wp_mail', static fn (): bool => true);
