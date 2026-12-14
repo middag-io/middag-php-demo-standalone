@@ -55,6 +55,12 @@ composer test               # PHPUnit against the real stack, in-memory SQLite
 composer check              # PHP-CS-Fixer, Rector (dry run), PHPStan
 ```
 
+`composer serve` runs the web app only. The async work waits on the durable `async`
+transport until a worker consumes it (`composer worker:consume`, in a second terminal):
+the SLA escalation, and the new-ticket mail with the ticket summary it writes and
+attaches. Without a worker, a created ticket sends no mail, writes no summary file, and
+`MAIL_CAPTURE=1` leaves `var/mail/` empty.
+
 Two logins are seeded: `demo@middag.io` / `middag` is the help-desk supervisor (it holds
 `helpdesk:supervise`), and `agent@middag.io` / `middag` is a plain agent without it.
 
@@ -87,7 +93,7 @@ php shells/standalone/bin/console install:db                       # schema and 
 php shells/standalone/bin/console seed:demo                        # sample data and the standalone logins (dev/test)
 php shells/standalone/bin/console user:create ops@example.com Ops -c helpdesk:access   # one login, password prompted
 php shells/standalone/bin/console migrate:discover                 # the #[Table] descriptors
-php shells/standalone/bin/console messenger:consume async scheduler_default   # the worker and the scheduler
+php shells/standalone/bin/console messenger:consume async scheduler_default   # the worker (SLA escalation, new-ticket mail) and the scheduler
 php shells/standalone/bin/console messenger:failed:show            # the failure transport
 php shells/standalone/bin/console debug:scheduler                  # the recurring commands
 ```
@@ -101,7 +107,7 @@ Read through one reader (`$_ENV`, then `$_SERVER`, then `getenv()`):
 | `DATABASE_URL` | DBAL URL; default `pdo-sqlite:///<shell>/var/demo.sqlite` (`.env.test` sets `pdo-sqlite:///:memory:`) |
 | `APP_DEBUG` | `1` renders a debug stack trace on a server error, and lets `seed:demo` (and so `composer install:db`) seed the demo logins and tickets |
 | `LOG_LEVEL` | minimum log level; default `debug` |
-| `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer |
+| `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer; the new-ticket mail is sent by the worker, so it appears only once a worker runs |
 | `DEMO_WEBHOOK_URL`, `DEMO_WEBHOOK_SECRET` | a signed POST per created ticket, retried with backoff |
 | `DEMO_FAULT_MODE` | `1` boots a module that fails (isolated, shown on the dashboard), a maintenance gate driven by `var/maintenance.flag`, mail capture, and `GET /_test/crash`, which answers with the 500 error page. Used by the E2E fault server |
 

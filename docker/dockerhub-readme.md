@@ -18,7 +18,8 @@ and a self-verifying coverage manifest.
 - **PHP 8.4 CLI** + the demo app, dependencies resolved from public Packagist (Apache-2.0).
 - Two run modes via the entrypoint:
   - `serve` (default) — PHP built-in HTTP server on **port 8080**.
-  - `worker` — Symfony Messenger consumer (async SLA escalation).
+  - `worker` — Symfony Messenger consumer (the async SLA escalation, and the
+    new-ticket mail with the ticket summary it writes and attaches).
 - First boot seeds a SQLite DB: **12 tickets, 4 agents, 6 customers, 4 SLA policies**.
 
 > **Backend-only image.** The React/Vite frontend (`ui/`) is **not** baked in —
@@ -67,6 +68,10 @@ docker compose --profile ui up    # + Vite dev server (:5176) serving the React 
 ```bash
 docker run --rm middagtec/middag-demo-standalone:0.3.1 worker
 ```
+
+Without a worker, the SLA escalations and the new-ticket mails stay queued on the
+`async` transport: a created ticket sends no mail and writes no summary file until a
+worker runs.
 
 ## Environment variables
 
