@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Shell\WordPress\Privacy;
 
+use LogicException;
 use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\Ticket;
@@ -25,10 +26,14 @@ use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TagRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Security\SuperviseCapability;
+use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Http\Attribute\Auth;
+use Middag\WordPress\Bus\WpFailureTable;
 use Middag\WordPress\Privacy\Contract\PersonalDataProviderInterface;
+use Middag\WordPress\Support\GlobalsSupport;
 use WP_User;
+use wpdb;
 
 /**
  * The help desk's exporter and eraser in WordPress's personal data tools
@@ -40,14 +45,19 @@ use WP_User;
  *    (without their subject or description, which are the opener's data);
  *  - the comments the user wrote;
  *  - the files the user uploaded;
- *  - the agent linked to the user.
+ *  - the agent linked to the user;
+ *  - the messages that failed for good and name the user, in the adapter's
+ *    failure table (`middag_helpdesk_messenger_failures`, WP-010): a row
+ *    names a user when a `UserContextStamp` in its headers carries the
+ *    user's id, and every id of its `user-context` header is tied to it.
  *
  * Erasure keeps every ticket and comment in place, so the conversation of
  * other users keeps its order: an opened ticket loses its opener, subject,
  * description and tags (a tag no other ticket carries goes); a comment loses
  * its author and text and gets the deletion mark; the responsible goes to 0;
- * the linked agent stays with user id 0, the name `[deleted]` and no email.
- * The summary file of each opened ticket, which quotes its subject, goes
+ * the linked agent stays with user id 0, the name `[deleted]` and no email;
+ * the user's failed messages go, and the other rows of the retry backlog
+ * stay. The summary file of each opened ticket, which quotes its subject, goes
  * before the transaction; the uploads, the row with its file, go after the
  * commit, where a retry still finds them by user id.
  *
@@ -60,6 +70,12 @@ use WP_User;
 final readonly class HelpdeskPersonalData implements PersonalDataProviderInterface
 {
     public const string KEY = 'middag-helpdesk';
+
+    /**
+     * The header the framework's CommandSerializer writes the
+     * `UserContextStamp` under.
+     */
+    private const string USER_CONTEXT_HEADER = 'X-Message-Stamp-user-context';
 
     public function __construct(
         private AttachmentRepository $attachments,
@@ -144,6 +160,14 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             ]);
         }
 
+        foreach ($this->failedRows($userId) as $id => $row) {
+            $items[] = $this->item('middag-helpdesk-failed-messages', 'Help desk: failed messages', 'failed-' . $id, [
+                'Message' => $row['body'],
+                'Transport' => $row['transport'],
+                'Failed at' => $row['created_gmt'],
+            ]);
+        }
+
         return ['data' => $items, 'done' => true];
     }
 
@@ -161,6 +185,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             || $this->tickets->responsibleOf($userId) !== []
             || $this->comments->writtenBy($userId) !== []
             || $this->agents->linkedTo($userId) !== [];
+        $failed = array_keys($this->failedRows($userId));
         // The summary file of each opened ticket quotes its subject. It goes
         // before the transaction: once the tickets are anonymised, a retry of
         // the request no longer finds them, so a summary left after a failed
@@ -174,7 +199,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             }
         }
 
-        $this->tickets->transaction(function () use ($userId, $opened): void {
+        $this->tickets->transaction(function () use ($userId, $opened, $failed): void {
             $this->comments->anonymiseWrittenBy($userId, time());
             $this->tickets->anonymiseOpenedBy($userId);
             // The tags the opener typed go with the ticket's pivot rows, and a
@@ -189,6 +214,7 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
             $this->tags->deleteUnused($typed);
             $this->tickets->unassignUser($userId);
             $this->agents->unlinkUser($userId);
+            $this->deleteFailedRows($failed);
         });
 
         // The uploads go after the commit: a rollback cannot bring a file
@@ -196,11 +222,99 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         $removed = $this->attachments->deleteUploadedBy($this->files, $userId);
 
         return [
-            'items_removed' => $held || $removed > 0,
+            'items_removed' => $held || $failed !== [] || $removed > 0,
             'items_retained' => $held,
             'messages' => $held ? ['The help desk keeps the tickets and comments of this user, without their author or text, so the conversations of other users stay readable.'] : [],
             'done' => true,
         ];
+    }
+
+    /**
+     * The failed messages in which the user appears, by row id. A failed row
+     * keeps the envelope the framework's CommandSerializer wrote: the body is
+     * the command's payload, and the headers carry the `user-context` stamps
+     * when the dispatcher added one (FW-008). A row without that stamp belongs
+     * to no user. Each call reads the whole table, which a demo's retry
+     * backlog affords.
+     *
+     * @return array<int, array{body: string, transport: string, created_gmt: string}>
+     */
+    private function failedRows(int $userId): array
+    {
+        $wpdb = $this->wpdb();
+        $table = $this->failureTable($wpdb);
+        $rows = [];
+
+        foreach ((array) $wpdb->get_results("SELECT id, body, headers, transport, created_gmt FROM {$table} ORDER BY id", ARRAY_A) as $record) {
+            if (\in_array($userId, $this->stampedUserIds((string) ($record['headers'] ?? '')), true)) {
+                $rows[(int) ($record['id'] ?? 0)] = [
+                    'body' => (string) ($record['body'] ?? ''),
+                    'transport' => (string) ($record['transport'] ?? ''),
+                    'created_gmt' => (string) ($record['created_gmt'] ?? ''),
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function deleteFailedRows(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $wpdb = $this->wpdb();
+        $table = $this->failureTable($wpdb);
+
+        foreach ($ids as $id) {
+            $wpdb->delete($table, ['id' => $id], ['%d']);
+        }
+    }
+
+    /**
+     * The WordPress user ids of every `user-context` stamp in a failed row's
+     * headers. The adapter runs a message as a WordPress user only from an
+     * integer id above zero (WP-010, rule 11), so only such an id names a
+     * user here; a string id or anything else names no one.
+     *
+     * @return list<int>
+     */
+    private function stampedUserIds(string $headers): array
+    {
+        $decoded = json_decode($headers, true);
+        $stamps = \is_array($decoded) && \is_string($decoded[self::USER_CONTEXT_HEADER] ?? null)
+            ? json_decode($decoded[self::USER_CONTEXT_HEADER], true)
+            : null;
+
+        if (!\is_array($stamps) || !array_is_list($stamps)) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach ($stamps as $stamp) {
+            $id = \is_array($stamp) ? ($stamp['userId'] ?? null) : null;
+
+            if (\is_int($id) && $id > 0 && !\in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    private function failureTable(wpdb $wpdb): string
+    {
+        return WpFailureTable::name($wpdb, WpFailureTable::forPrefix(Kernel::TABLE_PREFIX));
+    }
+
+    private function wpdb(): wpdb
+    {
+        return GlobalsSupport::wpdb() ?? throw new LogicException('The personal data of the help desk needs the global $wpdb.');
     }
 
     private function userId(string $email): ?int
