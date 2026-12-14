@@ -66,9 +66,7 @@ final class MailFailureTest extends DemoTestCase
         $id = (int) ($this->json($response)['id'] ?? 0);
 
         // The retries wait out the strategy's delays (1 s, 2 s, 4 s).
-        for ($round = 0; $round < 15 && 0 === $this->queuedOf(MailNewTicketCommand::class, 'failed'); ++$round) {
-            $this->drain();
-        }
+        $this->drainUntil(fn (): bool => $this->queuedOf(MailNewTicketCommand::class, 'failed') > 0);
 
         self::assertSame(4, $this->mailer()->attempts, 'the first attempt and three retries');
         self::assertSame(0, $this->queuedOf(MailNewTicketCommand::class), 'no retry is left on the async transport');

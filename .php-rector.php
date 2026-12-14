@@ -34,6 +34,7 @@ if (!is_dir($cacheDir) && (!mkdir($cacheDir, 0755, true) && !is_dir($cacheDir)))
 return RectorConfig::configure()
     ->withCache(__DIR__ . '/.cache/rector')
     ->withPaths([
+        __DIR__ . '/bin/lib',
         __DIR__ . '/domain',
         __DIR__ . '/shells',
         __DIR__ . '/tests',

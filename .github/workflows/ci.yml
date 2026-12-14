@@ -474,6 +474,59 @@ jobs:
       - name: License per folder
         run: vendor/bin/phpunit --filter LicensePerFolderTest
 
+  # The license test of the three zips against the real ui bundle. Every
+  # other job runs BuildTargetLicenseTest without ui/dist, where
+  # theRealUiBundleListsOnlyAcceptedPackages skips; this job builds ui/dist
+  # first (npm run build:dist), so the module list of the bundle that ships is
+  # checked against the license list of each target. A skip cannot pass:
+  # DEMO_REQUIRE_UI_DIST=1 turns a missing bundle into a failure,
+  # --fail-on-skipped fails the run on any skip, and the JUnit log must hold
+  # the test with no skipped, failure or error element. The testdox output
+  # names each test that ran. Part of CI required.
+  license-real-ui-bundle:
+    name: License of the real ui bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3, zip
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install PHP dependencies (from lockfile)
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Build the ui bundle the zips ship (ui/dist)
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build:dist
+          test -f dist/.vite/third-party.json
+
+      - name: Run BuildTargetLicenseTest on the real bundle, skips refused
+        env:
+          DEMO_REQUIRE_UI_DIST: '1'
+        run: >-
+          vendor/bin/phpunit --filter BuildTargetLicenseTest --fail-on-skipped
+          --testdox --log-junit "${RUNNER_TEMP}/license-junit.xml"
+
+      - name: Check the JUnit log holds the real bundle test, run
+        run: php .github/scripts/junit-test-ran.php "${RUNNER_TEMP}/license-junit.xml" theRealUiBundleListsOnlyAcceptedPackages
+
   # Open-source purity: the runtime requires of composer.json and composer.lock
   # and the imports of the runtime PHP sources stay inside the allowlist below,
   # for the root package and for each shell. The allowlist is the single list
@@ -903,7 +956,9 @@ jobs:
   # the site, never in the plugin's vendor/), seeded, served by php -S, and
   # driven by the same Playwright suite as the other targets
   # (E2E_TARGET=wordpress); then the WordPress shell's PHPUnit suite runs on
-  # the same site. .github/scripts/wordpress-e2e-site.sh builds the site and
+  # the same site, with the fixture plugin of tests/Shells/WordPress/fixtures
+  # active beside the help desk and the site also served by Apache and nginx
+  # (wordpress-web-servers.sh). .github/scripts/wordpress-e2e-site.sh builds the site and
   # reports the recurring plan (wp action-scheduler action list, wp cron event
   # list). Part of CI required.
   wordpress-e2e:
@@ -1008,9 +1063,49 @@ jobs:
           WORDPRESS_PHP: wp
         run: npx playwright test core/ --project=core --reporter=github,list
 
+      # The same site behind Apache (reads the store's .htaccess) and nginx
+      # (docs/wordpress-nginx.conf), as the user that owns its files, for
+      # StoreDirectUrlTest (DEMO-002, point 9).
+      - name: Serve the site behind Apache and nginx
+        working-directory: demo
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: |
+          servers="$(bash .github/scripts/wordpress-web-servers.sh start)"
+          echo "WORDPRESS_WEB_SERVERS=${servers}" >> "$GITHUB_ENV"
+
       - name: Run the WordPress shell's PHPUnit suite on the site
         working-directory: demo
-        run: vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml
+        run: vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml --log-junit "${RUNNER_TEMP}/wordpress-junit.xml"
+
+      # DEMO-002 points 8 and 9 ran and passed, and the suite skipped nothing:
+      # each of these tests skips where the site, its fixture plugin or the web
+      # servers are missing, and a skip does not pass here.
+      - name: Check the two-plugin and direct-URL tests ran
+        working-directory: demo
+        run: >-
+          php .github/scripts/junit-test-ran.php "${RUNNER_TEMP}/wordpress-junit.xml"
+          eachPluginBootedItsOwnKernelAndFacadeSlot
+          eachCallbackDecidesThroughItsOwnGateAndCapabilityMap
+          eachPluginServesItsPageToItsOwnCapabilityOnly
+          eachPluginChecksItsOwnNonceBeforeItsController
+          theStoredPathOfAnUploadIsRefusedBehindEachWebServer
+
+      - name: Keep the web server logs
+        if: failure()
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: |
+          for server in apache fpm nginx; do
+            docker logs "${WEB_SERVERS_PREFIX}-${server}" > "${RUNNER_TEMP}/web-${server}.log" 2>&1 || true
+          done
+
+      - name: Stop Apache and nginx
+        if: always()
+        working-directory: demo
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: bash .github/scripts/wordpress-web-servers.sh stop
 
       - name: Keep the logs and the Playwright report
         if: failure()
@@ -1019,6 +1114,7 @@ jobs:
           name: wordpress-e2e-${{ matrix.wordpress }}
           path: |
             ${{ runner.temp }}/php-s.log
+            ${{ runner.temp }}/web-*.log
             ${{ github.workspace }}/wordpress/wp-content/debug.log
             demo/e2e/test-results
           retention-days: 7
@@ -1131,7 +1227,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
+    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, license-real-ui-bundle, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

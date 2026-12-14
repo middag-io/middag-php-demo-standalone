@@ -19,8 +19,8 @@ declare(strict_types=1);
  *   bin/build-target <standalone|moodle|wordpress> [--out=DIR] [--ui-dist=DIR] [--no-zip]
  *
  * 1. copy the tracked files of the shell folder, minus the deny-list (.env*,
- *    var/, auth.json, *.sqlite, tests/, the files DEMO-002 marks "Shipped: no",
- *    symlinks);
+ *    var/, auth.json, *.sqlite, the shell's test folder, the files DEMO-002
+ *    marks "Shipped: no", symlinks);
  * 2. copy the tracked files of domain/ to <artifact>/domain/ byte for byte,
  *    except domain/Seed/; copy the ui build to <artifact>/public/build/
  *    (ui/dist/ in a host plugin; a bundle with an absolute asset path
@@ -43,11 +43,12 @@ declare(strict_types=1);
  * 5. remove vendor/bin and zip the staging directory.
  */
 
-use Middag\Demo\Helpdesk\Tests\Build\LicenseRules;
+use Middag\Demo\Build\LicenseRules;
 
 // The id parsing is shared with the license tests, so the build and the tests
-// read a header the same way.
-require_once dirname(__DIR__) . '/tests/Build/LicenseRules.php';
+// read a header the same way. It lives beside the build, so a copy of the
+// repository without the test folder still builds.
+require_once __DIR__ . '/lib/LicenseRules.php';
 
 /** Files of each target that DEMO-002 marks "Shipped: no", relative to the shell folder. */
 const NOT_SHIPPED = [

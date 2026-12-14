@@ -33,6 +33,8 @@
             <file>RoleInstallerTest.php</file>
             <file>SecurityBindingsTest.php</file>
             <file>SessionUninstallTest.php</file>
+            <file>StoreDirectUrlTest.php</file>
+            <file>TwoPluginsOneSiteTest.php</file>
             <file>WpSchemaMatchesDomainTest.php</file>
         </testsuite>
     </testsuites>

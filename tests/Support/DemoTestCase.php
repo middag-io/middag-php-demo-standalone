@@ -339,6 +339,30 @@ abstract class DemoTestCase extends TestCase
         return $output;
     }
 
+    /**
+     * Drain a transport round after round until $done answers true or the
+     * rounds run out, for a test that waits out the retry delays of the
+     * strategy. How many rounds that takes depends on the wall clock, so the
+     * worker's exit codes are checked once, after the loop: the test makes
+     * the same number of assertions however fast the machine is.
+     *
+     * @param Closure(): bool $done
+     */
+    protected function drainUntil(Closure $done, string $transport = 'async', int $rounds = 15): void
+    {
+        $failures = [];
+
+        for ($round = 0; $round < $rounds && !$done(); ++$round) {
+            [$code, $output] = $this->console('messenger:consume', ['receivers' => [$transport], '--limit' => '10', '--time-limit' => '1', '--sleep' => '0.05']);
+
+            if ($code !== 0) {
+                $failures[] = $output;
+            }
+        }
+
+        self::assertSame([], $failures, 'every worker round exits with 0');
+    }
+
     /** @return array<string, mixed> */
     protected function json(Response $response): array
     {

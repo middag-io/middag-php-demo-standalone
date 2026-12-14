@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Build;
 
 use FilesystemIterator;
+use Middag\Demo\Build\LicenseRules;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -196,7 +197,7 @@ final class BuildTargetLicenseTest extends TestCase
     public function refusedVendorLicenseFailsTheBuild(): void
     {
         $copy = self::$work . '/repo';
-        foreach (['bin/build-target', 'tests/Build/LicenseRules.php', 'LICENSE', 'NOTICE', ...$this->tracked('LICENSES'), ...$this->tracked('domain'), ...$this->tracked('shells/standalone')] as $file) {
+        foreach (['bin/build-target', 'bin/lib/LicenseRules.php', 'LICENSE', 'NOTICE', ...$this->tracked('LICENSES'), ...$this->tracked('domain'), ...$this->tracked('shells/standalone')] as $file) {
             if (!is_dir(\dirname($copy . '/' . $file))) {
                 mkdir(\dirname($copy . '/' . $file), 0o755, true);
             }
@@ -294,16 +295,22 @@ final class BuildTargetLicenseTest extends TestCase
     }
 
     /**
-     * The module list of the real ui build (`npm run build:dist`), when it is
-     * there: every bundled package is in the list of each target, the d3
-     * modules count under their own ISC license, and no icon set under a
-     * non-free license is bundled.
+     * The module list of the real ui build (`npm run build:dist`): every
+     * bundled package is in the list of each target, the d3 modules count
+     * under their own ISC license, and no icon set under a non-free license
+     * is bundled. A local run without the build skips; with
+     * DEMO_REQUIRE_UI_DIST=1, as the CI job "License of the real ui bundle"
+     * sets it, a missing build fails instead.
      */
     #[Test]
     public function theRealUiBundleListsOnlyAcceptedPackages(): void
     {
         $dist = self::root() . '/ui/dist';
         if (!is_file($dist . '/.vite/third-party.json')) {
+            if (getenv('DEMO_REQUIRE_UI_DIST') === '1') {
+                self::fail('ui/dist is not built (npm run build:dist), and DEMO_REQUIRE_UI_DIST=1 asks for the real bundle');
+            }
+
             self::markTestSkipped('ui/dist is not built (npm run build:dist)');
         }
 

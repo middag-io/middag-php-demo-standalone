@@ -15,7 +15,9 @@
 #   2. Action Scheduler as a plugin of the site, the version and SHA-256
 #      pinned below, activated, its migration finished so the queue is the
 #      database store;
-#   3. the plugin zip of bin/build-target wordpress, installed and activated;
+#   3. the plugin zip of bin/build-target wordpress, installed and activated,
+#      and beside it the fixture plugin of tests/Shells/WordPress/fixtures,
+#      a second framework-based plugin on the help desk's libraries;
 #   4. the E2E users (shells/wordpress/dev/seed-users.php, DEMO_USER_PASSWORD)
 #      and the sample data (e2e/targets/wordpress/seed-domain.php);
 #   5. the recurring plan written now (the adapter's reconcile, WP-010) and
@@ -77,6 +79,15 @@ cat >"$dir/wp-content/mu-plugins/e2e-no-mail.php" <<'PHP'
 <?php
 add_filter('pre_wp_mail', static fn (): bool => true);
 PHP
+# The suite runs the queue itself (wp action-scheduler run), as it runs the
+# schedule with WP-Cron off. Action Scheduler's async request runner would
+# drain the queue from any wp-admin request (a loopback POST to
+# admin-ajax.php, at most once a minute), so a spec that asserts a message is
+# still queued before its trigger (core 6) would race it.
+cat >"$dir/wp-content/mu-plugins/e2e-no-async-runner.php" <<'PHP'
+<?php
+add_filter('action_scheduler_allow_async_request_runner', '__return_false');
+PHP
 wp config create --dbname="${WORDPRESS_DB_NAME:?}" --dbuser="${WORDPRESS_DB_USER:?}" \
   --dbpass="${WORDPRESS_DB_PASSWORD:?}" --dbhost="${WORDPRESS_DB_HOST:?}" --skip-check --extra-php <<'PHP'
 define('WP_DEBUG', true);
@@ -133,6 +144,12 @@ if [ "$with_action_scheduler" = 0 ]; then
 fi
 
 wp plugin activate middag-helpdesk
+
+# The second framework-based plugin of the site, on the help desk's
+# libraries: tests/Shells/WordPress/TwoPluginsOneSiteTest reads both.
+rm -rf "$dir/wp-content/plugins/helpdesk-fixture"
+cp -R tests/Shells/WordPress/fixtures/helpdesk-fixture "$dir/wp-content/plugins/helpdesk-fixture"
+wp plugin activate helpdesk-fixture
 
 # 4. Users and sample data.
 DEMO_USER_PASSWORD="${DEMO_USER_PASSWORD:?}" wp eval-file --use-include shells/wordpress/dev/seed-users.php
