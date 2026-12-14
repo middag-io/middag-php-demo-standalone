@@ -79,6 +79,15 @@ cat >"$dir/wp-content/mu-plugins/e2e-no-mail.php" <<'PHP'
 <?php
 add_filter('pre_wp_mail', static fn (): bool => true);
 PHP
+# The suite runs the queue itself (wp action-scheduler run), as it runs the
+# schedule with WP-Cron off. Action Scheduler's async request runner would
+# drain the queue from any wp-admin request (a loopback POST to
+# admin-ajax.php, at most once a minute), so a spec that asserts a message is
+# still queued before its trigger (core 6) would race it.
+cat >"$dir/wp-content/mu-plugins/e2e-no-async-runner.php" <<'PHP'
+<?php
+add_filter('action_scheduler_allow_async_request_runner', '__return_false');
+PHP
 wp config create --dbname="${WORDPRESS_DB_NAME:?}" --dbuser="${WORDPRESS_DB_USER:?}" \
   --dbpass="${WORDPRESS_DB_PASSWORD:?}" --dbhost="${WORDPRESS_DB_HOST:?}" --skip-check --extra-php <<'PHP'
 define('WP_DEBUG', true);
