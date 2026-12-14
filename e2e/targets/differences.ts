@@ -103,7 +103,7 @@ export const DIFFERENCES: readonly Difference[] = [
     id: 'no-second-plugin',
     targets: ['standalone', 'wordpress'],
     scenario: 'extended: two plugins on one site',
-    reason: 'The probe needs a second framework-based plugin served on the same site and session: the standalone app is one application, and the WordPress site of the E2E job installs no fixture plugin.',
+    reason: 'The probe needs a second framework-based plugin served on the same site and session, and one site token that both accept: the standalone app is one application, and on WordPress each plugin checks the nonce of its own page action, so tests/Shells/WordPress/TwoPluginsOneSiteTest proves the fixture plugin beside the help desk over HTTP with the nonce of each plugin instead.',
   },
 ];
 
