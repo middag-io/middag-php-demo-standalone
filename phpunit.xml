@@ -41,6 +41,9 @@
             <exclude>tests/Shells/WordPress/SecurityBindingsTest.php</exclude>
             <exclude>tests/Shells/WordPress/SessionUninstallTest.php</exclude>
             <exclude>tests/Shells/WordPress/SiteBrowser.php</exclude>
+            <exclude>tests/Shells/WordPress/StoreDirectUrlTest.php</exclude>
+            <exclude>tests/Shells/WordPress/TwoPluginsOneSiteTest.php</exclude>
+            <exclude>tests/Shells/WordPress/fixtures</exclude>
             <exclude>tests/Shells/WordPress/WpSchemaMatchesDomainTest.php</exclude>
             <exclude>tests/Shells/WordPress/bootstrap.php</exclude>
         </testsuite>

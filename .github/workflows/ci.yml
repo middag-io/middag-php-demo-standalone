@@ -956,7 +956,9 @@ jobs:
   # the site, never in the plugin's vendor/), seeded, served by php -S, and
   # driven by the same Playwright suite as the other targets
   # (E2E_TARGET=wordpress); then the WordPress shell's PHPUnit suite runs on
-  # the same site. .github/scripts/wordpress-e2e-site.sh builds the site and
+  # the same site, with the fixture plugin of tests/Shells/WordPress/fixtures
+  # active beside the help desk and the site also served by Apache and nginx
+  # (wordpress-web-servers.sh). .github/scripts/wordpress-e2e-site.sh builds the site and
   # reports the recurring plan (wp action-scheduler action list, wp cron event
   # list). Part of CI required.
   wordpress-e2e:
@@ -1061,9 +1063,49 @@ jobs:
           WORDPRESS_PHP: wp
         run: npx playwright test core/ --project=core --reporter=github,list
 
+      # The same site behind Apache (reads the store's .htaccess) and nginx
+      # (docs/wordpress-nginx.conf), as the user that owns its files, for
+      # StoreDirectUrlTest (DEMO-002, point 9).
+      - name: Serve the site behind Apache and nginx
+        working-directory: demo
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: |
+          servers="$(bash .github/scripts/wordpress-web-servers.sh start)"
+          echo "WORDPRESS_WEB_SERVERS=${servers}" >> "$GITHUB_ENV"
+
       - name: Run the WordPress shell's PHPUnit suite on the site
         working-directory: demo
-        run: vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml
+        run: vendor/bin/phpunit -c tests/Shells/WordPress/phpunit.xml --log-junit "${RUNNER_TEMP}/wordpress-junit.xml"
+
+      # DEMO-002 points 8 and 9 ran and passed, and the suite skipped nothing:
+      # each of these tests skips where the site, its fixture plugin or the web
+      # servers are missing, and a skip does not pass here.
+      - name: Check the two-plugin and direct-URL tests ran
+        working-directory: demo
+        run: >-
+          php .github/scripts/junit-test-ran.php "${RUNNER_TEMP}/wordpress-junit.xml"
+          eachPluginBootedItsOwnKernelAndFacadeSlot
+          eachCallbackDecidesThroughItsOwnGateAndCapabilityMap
+          eachPluginServesItsPageToItsOwnCapabilityOnly
+          eachPluginChecksItsOwnNonceBeforeItsController
+          theStoredPathOfAnUploadIsRefusedBehindEachWebServer
+
+      - name: Keep the web server logs
+        if: failure()
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: |
+          for server in apache fpm nginx; do
+            docker logs "${WEB_SERVERS_PREFIX}-${server}" > "${RUNNER_TEMP}/web-${server}.log" 2>&1 || true
+          done
+
+      - name: Stop Apache and nginx
+        if: always()
+        working-directory: demo
+        env:
+          WEB_SERVERS_PREFIX: demo-web-servers-${{ github.run_id }}
+        run: bash .github/scripts/wordpress-web-servers.sh stop
 
       - name: Keep the logs and the Playwright report
         if: failure()
@@ -1072,6 +1114,7 @@ jobs:
           name: wordpress-e2e-${{ matrix.wordpress }}
           path: |
             ${{ runner.temp }}/php-s.log
+            ${{ runner.temp }}/web-*.log
             ${{ github.workspace }}/wordpress/wp-content/debug.log
             demo/e2e/test-results
           retention-days: 7

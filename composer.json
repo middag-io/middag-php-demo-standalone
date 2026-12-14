@@ -58,7 +58,8 @@
     },
     "exclude-from-classmap": [
       "tests/Architecture/Fixtures/",
-      "tests/Shells/Moodle/fixtures/"
+      "tests/Shells/Moodle/fixtures/",
+      "tests/Shells/WordPress/fixtures/"
     ]
   },
   "minimum-stability": "stable",
