@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * Licensing per folder (DEMO-003): every tracked covered source file carries
@@ -436,7 +437,13 @@ final class LicensePerFolderTest extends TestCase
     private function tracked(): array
     {
         exec('git -C ' . escapeshellarg($this->root()) . ' ls-files -z', $output, $status);
-        self::assertSame(0, $status, 'git ls-files failed');
+
+        // An exception, not an assertion: covered() calls this once per class,
+        // from whichever test runs first, so an assertion here would move from
+        // test to test with the random order.
+        if ($status !== 0) {
+            throw new RuntimeException('git ls-files failed');
+        }
 
         return array_values(array_filter(explode("\0", implode("\n", $output)), static fn (string $path): bool => $path !== ''));
     }

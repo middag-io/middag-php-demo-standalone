@@ -71,9 +71,7 @@ final class MessengerFailureTransportTest extends DemoTestCase
         $this->service(MessageBusInterface::class)->dispatch(new EscalateSlaCommand((int) $ticket->getKey(), 'urgent'));
 
         // The retries wait out the strategy's delays (1 s, 2 s, 4 s).
-        for ($round = 0; $round < 15 && 0 === $this->queued('failed'); ++$round) {
-            $this->drain();
-        }
+        $this->drainUntil(fn (): bool => $this->queued('failed') > 0);
 
         self::assertSame(4, $attempts, 'the first attempt and three retries');
         self::assertSame(0, $this->queued(), 'no retry is left on the async transport');
