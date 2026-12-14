@@ -265,7 +265,9 @@ This point is open:
 
 | # | Needed | Form in the shell until then |
 |---|---|---|
-| 10 | The demo's page in the libraries hub | The hub has no page for the demo yet: what it proves on each target, how to run it, and the record of these points. |
+| 10 | The demo's page in the libraries hub: what it proves on each target, how to run it, and the record of these points | The hub's [Demo Application](https://docs.middag.dev/framework/reference/demo-standalone/) page, which the README links; the per-target detail is in the README of each shell and in this record. |
+
+Point 10 is outside the 2.0.0 definition of done of the demo. The page lives and is released in the hub's own repository, not in this one, so no change here can close it, and the demo already ships what the page would say: the README of the repository and of each shell say what the demo proves on each target and how to run it, and this record holds the decisions on points 1 to 11.
 
 ### Provided by the adapter, never by a shell class
 
