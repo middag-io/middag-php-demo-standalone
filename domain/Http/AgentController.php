@@ -95,6 +95,8 @@ final class AgentController extends AbstractController
     {
         $agents = $this->agents->latest();
         $canSupervise = $this->canSupervise();
+        // An `agents` parameter that is not a map makes all() throw Symfony's
+        // BadRequestException: 400, as the ticket queue answers `?tickets=x`.
         $roster = AgentRosterQuery::fromState($this->request?->query->all(AgentRosterQuery::KEY) ?? []);
 
         // Supervisor-only fields are built only for a supervisor: hiding the

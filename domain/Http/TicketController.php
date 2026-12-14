@@ -123,8 +123,13 @@ final class TicketController extends AbstractController
         private readonly TicketRepository $tickets,
     ) {}
 
+    /**
+     * A `tickets` parameter that is not a map is a malformed request: 400, as
+     * the agent roster answers an `agents` parameter that is not a map
+     * (Symfony's default for #[MapQueryString] is 404).
+     */
     #[Route('/tickets', name: 'tickets.index', methods: ['GET'])]
-    public function index(#[MapQueryString] TicketQueueParams $params = new TicketQueueParams()): InertiaResponse
+    public function index(#[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] TicketQueueParams $params = new TicketQueueParams()): InertiaResponse
     {
         $customerNames = $this->idLabelMap($this->customers->latest());
         $agentNames = $this->idLabelMap($this->agents->latest());

@@ -20,7 +20,9 @@ namespace Middag\Demo\Helpdesk\Http\Dto;
  * TicketController::index: the queue table keeps its state under its block
  * key, `tickets[...]` (UI-004), so the one property is that array as sent.
  * TicketQueueQuery type-checks and clamps every value in it, so a crafted URL
- * falls back to the defaults instead of failing the page.
+ * falls back to the defaults instead of failing the page. A block key that is
+ * not a map (`?tickets=x`) cannot be mapped at all: TicketController answers
+ * it with 400, as the agent roster answers `?agents=x`.
  */
 final readonly class TicketQueueParams
 {
