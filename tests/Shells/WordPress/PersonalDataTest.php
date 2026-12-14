@@ -21,6 +21,7 @@ use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Privacy\HelpdeskPersonalData;
 use Middag\Framework\Exception\MiddagInfrastructureException;
 use Middag\WordPress\Database\WpTableNames;
+use Middag\WordPress\Exception\WordPressDatabaseException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +37,9 @@ use wpdb;
  * messages a user-context stamp ties to the user. Erasure anonymises in
  * place, deletes the upload (file and row), the summary of an opened ticket
  * and the user's failed messages, and another user's rows stay. A store that fails leaves
- * no summary behind, and a retry finds the uploads again. A user without
+ * no summary behind, and a retry finds the uploads again. A failure table
+ * that wpdb cannot read or delete from throws instead of reporting no failed
+ * messages, and the erasure rolls back. A user without
  * helpdesk:supervise gets a WP_Error and nothing changes.
  *
  * @internal
@@ -181,6 +184,68 @@ final class PersonalDataTest extends TestCase
         self::assertTrue($result['done']);
         self::assertNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the retry finds the upload by its user id');
         self::assertFalse(Kernel::privateStore()->exists($this->upload()), 'and deletes its file');
+    }
+
+    #[Test]
+    public function aFailedDeleteOfAFailedMessageRollsTheErasureBack(): void
+    {
+        wp_set_current_user(1);
+        // wpdb answers a failed query with false and no exception: the DELETE
+        // on the failure table is sent to a table that does not exist.
+        $table = $this->table('messenger_failures');
+        $broken = static fn (string $query): string => str_starts_with($query, "DELETE FROM `{$table}`")
+            ? str_replace("`{$table}`", "`{$table}_missing`", $query)
+            : $query;
+        $wpdb = $this->wpdb();
+        $suppressed = $wpdb->suppress_errors(true);
+        add_filter('query', $broken);
+
+        try {
+            $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+            self::fail('the failed delete reaches WordPress');
+        } catch (WordPressDatabaseException) {
+            // The request fails; the operator retries.
+        } finally {
+            remove_filter('query', $broken);
+            $wpdb->suppress_errors($suppressed);
+        }
+
+        self::assertNotNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]), "the requester's failed message stays");
+        self::assertSame([(string) $this->user, 'Private description'], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'), 'the transaction rolled back');
+        self::assertSame([(string) $this->user], $this->row('agents', $this->rows['agents'][0], 'user_id'), 'the agent keeps its user');
+        self::assertNotNull($this->rowOrNull('attachments', $this->rows['attachments'][0]), 'the upload waits for the retry');
+
+        $result = $this->entryOf('wp_privacy_personal_data_erasers')($this->email, 1);
+
+        self::assertIsArray($result);
+        self::assertTrue($result['items_removed']);
+        self::assertNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]), 'the retry deletes the failed message');
+        self::assertSame(['0', null], $this->row('tickets', $this->rows['tickets'][0], 'user_id', 'body'));
+    }
+
+    #[Test]
+    public function anUnreadableFailureTableFailsTheExportInsteadOfReportingNone(): void
+    {
+        wp_set_current_user(1);
+        $table = $this->table('messenger_failures');
+        $broken = static fn (string $query): string => str_contains($query, "FROM {$table} ")
+            ? str_replace("FROM {$table} ", "FROM {$table}_missing ", $query)
+            : $query;
+        $wpdb = $this->wpdb();
+        $suppressed = $wpdb->suppress_errors(true);
+        add_filter('query', $broken);
+
+        try {
+            $this->entryOf('wp_privacy_personal_data_exporters')($this->email, 1);
+            self::fail('the failed read reaches WordPress');
+        } catch (WordPressDatabaseException) {
+            // The request fails instead of exporting no failed messages.
+        } finally {
+            remove_filter('query', $broken);
+            $wpdb->suppress_errors($suppressed);
+        }
+
+        self::assertNotNull($this->rowOrNull('messenger_failures', $this->rows['messenger_failures'][0]));
     }
 
     #[Test]

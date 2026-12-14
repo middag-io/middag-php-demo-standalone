@@ -30,6 +30,7 @@ use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Http\Attribute\Auth;
 use Middag\WordPress\Bus\WpFailureTable;
+use Middag\WordPress\Exception\WordPressDatabaseException;
 use Middag\WordPress\Privacy\Contract\PersonalDataProviderInterface;
 use Middag\WordPress\Support\GlobalsSupport;
 use WP_User;
@@ -235,7 +236,9 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
      * the command's payload, and the headers carry the `user-context` stamps
      * when the dispatcher added one (FW-008). A row without that stamp belongs
      * to no user. Each call reads the whole table, which a demo's retry
-     * backlog affords.
+     * backlog affords. A failed read throws: wpdb answers it with null and
+     * no exception, and an empty list would report a user without failed
+     * messages.
      *
      * @return array<int, array{body: string, transport: string, created_gmt: string}>
      */
@@ -244,8 +247,13 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         $wpdb = $this->wpdb();
         $table = $this->failureTable($wpdb);
         $rows = [];
+        $records = $wpdb->get_results("SELECT id, body, headers, transport, created_gmt FROM {$table} ORDER BY id", ARRAY_A);
 
-        foreach ((array) $wpdb->get_results("SELECT id, body, headers, transport, created_gmt FROM {$table} ORDER BY id", ARRAY_A) as $record) {
+        if ($wpdb->last_error !== '') {
+            throw new WordPressDatabaseException(\sprintf('The failed messages of the help desk could not be read: %s', $wpdb->last_error));
+        }
+
+        foreach ((array) $records as $record) {
             if (\in_array($userId, $this->stampedUserIds((string) ($record['headers'] ?? '')), true)) {
                 $rows[(int) ($record['id'] ?? 0)] = [
                     'body' => (string) ($record['body'] ?? ''),
@@ -259,6 +267,11 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
     }
 
     /**
+     * Runs inside the erasure's transaction. wpdb answers a failed DELETE
+     * with false and no exception, so a failure throws here: the transaction
+     * rolls back and the request stays retryable, instead of committing and
+     * reporting the rows as removed.
+     *
      * @param list<int> $ids
      */
     private function deleteFailedRows(array $ids): void
@@ -271,7 +284,9 @@ final readonly class HelpdeskPersonalData implements PersonalDataProviderInterfa
         $table = $this->failureTable($wpdb);
 
         foreach ($ids as $id) {
-            $wpdb->delete($table, ['id' => $id], ['%d']);
+            if ($wpdb->delete($table, ['id' => $id], ['%d']) === false) {
+                throw new WordPressDatabaseException(\sprintf('The failed message %d of the help desk could not be deleted: %s', $id, $wpdb->last_error));
+            }
         }
     }
 
