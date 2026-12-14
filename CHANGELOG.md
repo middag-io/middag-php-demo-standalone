@@ -7,6 +7,30 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.5](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.4...v2.0.0-rc.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** load the license rules from bin/lib, not from tests ([eed5c40](https://github.com/middag-io/middag-php-demo-standalone/commit/eed5c408a6a0595cfb2cb53ab4e36727fb98c3fe))
+* **ci:** mount the WordPress site at /srv/wordpress in the web server containers ([f4f2d8c](https://github.com/middag-io/middag-php-demo-standalone/commit/f4f2d8cd13d9e8d76addc25b64b75e99c68fb355))
+* **ci:** run the license test of the real ui bundle in one job ([3be469c](https://github.com/middag-io/middag-php-demo-standalone/commit/3be469c61b8cea4555b5d8fed26cdf21afec3228))
+* **docs:** say that the worker also sends the new-ticket mail ([0c15078](https://github.com/middag-io/middag-php-demo-standalone/commit/0c15078b90626e9758271409b2b5a0f38bc10b92))
+* **e2e:** keep Action Scheduler's async runner off the WordPress E2E site ([a5e8c3e](https://github.com/middag-io/middag-php-demo-standalone/commit/a5e8c3e9aaab38b113d600c38bdb14fc0e92e1fc))
+* **http:** answer 400 when a table's block key is not a map ([32977de](https://github.com/middag-io/middag-php-demo-standalone/commit/32977deadf99d13f91e9fb0bc70d2d7cbacf8175))
+* **notification:** describe the queued new-ticket mail in the site script comment ([fc0fd9e](https://github.com/middag-io/middag-php-demo-standalone/commit/fc0fd9ebaf28bbdd007c2cec2b5ae9cc8c009b15))
+* **notification:** prove the queued new-ticket mail on the moodle and wordpress shells ([31c8339](https://github.com/middag-io/middag-php-demo-standalone/commit/31c83394c552da489e0ab2a6129478bba916a1e9))
+* **notification:** send the new-ticket mail through the async bus ([c3a58de](https://github.com/middag-io/middag-php-demo-standalone/commit/c3a58de014fb9f3c738145bf415bea640cc66dd3))
+* **wordpress:** fail the personal data request when wpdb cannot read or delete a failed message ([c51bdd1](https://github.com/middag-io/middag-php-demo-standalone/commit/c51bdd1558d50cd28452ee74c6ac87cd193457d2))
+* **wordpress:** register the privacy provider through a factory and cover the failure table ([370c43c](https://github.com/middag-io/middag-php-demo-standalone/commit/370c43cbf3b8da995e25249d6ce0cbf8180d849a))
+
+
+### Documentation
+
+* close the two-plugin and direct-URL points of DEMO-002 ([e7e5574](https://github.com/middag-io/middag-php-demo-standalone/commit/e7e5574d3a20133bc89563db38c86ee834cb0115))
+* **e2e:** say why the two-plugin spec still skips on WordPress ([9dc9bfa](https://github.com/middag-io/middag-php-demo-standalone/commit/9dc9bfa9d11076886eddb671942d02f789af752e))
+* **wordpress:** deny the adapter's directories under any uploads path on nginx ([34e36a2](https://github.com/middag-io/middag-php-demo-standalone/commit/34e36a22a8a936fa3e062e6db52e6bce5ba4eb6f))
+
 ## [2.0.0-rc.4](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.3...v2.0.0-rc.4) (2026-12-08)
 
 
