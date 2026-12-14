@@ -56,7 +56,7 @@ The compiled container is dumped under the uploads directory
 protected store (`middaglib-private/`, as `attachments/<token>.bin`), both with deny files for Apache and IIS;
 on nginx deny both locations as the adapter's
 [API-STABILITY.md](https://github.com/middag-io/middag-php-wordpress/blob/main/API-STABILITY.md#protected-store)
-shows: [`docs/wordpress-nginx.conf`](../../docs/wordpress-nginx.conf) holds the
+shows: [`docs/wordpress-nginx.conf`](https://github.com/middag-io/middag-php-demo-standalone/blob/main/docs/wordpress-nginx.conf) holds the
 two rules for the site's `server` block. CI serves the E2E site behind Apache
 and behind nginx with them and checks that the stored path of an upload
 answers 403 or 404.
