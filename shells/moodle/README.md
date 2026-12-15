@@ -66,8 +66,8 @@ The plugin uses Moodle's cron; it needs no worker of its own.
   `db/tasks.php` are read from the commands' `#[RecurringCommand]`. To run one
   now: `php admin/cli/scheduled_task.php --execute='\local_middaghelpdesk\task\sweep_sla_task'`.
 
-> The test that compares `db/tasks.php` with the domain's recurring commands
-> and the E2E run of both tasks come with the next change of this shell.
+`tests/Shells/Moodle/ScheduledTaskRowsTest.php` compares `db/tasks.php` with the
+domain's recurring commands, and the Moodle E2E target runs both tasks.
 
 ## Capabilities
 
@@ -91,11 +91,15 @@ For a test site, `cli/seed.php` creates three users with the password in
 
 ## Privacy
 
-The plugin implements Moodle's privacy API through the adapter's delegate. The
-rows it ties to a Moodle user are that user's attachment uploads: a data
-request exports them and a deletion request removes each row and its file.
-The metadata also declares the tickets, comments, customers and agents the
-help desk stores.
+The plugin implements Moodle's privacy API through the adapter's delegate
+(`src/Privacy/HelpdeskPrivacyRepository.php`). The rows it ties to a Moodle
+user are the tickets the user opened or was assigned at assignment time, the
+comments the user wrote, the user's attachment uploads and the agent linked to
+the user. A data request exports them. A deletion request keeps every ticket
+and comment in place for the other users' conversation: it removes the user's
+authorship and text, marks the comment as deleted, removes the uploads and
+their files, and keeps the linked agent with user id 0 and the name
+`[deleted]`. The metadata also declares the customers the help desk stores.
 
 ## Licence
 

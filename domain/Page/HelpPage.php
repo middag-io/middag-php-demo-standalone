@@ -102,7 +102,9 @@ final class HelpPage extends AbstractPage
             . "- **Dual-ORM parity** — the same dataset read two ways, asserted identical.\n"
             . "- **Coverage** — the CI-enforced manifest mapping every covered symbol to its proof route, plus the catalogued gaps.\n\n"
             . "### Run it\n\n"
-            . "```\nphp -S localhost:8090 -t public public/index.php\ncd ui && npm run build:host\n```\n\n"
-            . 'Login: `demo@middag.io` / `middag` (supervisor) or `agent@middag.io` / `middag` (no supervisor capability).';
+            . "Each target (standalone, Moodle, WordPress) has its build and install steps in the repository README and its shell README.\n\n"
+            . 'Standalone logins: `demo@middag.io` (supervisor) or `agent@middag.io` (no supervisor capability). '
+            . 'No password is fixed: it comes from `DEMO_USER_PASSWORD`, or `seed:demo` prints the one it generated. '
+            . "On Moodle and WordPress, sign in with a site account that holds the plugin's capabilities.";
     }
 }
