@@ -115,10 +115,11 @@ This folder adds no prefixing of its own.
 
 ## Differences from the other targets
 
-- **Admin page URL.** The adapter's admin entry answers an Inertia visit with
-  the page URL of the domain path (`/tickets/new`), not the admin URL, so the
-  browser address leaves wp-admin after the first Inertia visit (DEMO-002,
-  "Pending on the WordPress adapter", item 5).
+The differences catalog (`e2e/targets/differences.ts`) has no entry for
+WordPress alone; the entries it shares with another target are listed there.
+The admin page URL, once a difference, is closed since `middag-io/wordpress`
+2.0.0-rc.12: the page object of an Inertia visit served by the admin entry
+names the admin URL, so the browser stays in wp-admin (DEMO-002).
 
 ## Licence
 

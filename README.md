@@ -3,8 +3,10 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 A runnable help-desk application that boots **`middag-io/framework`** and **`middag-io/ui`**
-with no Moodle or WordPress host and no proprietary code: a PSR-15 web app rendered by
-`@middag-io/react`, and a console worker, over SQLite.
+with no proprietary code. One host-free app (`domain/`) runs on three targets
+([DEMO-001](docs/decisions/DEMO-001-same-app-three-targets.md)): a PSR-15 web app rendered
+by `@middag-io/react` and a console worker over SQLite (`shells/standalone`), a Moodle
+plugin (`shells/moodle`) and a WordPress plugin (`shells/wordpress`).
 
 Example application: not a library, no public API, do not require it as a dependency; see the [hub](https://docs.middag.dev/libraries/) for the supported libraries.
 
@@ -37,10 +39,10 @@ declare.
 |---|---|
 | PHP | `^8.3`: 8.3, 8.4, 8.5 and 8.6, with `pdo` and `pdo_sqlite`. `config.platform.php` is `8.3.0`, so `composer.lock` resolves at the floor |
 | Symfony | `^7.4 \|\| ^8.1` for every Symfony component the demo requires. The lock resolves 7.4; a CI job without the platform pin proves 8.x |
-| `middag-io/framework` | `^2.0.0-rc.7` |
-| `middag-io/ui` | `^2.0.0-rc.5` |
-| `@middag-io/react` (renderer, `ui/`) | `^0.54.0` |
-| Host | none: no Moodle or WordPress. The adapters `middag-io/moodle` and `middag-io/wordpress` are not part of the demo |
+| `middag-io/framework` | `^2.0.0-rc.23` |
+| `middag-io/ui` | `^2.0.0-rc.9` |
+| `@middag-io/react` (renderer, `ui/`) | `^0.59.0` |
+| Host | the standalone target needs none. The Moodle plugin requires `middag-io/moodle` `^2.0.0-rc.21` ([`shells/moodle/README.md`](shells/moodle/README.md)); the WordPress plugin requires `middag-io/wordpress` `^2.0.0-rc.13` ([`shells/wordpress/README.md`](shells/wordpress/README.md)) |
 | Database | SQLite, in a file or in memory |
 | Docker image | PHP 8.4 (see [`DOCKER.md`](DOCKER.md)) |
 
@@ -61,8 +63,10 @@ the SLA escalation, and the new-ticket mail with the ticket summary it writes an
 attaches. Without a worker, a created ticket sends no mail, writes no summary file, and
 `MAIL_CAPTURE=1` leaves `var/mail/` empty.
 
-Two logins are seeded: `demo@middag.io` / `middag` is the help-desk supervisor (it holds
-`helpdesk:supervise`), and `agent@middag.io` / `middag` is a plain agent without it.
+Three logins are seeded: `demo@middag.io` is the help-desk supervisor (`helpdesk:access`
+and `helpdesk:supervise`), `agent@middag.io` is an agent (`helpdesk:access` only), and
+`plain@middag.io` holds no help-desk capability. No password is fixed: it comes from
+`DEMO_USER_PASSWORD`, or `seed:demo` generates one and prints it once.
 
 CI runs this block as written (the `quickstart` job) and checks that the login page and the
 bundle answer 200; the E2E suite lives in `e2e/` ([`e2e/README.md`](e2e/README.md)).
@@ -108,8 +112,8 @@ Read through one reader (`$_ENV`, then `$_SERVER`, then `getenv()`):
 | `APP_DEBUG` | `1` renders a debug stack trace on a server error, and lets `seed:demo` (and so `composer install:db`) seed the demo logins and tickets |
 | `LOG_LEVEL` | minimum log level; default `debug` |
 | `MAIL_CAPTURE` | `1` writes each mail as JSON under `var/mail/` instead of the null mailer; the new-ticket mail is sent by the worker, so it appears only once a worker runs |
-| `DEMO_WEBHOOK_URL`, `DEMO_WEBHOOK_SECRET` | a signed POST per created ticket, retried with backoff |
-| `DEMO_FAULT_MODE` | `1` boots a module that fails (isolated, shown on the dashboard), a maintenance gate driven by `var/maintenance.flag`, mail capture, and `GET /_test/crash`, which answers with the 500 error page. Used by the E2E fault server |
+| `HELPDESK_WEBHOOK_URL`, `HELPDESK_WEBHOOK_SECRET` | a signed POST per created ticket, retried with backoff |
+| `DEMO_FAULT_MODE` | `1` opens the test routes `GET /_test/crash`, which answers with the 500 error page, and `GET /_test/outbox`, which lists the captured mail. They are registered in `dev` and `test` only and need `helpdesk:supervise`. Used by the E2E fault server. The standalone maintenance gate reads `var/maintenance.flag` whether or not this flag is set |
 
 ## Renderer extensions
 
@@ -128,9 +132,9 @@ three host extensions: an `auth` shell that replaces the one the package ships, 
     {"type": "path", "url": "../middag-php-ui", "options": {"symlink": true}}
   ]
   ```
-- **Transports.** The web app queues async commands on an in-memory transport, drained in
-  the same process. Delivery across processes is shown with the Doctrine transport and the
-  framework's runtime kernel (`RuntimeKernelTest`).
+- **Transports.** The web app queues async commands on the durable Doctrine transport
+  `async`, with `failed` as the failure transport (`shells/standalone/app.php`); a worker
+  (`composer worker:consume`) consumes them in another process.
 
 ## Versioning
 
