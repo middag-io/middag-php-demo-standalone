@@ -49,7 +49,9 @@ final class HostContextContractTest extends DemoTestCase
     {
         $page = $this->json($this->handle('GET', '/help', [], ['HTTP_X_INERTIA' => 'true']));
 
-        self::assertSame(DemoComponentContext::VERSION, $page['version']);
+        // From middag-io/framework 2.0.0-rc.26 the Inertia version is
+        // `{contract}.{build}`: the build part is the component's asset version.
+        self::assertStringEndsWith(DemoComponentContext::VERSION, (string) $page['version']);
     }
 
     #[Test]
