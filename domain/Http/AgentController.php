@@ -46,6 +46,7 @@ use Middag\Ui\Table\CrudBuilder;
 use Middag\Ui\Table\TableBuilder;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -236,6 +237,8 @@ final class AgentController extends AbstractController
     {
         $agent = $this->findAgent($id);
 
+        \assert($this->request instanceof Request);
+
         $payload = $this->request->getPayload()->all();
         $this->panelForm->hydrate([
             'name' => (string) ($payload['name'] ?? ''),
@@ -337,10 +340,10 @@ final class AgentController extends AbstractController
         return [
             'columns' => [
                 ['key' => 'email', 'label' => 'Email', 'variant' => 'link', 'href' => 'mailto:{email}'],
-                ...array_map(
+                ...array_values(array_map(
                     static fn (Column $column): array => $column->jsonSerialize(),
                     TableBuilder::make()->column('assigned', 'Assigned tickets')->build()->columns,
-                ),
+                )),
                 ['key' => 'intake', 'label' => '7-day intake', 'variant' => 'sparkline'],
             ],
             'rows' => [[
@@ -441,6 +444,8 @@ final class AgentController extends AbstractController
             }
         }
 
-        return $buckets;
+        // Every bucket starts as array_fill(0, $days, 0) and the loop only writes
+        // inside that range, so array_values() renumbers nothing: it states the list.
+        return array_map(static fn (array $bucket): array => array_values($bucket), $buckets);
     }
 }

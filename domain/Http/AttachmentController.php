@@ -37,6 +37,7 @@ use Middag\Ui\Shared\Enum\RenderTarget;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Routing\Attribute\Route;
@@ -73,6 +74,8 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments', name: 'tickets.attachments', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function index(int $id): InertiaResponse
     {
+        \assert($this->request instanceof Request);
+
         $ticket = $this->tickets->get($id);
         $pending = $this->attachments->findPending($id, $this->userId(), (string) $this->request->query->get('token', ''));
 
@@ -168,6 +171,8 @@ final class AttachmentController extends AbstractController
     #[Route('/tickets/{id}/attachments', name: 'tickets.attachments.attach', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function attach(int $id): RedirectResponse
     {
+        \assert($this->request instanceof Request);
+
         $this->tickets->get($id);
         $value = $this->request->getPayload()->all()['file'] ?? null;
         $token = is_array($value) && is_string($value['uploadToken'] ?? null) ? $value['uploadToken'] : '';

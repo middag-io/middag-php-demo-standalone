@@ -50,7 +50,7 @@ return static function (?string $environment = null, array $extraModules = []): 
         trustedHosts: DemoEnv::list('TRUSTED_HOSTS') ?: ($debug ? [] : ['^localhost$', '^127\.0\.0\.1$']),
         renderer: new ErrorPageRenderer($debug),
         logger: LevelFilteringLogger::create(__DIR__ . '/var/log', (string) DemoEnv::get('LOG_LEVEL', 'debug')),
-        modules: [HelpdeskModule::class, HelpdeskStandaloneModule::class, ...$extraModules],
+        modules: [HelpdeskModule::class, HelpdeskStandaloneModule::class, ...array_values($extraModules)],
         transports: ['async' => 'doctrine://default?queue_name=async&table_name=messenger_messages', 'failed' => 'doctrine://default?queue_name=failed&table_name=messenger_messages'],
         failureTransport: 'failed',
         databaseUrl: DemoEnv::get('DATABASE_URL', 'pdo-sqlite:///' . __DIR__ . '/var/demo.sqlite'),
