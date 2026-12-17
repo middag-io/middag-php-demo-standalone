@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Page\TicketSummary;
 use Middag\Framework\Shared\Attribute\TrustedOutput;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -28,7 +27,6 @@ use ReflectionMethod;
  *
  * @internal
  */
-#[CoversNothing]
 final class ShortcodeTest extends TestCase
 {
     #[Test]

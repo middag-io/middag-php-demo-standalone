@@ -20,7 +20,6 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Command\WorkerPingCommandHandler;
 use Middag\Demo\Helpdesk\Tests\Support\Container\FailingProbeCommand;
 use Middag\Demo\Helpdesk\Tests\Support\Container\ProbeModule;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -31,7 +30,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * @internal
  */
-#[CoversNothing]
 final class BusSeamsTest extends DemoTestCase
 {
     #[Test]

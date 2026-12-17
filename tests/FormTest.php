@@ -22,7 +22,6 @@ use Middag\Ui\Block\Contract\LayoutElementInterface;
 use Middag\Ui\Block\Section;
 use Middag\Ui\Form\Group;
 use Middag\Ui\Shared\Enum\RenderTarget;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -36,7 +35,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class FormTest extends DemoTestCase
 {
     #[Test]

@@ -29,7 +29,6 @@ use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Database\Schema\DbalSchemaBuilderAdapter;
 use Middag\Framework\Database\Schema\MysqlVersionTracker;
 use Middag\Framework\Database\Schema\SqliteSchemaBuilderAdapter;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -39,7 +38,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class SchemaTest extends DemoTestCase
 {
     #[Test]

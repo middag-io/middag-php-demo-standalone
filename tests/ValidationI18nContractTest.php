@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
@@ -29,7 +28,6 @@ use stdClass;
  *
  * @internal
  */
-#[CoversNothing]
 final class ValidationI18nContractTest extends DemoTestCase
 {
     #[Test]

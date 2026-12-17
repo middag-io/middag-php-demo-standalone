@@ -24,7 +24,6 @@ use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Moodle\Http\Security\MoodleAuthenticator;
 use PhpToken;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,7 +48,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class MoodleLoginStateTest extends advanced_testcase
 {
     public function testAUserWithNoPendingStepIsLoggedIn(): void

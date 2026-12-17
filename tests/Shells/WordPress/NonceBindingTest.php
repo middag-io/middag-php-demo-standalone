@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +28,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class NonceBindingTest extends TestCase
 {
     private const string ROUTE = '/wp-admin/admin.php?page=' . Kernel::COMPONENT . '&route=%2Fapi%2Ftickets';

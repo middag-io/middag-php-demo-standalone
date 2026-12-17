@@ -26,7 +26,6 @@ use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Kernel\Container\EventDispatcherRegistrar;
 use Middag\Framework\Persistence\Contract\ConnectionResolverInterface;
 use Middag\Framework\Persistence\Model;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use ReflectionProperty;
 
 /**
@@ -42,7 +41,6 @@ use ReflectionProperty;
  *
  * @internal
  */
-#[CoversNothing]
 final class DomainCompositionTest extends advanced_testcase
 {
     protected function setUp(): void

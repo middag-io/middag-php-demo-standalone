@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Build;
 
 use FilesystemIterator;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -33,7 +32,6 @@ use ZipArchive;
  *
  * @internal
  */
-#[CoversNothing]
 final class BuildTargetMoodleArtifactTest extends TestCase
 {
     private static string $work = '';

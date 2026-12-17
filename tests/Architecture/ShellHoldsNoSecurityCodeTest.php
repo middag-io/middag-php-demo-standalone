@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests\Architecture;
 use Closure;
 use Middag\Demo\Helpdesk\Shell\Standalone\Http\MaintenanceListener;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +35,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * @internal
  */
-#[CoversNothing]
 final class ShellHoldsNoSecurityCodeTest extends TestCase
 {
     #[Test]

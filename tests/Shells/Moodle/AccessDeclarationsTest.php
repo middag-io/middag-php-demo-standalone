@@ -23,7 +23,6 @@ use Middag\Framework\Http\HttpKernelFactory;
 use Middag\Framework\Http\Security\AccessRequirementReader;
 use Middag\Framework\Http\Security\RouteAccessReport;
 use Middag\Framework\Http\Security\RouteAccessRow;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
@@ -38,7 +37,6 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * @internal
  */
-#[CoversNothing]
 final class AccessDeclarationsTest extends advanced_testcase
 {
     public function testNoRouteHasTheDefaultSource(): void

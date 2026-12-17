@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoComponentContext;
 use Middag\Demo\Helpdesk\Shell\Standalone\Observability\DebugCollector;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +30,6 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @internal
  */
-#[CoversNothing]
 final class HostContextContractTest extends DemoTestCase
 {
     #[Test]

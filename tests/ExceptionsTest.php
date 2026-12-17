@@ -26,7 +26,6 @@ use Middag\Framework\Exception\MiddagInfrastructureException;
 use Middag\Framework\Exception\MiddagNotFoundException;
 use Middag\Framework\Exception\MiddagPersistenceException;
 use Middag\Framework\Exception\MiddagValidationException;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -37,7 +36,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class ExceptionsTest extends DemoTestCase
 {
     #[Test]

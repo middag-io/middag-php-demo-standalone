@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\HelpdeskModule;
 use Middag\Demo\Helpdesk\Shell\Moodle\Bootstrap;
 use Middag\Demo\Helpdesk\Shell\Moodle\HelpdeskMoodleModule;
 use Middag\Framework\Http\Controller\AbstractController;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -31,7 +30,6 @@ use ReflectionClass;
  *
  * @internal
  */
-#[CoversNothing]
 final class BootstrapListsTest extends TestCase
 {
     #[Test]

@@ -21,7 +21,6 @@ use ActionScheduler_Store;
 use Middag\Demo\Helpdesk\Command\MailNewTicketCommand;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\WordPress\Database\WpTableNames;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use WP_REST_Request;
@@ -39,7 +38,6 @@ use wpdb;
  *
  * @internal
  */
-#[CoversNothing]
 final class MailQueueTest extends TestCase
 {
     private int $mails = 0;

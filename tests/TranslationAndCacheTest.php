@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\Form\TicketForm;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Demo\Helpdesk\Translation\HelpdeskMessages;
 use Middag\Framework\Translation\TranslationProbeInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -31,7 +30,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class TranslationAndCacheTest extends DemoTestCase
 {
     #[Test]

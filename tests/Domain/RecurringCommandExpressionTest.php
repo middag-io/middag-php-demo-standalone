@@ -19,7 +19,6 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Middag\Framework\Bus\Attribute\RecurringCommand;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +35,6 @@ use Throwable;
  *
  * @internal
  */
-#[CoversNothing]
 final class RecurringCommandExpressionTest extends TestCase
 {
     #[Test]

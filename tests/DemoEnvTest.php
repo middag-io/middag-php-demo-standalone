@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests;
 
 use Middag\Demo\Helpdesk\Shell\Standalone\Config\DemoEnv;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +25,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class DemoEnvTest extends TestCase
 {
     private const string NAME = 'DEMO_ENV_TEST_VALUE';

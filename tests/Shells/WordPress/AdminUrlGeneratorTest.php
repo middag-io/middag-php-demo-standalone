@@ -19,7 +19,6 @@ use InvalidArgumentException;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Routing\AdminUrlGenerator;
 use Middag\WordPress\Http\Routing\WpRouter;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +31,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class AdminUrlGeneratorTest extends TestCase
 {
     #[Test]

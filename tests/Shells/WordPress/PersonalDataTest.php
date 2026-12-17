@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Shell\WordPress\Privacy\HelpdeskPersonalData;
 use Middag\Framework\Exception\MiddagInfrastructureException;
 use Middag\WordPress\Database\WpTableNames;
 use Middag\WordPress\Exception\WordPressDatabaseException;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use WP_Error;
@@ -44,7 +43,6 @@ use wpdb;
  *
  * @internal
  */
-#[CoversNothing]
 final class PersonalDataTest extends TestCase
 {
     private int $user = 0;

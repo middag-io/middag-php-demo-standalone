@@ -30,7 +30,6 @@ use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Database\Contract\SqlDialectInterface;
 use Middag\Framework\Database\Enum\Capability;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -49,7 +48,6 @@ use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class EscalationTest extends DemoTestCase
 {
     #[Test]
