@@ -117,12 +117,12 @@ final class AgentRepository extends AbstractRepository
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param array<int, array<string, mixed>> $rows
      *
      * @return list<Agent>
      */
     private function hydrate(array $rows): array
     {
-        return array_map(fn (array $row): Agent => $this->mapper()->dbToDomain($row, []), $rows);
+        return array_map(fn (array $row): Agent => $this->mapper()->dbToDomain($row, []), array_values($rows));
     }
 }

@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 use advanced_testcase;
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The uninstall step of the Moodle shell (db/uninstall.php): before Moodle
@@ -30,7 +29,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  *
  * @internal
  */
-#[CoversNothing]
 final class UninstallTest extends advanced_testcase
 {
     private const string PREFIX = 'local_middaghelpdesk_';

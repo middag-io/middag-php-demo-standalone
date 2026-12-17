@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
 use FilesystemIterator;
 use PhpToken;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -33,7 +32,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 final class NoDomainCopyTest extends TestCase
 {
     #[Test]

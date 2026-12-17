@@ -21,7 +21,6 @@ use Middag\Demo\Helpdesk\Notification\MailOnTicketCreated;
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use Symfony\Component\VarExporter\LazyObjectInterface;
@@ -35,7 +34,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class LazyServiceTest extends DemoTestCase
 {
     #[Test]

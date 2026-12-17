@@ -28,7 +28,6 @@ use Middag\Framework\Bus\Command\CommandSerializer;
 use Middag\Framework\Bus\Conformance\HostTaskFailureSemanticsConformanceTestCase;
 use Middag\Framework\Bus\DependencyInjection\MessengerDefinitions;
 use Middag\Moodle\Bus\MoodleAdhocTransport;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -48,7 +47,6 @@ use Symfony\Component\Messenger\Retry\RetryStrategyInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class MessengerAdhocTaskTest extends HostTaskFailureSemanticsConformanceTestCase
 {
     private int $originalId = 0;

@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests;
 use Middag\Demo\Helpdesk\Command\CreateTicketCommand;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -29,7 +28,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * @internal
  */
-#[CoversNothing]
 final class ParityContractTest extends DemoTestCase
 {
     #[Test]

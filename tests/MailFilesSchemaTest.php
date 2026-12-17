@@ -30,7 +30,6 @@ use Middag\Framework\Database\Schema\SqliteSchemaBuilderAdapter;
 use Middag\Framework\Database\StandardSqlDialect;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Filesystem\LocalFilesystem;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Mailer\Envelope;
@@ -47,7 +46,6 @@ use Symfony\Component\Mime\RawMessage;
  *
  * @internal
  */
-#[CoversNothing]
 final class MailFilesSchemaTest extends DemoTestCase
 {
     private string $dir = '';

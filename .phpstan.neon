@@ -2,7 +2,7 @@ includes:
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
 
 parameters:
-    level: 6
+    level: 8
     phpVersion: 80300
     tmpDir: .cache/phpstan
     paths:
@@ -23,3 +23,13 @@ parameters:
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
         - identifier: missingType.iterableValue
+        # The WordPress uninstall deletes the plugin's session rows by table name.
+        # wpdb::prepare() is declared @param literal-string, and the WordPress API has
+        # no placeholder for a table name, so a query that interpolates
+        # $wpdb->usermeta or $wpdb->options can never be a literal string; the stubs
+        # also type the return of prepare() as string|null, which wpdb::query()
+        # refuses. Both come from the stubs' contract, not from the demo: the values
+        # are escaped with wpdb::esc_like() and bound with %s.
+        -
+            message: '#^Parameter \#1 \$query of method wpdb::(query|prepare)\(\) expects (string|literal-string), (string\|null|non-falsy-string) given\.$#'
+            path: shells/wordpress/src/Lifecycle/HelpdeskUninstall.php

@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests;
 
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +24,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class DebugToolsTest extends TestCase
 {
     #[Test]

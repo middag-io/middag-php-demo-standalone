@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Ui\Table\CrudBuilder;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -33,7 +32,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class AgentContractTest extends DemoTestCase
 {
     #[Test]

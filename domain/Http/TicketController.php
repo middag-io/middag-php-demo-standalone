@@ -43,6 +43,7 @@ use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
+use Middag\Framework\Persistence\Contract\EntityInterface;
 use Middag\Framework\Shared\Util\Arr;
 use Middag\Framework\Shared\Util\Inflector;
 use Middag\Framework\Shared\ValueObject\Uuid;
@@ -565,6 +566,8 @@ final class TicketController extends AbstractController
     #[Route('/tickets/{id}/close', name: 'tickets.close', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function close(int $id): Response
     {
+        \assert($this->request instanceof Request);
+
         $this->tickets->get($id);
         $this->bus->dispatch(new TransitionTicketCommand($id, 'closed'));
 
@@ -782,8 +785,8 @@ final class TicketController extends AbstractController
         return array_map(
             static fn (FormSchemaNodeInterface $node): FormSchemaNodeInterface => match (true) {
                 $node instanceof FormFieldNode => $map->__invoke($node),
-                $node instanceof FormSectionNode => new FormSectionNode($node->id, $node->label, self::mapFieldNodes($node->children, $map), $node->defaultCollapsed),
-                $node instanceof FormGroupNode => new FormGroupNode($node->id, self::mapFieldNodes($node->children, $map), $node->columns),
+                $node instanceof FormSectionNode => new FormSectionNode($node->id, $node->label, self::mapFieldNodes(array_values($node->children), $map), $node->defaultCollapsed),
+                $node instanceof FormGroupNode => new FormGroupNode($node->id, self::mapFieldNodes(array_values($node->children), $map), $node->columns),
                 default => $node,
             },
             $schema,
@@ -814,7 +817,7 @@ final class TicketController extends AbstractController
      * Build an id => display-label map from a list of data-mapper entities
      * (each exposes getId() + toArray()['name']).
      *
-     * @param list<object> $entities
+     * @param list<EntityInterface> $entities
      *
      * @return array<int, string>
      */

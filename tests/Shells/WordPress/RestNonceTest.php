@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +30,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class RestNonceTest extends TestCase
 {
     private const string ROUTE = '/?rest_route=/' . Kernel::COMPONENT . '/v1/api/tickets';

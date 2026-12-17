@@ -20,7 +20,6 @@ use Middag\Framework\Http\Auth\CapabilityRequirement;
 use Middag\Framework\Http\Contract\CapabilityDefinitionInterface;
 use Middag\Moodle\Security\MoodleCapabilityChecker;
 use Middag\Moodle\Security\MoodleCapabilityMap;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -35,7 +34,6 @@ use ReflectionClass;
  *
  * @internal
  */
-#[CoversNothing]
 final class CapabilityMapTest extends TestCase
 {
     /** Moodle's values of the constants db/access.php reads (lib/accesslib.php). */

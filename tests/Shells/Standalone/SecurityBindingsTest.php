@@ -27,7 +27,6 @@ use Middag\Framework\Http\Security\AccessDefault;
 use Middag\Framework\Http\Security\AccessGate;
 use Middag\Framework\Http\Security\CsrfTokenVerifierInterface;
 use Middag\Framework\Http\Security\SymfonyCsrfTokenVerifier;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -41,7 +40,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * @internal
  */
-#[CoversNothing]
 final class SecurityBindingsTest extends DemoTestCase
 {
     #[Test]

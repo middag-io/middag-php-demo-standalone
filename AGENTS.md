@@ -77,7 +77,7 @@ silently here. And never import a host API or the proprietary core: that boundar
   `Middag\Demo\Helpdesk\` → `domain/`, `Middag\Demo\Helpdesk\Shell\Standalone\` →
   `shells/standalone/src/`. The Apache-2.0 header is applied by PHP-CS-Fixer.
 - **Gates (green before delivery):** `composer check` (PHP-CS-Fixer + Rector dry-run +
-  PHPStan L6) **&&** `composer test`. Auto-fix: `composer fix` / `composer fix:all`.
+  PHPStan L8) **&&** `composer test`. Auto-fix: `composer fix` / `composer fix:all`.
 - **Docs language:** English (matches the rest of the OSS stack).
 
 ## Run
@@ -87,7 +87,7 @@ composer install        # also wires .githooks (commit-msg)
 composer install:db     # SQLite schema + seed:demo   (login: demo@middag.io; password from DEMO_USER_PASSWORD, or generated and printed)
 composer serve          # http://localhost:8080
 composer test           # PHPUnit
-composer check          # style + rector + phpstan L6
+composer check          # style + rector + phpstan L8
 composer check:stan:ceiling  # phpstan at phpVersion 80600 (CI: PHP 8.6 job)
 ```
 

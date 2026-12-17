@@ -21,7 +21,6 @@ use Middag\Framework\Database\Contract\ConnectionAdapterInterface;
 use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Persistence\Contract\ConnectionResolverInterface;
 use Middag\Framework\Persistence\Model;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,7 +36,6 @@ use ReflectionProperty;
  *
  * @internal
  */
-#[CoversNothing]
 final class HelpdeskModelSlotTest extends TestCase
 {
     #[Test]

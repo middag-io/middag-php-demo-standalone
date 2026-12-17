@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
@@ -33,7 +32,6 @@ use Symfony\Component\PasswordHasher\PasswordHasherInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class UserSeedTest extends DemoTestCase
 {
     #[Test]

@@ -30,7 +30,6 @@ use Middag\Framework\Http\Auth\CapabilityRequirement;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\Security\AccessOutcome;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use stdClass;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -56,7 +55,6 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @internal
  */
-#[CoversNothing]
 final class TwoPluginsOneSiteTest extends advanced_testcase
 {
     protected function setUp(): void

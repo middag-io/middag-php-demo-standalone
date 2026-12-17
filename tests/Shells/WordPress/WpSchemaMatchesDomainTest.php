@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Framework\Database\Schema\SchemaBuilder;
 use Middag\WordPress\Database\Schema\Conformance\PluginSchemaConformanceTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The WordPress schema of the help desk against the domain schema, on the
@@ -35,7 +34,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  *
  * @internal
  */
-#[CoversNothing]
 final class WpSchemaMatchesDomainTest extends PluginSchemaConformanceTestCase
 {
     protected function schemaClasses(): array

@@ -28,7 +28,6 @@ use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\Resolvers\SchemaResolver;
 use Opis\JsonSchema\Validator;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -46,7 +45,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  *
  * @internal
  */
-#[CoversNothing]
 final class WireSchemaTest extends DemoTestCase
 {
     private const string SCHEMA_ID = 'https://ui-docs.middag.io/schemas/ui/2/page-contract.json';

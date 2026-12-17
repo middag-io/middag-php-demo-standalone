@@ -25,7 +25,6 @@ use Middag\Framework\Http\Inertia\SharedPropsProviderInterface;
 use Middag\Moodle\Http\Contract\RouterInterface;
 use Middag\Moodle\Http\Inertia\InertiaSharedProps;
 use Middag\Moodle\Http\Routing\MoodleRouter;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -39,7 +38,6 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @internal
  */
-#[CoversNothing]
 final class SharedPropsTest extends advanced_testcase
 {
     public function testTheAdapterIsTheOnlySharedPropsProvider(): void

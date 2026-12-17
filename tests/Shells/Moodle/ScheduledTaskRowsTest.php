@@ -21,7 +21,6 @@ use Middag\Framework\Bus\Schedule\RecurringCommandCatalog;
 use Middag\Framework\Bus\Schedule\RecurringCommandDeclaration;
 use Middag\Moodle\Bus\AbstractRecurringCommandTask;
 use Middag\Moodle\Bus\ScheduledTaskProjection;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The scheduled tasks of the help desk on Moodle (DEMO-002, "Moodle host
@@ -37,7 +36,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  *
  * @internal
  */
-#[CoversNothing]
 final class ScheduledTaskRowsTest extends advanced_testcase
 {
     private const array CRON_FIELDS = ['minute', 'hour', 'day', 'month', 'dayofweek'];

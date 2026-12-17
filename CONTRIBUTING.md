@@ -68,14 +68,33 @@ commit it):
 Everything green before you push:
 
 ```bash
-composer check    # PHP-CS-Fixer + Rector (dry-run) + PHPStan (level 6)
+composer check    # PHP-CS-Fixer + Rector (dry-run) + PHPStan (level 8)
 composer test     # PHPUnit
 composer fix      # auto-fix: PHP-CS-Fixer + Rector
 composer fix:all  # style → rector → style (re-settles formatting after Rector)
 ```
 
-- PHPStan runs at **level 6** with zero new errors.
+- PHPStan runs at **level 8** with zero new errors. The four ignored errors of
+  the WordPress uninstall carry their reason in `.phpstan.neon`; do not add an
+  entry without one.
 - PHP-CS-Fixer and Rector must be clean (the dry-run shows no diff).
+- Line coverage of `domain/` and `shells/standalone/src` does not fall below
+  **92.88%**. CI measures it once with PCOV, from `phpunit.xml`, in the
+  coverage job of the shared workflow, and fails under the floor. It is a floor,
+  not a target: raise it when the real figure rises, never lower it to make a
+  pull request pass. Measure it the way CI does:
+
+  ```bash
+  XDEBUG_MODE=off php -d pcov.enabled=1 vendor/bin/phpunit --coverage-text
+  ```
+
+  Do not mark a test `#[CoversNothing]` to quiet a coverage warning: the
+  attribute throws away everything that test covered.
+- This is line coverage, which is not the `@api` coverage ledger of
+  [`COVERAGE.md`](COVERAGE.md). The ledger counts which `@api` symbols of
+  `middag-io/framework` and `middag-io/ui` the demo exercises; `composer
+  check:coverage-md` regenerates it and fails on any diff. The two gates are
+  independent and both must be green.
 
 ## Commit messages and branch
 

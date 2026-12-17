@@ -28,7 +28,6 @@ use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use stdClass;
 use Throwable;
 
@@ -50,7 +49,6 @@ use Throwable;
  *
  * @internal
  */
-#[CoversNothing]
 final class PrivacyProviderTest extends provider_testcase
 {
     private const string PREFIX = 'local_middaghelpdesk_';
