@@ -13,54 +13,85 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # php-library-check composite action of middag-io/actions, called as a step
-  # by its major tag. The demo is an application with a committed composer.lock, so
-  # the install comes FROM the lock (the deployed artifact) rather than
-  # re-resolving: the clean-install guard catches a stale or broken lock, e.g.
-  # one pinning a middag-io/framework version that lacks a class the demo uses.
-  # The lock is resolved at the platform pin (PHP 8.3.0), so it installs on
-  # every supported PHP; composer validate --strict checks it is in sync. The
-  # static checks run on 8.3, the floor; the audit and PHPUnit on every
-  # version. A PHPStan ceiling pass (phpVersion 80600) runs on 8.6, the
-  # newest supported PHP. The tool caches live in .cache.
-  php-library-check:
-    name: php-library-check (PHP ${{ matrix.php-version }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  # The reusable CI of the library family (php-library-ci of middag-io/actions),
+  # pinned by commit SHA. It replaces the four php-library-check steps this
+  # workflow used to call directly; the jobs it cannot express stay below as
+  # jobs of this repository and the repository's own ci-required aggregates
+  # them, the pattern middag-php-moodle follows.
+  #
+  # checks: PHP 8.3 to 8.6, with the platform pin (PHP 8.3.0) kept, so the demo
+  # installs FROM the committed composer.lock — the deployed artifact — rather
+  # than re-resolving; the clean-install guard catches a stale or broken lock,
+  # e.g. one pinning a middag-io/framework version that lacks a class the demo
+  # uses. The static checks run on 8.3, the floor; the audit and PHPUnit on
+  # every version. The tool caches live in .cache.
+  #
+  # composer-scripts runs only on the static-checks PHP (8.3), in order:
+  # check:composer (composer validate --strict, which the reusable workflow does
+  # not expose as an input), check:vendor, check:coverage-md (regenerates
+  # COVERAGE.md and fails on any diff), check:lint (the parse lint, since the
+  # workflow does not expose lint-script either) and check:stan:ceiling, the
+  # PHPStan pass at phpVersion 80600. The ceiling pass used to ride on the PHP
+  # 8.6 job; it analyses at a declared phpVersion, so the PHP that runs it does
+  # not change what it reports.
+  #
+  # lowest and highest are off here: the reusable workflow has one test-script
+  # for every job, and the demo runs `test` under the lock and `test:highest`
+  # (which leaves out the api-coverage group) when it resolves dependencies.
+  # Those three jobs stay below, unchanged.
+  #
+  # purity: the root package. The second path (shells/standalone) stays below,
+  # because the workflow checks one path.
+  #
+  # coverage: the line coverage of domain/ and shells/standalone/src, measured
+  # once with PCOV from phpunit.xml. The floor is in CONTRIBUTING.md.
+  ci:
+    name: ci
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: ["8.3", "8.4", "8.5", "8.6"]
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check the library
-        uses: middag-io/actions/php-library-check@php-library-check-v1
-        with:
-          php-version: ${{ matrix.php-version }}
-          php-extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3
-          # Static checks only on the first PHP of the list (8.3), the minimum supported.
-          static-checks: ${{ matrix.php-version == '8.3' }}
-          composer-validate-strict: true
-          # check:coverage-md regenerates COVERAGE.md from the coverage manifest and
-          # the installed libraries, and fails on any diff.
-          composer-scripts: check:vendor, check:coverage-md
-          lint-script: check:lint
-          tool-cache-paths: .cache
-          audit-blocking-severities: critical, high
-
-      # Ceiling pass: the floor static checks above analyse at phpVersion
-      # 80300 on PHP 8.3; this step re-runs PHPStan with phpVersion 80600 on
-      # the 8.6 job, so code that is deprecated or removed on the newest
-      # supported PHP fails here. The action installed the dependencies.
-      - name: PHPStan ceiling pass (phpVersion 80600)
-        if: matrix.php-version == '8.6'
-        run: composer check:stan:ceiling
+    uses: middag-io/actions/.github/workflows/php-library-ci.yml@2e3f901cb283c5cec1f7d4c5e8994b560a1a41ef # php-library-check-v1.13.0
+    with:
+      php-versions: '["8.3","8.4","8.5","8.6"]'
+      static-checks-php: "8.3"
+      php-extensions: curl, intl, mbstring, pdo, pdo_sqlite, sqlite3
+      composer-scripts: |
+        check:composer
+        check:vendor
+        check:coverage-md
+        check:lint
+        check:stan:ceiling
+      test-script: test
+      tool-cache-paths: .cache
+      audit-blocking-severities: critical,high
+      lowest: false
+      highest-full-matrix-only: true
+      purity: true
+      source-directories: |
+        domain
+        shells/standalone/src
+        shells/standalone/config
+        shells/standalone/bin
+        shells/standalone/public
+        shells/standalone/hooks
+      allowed-packages: |
+        doctrine/dbal
+        doctrine/deprecations
+        doctrine/lexer
+        dragonmantank/cron-expression
+        egulias/email-validator
+        middag-io/framework
+        middag-io/ui
+        monolog/monolog
+        nyholm/psr7
+        phpdocumentor/*
+        phpstan/phpdoc-parser
+        psr/*
+        symfony/*
+        webmozart/assert
+      coverage: true
+      # The floor is tightened to the figure the first run of this job publishes;
+      # CONTRIBUTING.md carries it. 0 reports without failing.
+      coverage-floor: 0
 
   # Second run of the same component: removes the platform pin and resolves
   # the highest dependency versions on the PHP of each job, then asserts that
@@ -543,8 +574,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - path: .
-            source-directories: domain, shells/standalone/src, shells/standalone/config, shells/standalone/bin, shells/standalone/public, shells/standalone/hooks
           - path: shells/standalone
             source-directories: src, config, bin, public, hooks
     steps:
@@ -1227,7 +1256,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [php-library-check, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, license-real-ui-bundle, php-oss-purity-check, e2e, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
+    needs: [ci, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, license-real-ui-bundle, php-oss-purity-check, e2e, e2e-highest, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
