@@ -7,6 +7,19 @@ release tag — manual entries below the unreleased section will be overwritten.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-rc.6](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.5...v2.0.0-rc.6) (2026-12-15)
+
+
+### Bug Fixes
+
+* **help:** show no fixed password on the help page ([2f7a3d5](https://github.com/middag-io/middag-php-demo-standalone/commit/2f7a3d5fb24deb97f5e8796d8a71465927037943))
+
+
+### Documentation
+
+* describe the three targets and current facts in the READMEs ([b9f1a55](https://github.com/middag-io/middag-php-demo-standalone/commit/b9f1a557d8cbe9c957da8131bd3ebf226c35ad32))
+* describe the three targets and current facts; fix(help): no fixed password ([9ca99e9](https://github.com/middag-io/middag-php-demo-standalone/commit/9ca99e99f56cd36f544c0fa3e729b0e4a8ce766c))
+
 ## [2.0.0-rc.5](https://github.com/middag-io/middag-php-demo-standalone/compare/v2.0.0-rc.4...v2.0.0-rc.5) (2026-12-14)
 
 
