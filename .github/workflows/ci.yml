@@ -89,9 +89,11 @@ jobs:
         symfony/*
         webmozart/assert
       coverage: true
-      # The floor is tightened to the figure the first run of this job publishes;
-      # CONTRIBUTING.md carries it. 0 reports without failing.
-      coverage-floor: 0
+      # The figure the job measured on PHP 8.3: 92.88%, 2503 of 2695 lines. The
+      # check rounds the measurement to two decimals before it compares, so a run
+      # at exactly this figure passes. CONTRIBUTING.md carries the floor. Raise it
+      # when the real figure rises; never lower it to let a pull request through.
+      coverage-floor: 92.88
 
   # Second run of the same component: removes the platform pin and resolves
   # the highest dependency versions on the PHP of each job, then asserts that

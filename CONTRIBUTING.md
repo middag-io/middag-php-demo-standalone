@@ -79,7 +79,7 @@ composer fix:all  # style → rector → style (re-settles formatting after Rect
   entry without one.
 - PHP-CS-Fixer and Rector must be clean (the dry-run shows no diff).
 - Line coverage of `domain/` and `shells/standalone/src` does not fall below
-  **92.89%**. CI measures it once with PCOV, from `phpunit.xml`, in the
+  **92.88%**. CI measures it once with PCOV, from `phpunit.xml`, in the
   coverage job of the shared workflow, and fails under the floor. It is a floor,
   not a target: raise it when the real figure rises, never lower it to make a
   pull request pass. Measure it the way CI does:
