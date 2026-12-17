@@ -20,7 +20,6 @@ use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Shell\Standalone\Persistence\UserRepository;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -29,7 +28,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class CommentRouteTest extends DemoTestCase
 {
     private const array JSON = ['HTTP_ACCEPT' => 'application/json'];

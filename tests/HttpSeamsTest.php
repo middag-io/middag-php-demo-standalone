@@ -29,7 +29,6 @@ use Middag\Framework\Http\DefaultExceptionRenderer;
 use Middag\Framework\Http\FatalErrorHandler;
 use Middag\Framework\Http\Security\SessionCsrfTokenStorage;
 use Middag\Framework\Shared\ValueObject\Uuid;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use ReflectionMethod;
@@ -45,7 +44,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  *
  * @internal
  */
-#[CoversNothing]
 final class HttpSeamsTest extends DemoTestCase
 {
     #[Test]

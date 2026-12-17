@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
 use Middag\Demo\Helpdesk\Shell\WordPress\Security\RoleInstaller;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use WP_Role;
@@ -28,7 +27,6 @@ use WP_Role;
  *
  * @internal
  */
-#[CoversNothing]
 final class RoleInstallerTest extends TestCase
 {
     #[Test]

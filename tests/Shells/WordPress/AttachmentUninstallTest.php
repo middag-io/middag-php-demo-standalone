@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\Notification\TicketCreatedNotifier;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Lifecycle\HelpdeskUninstall;
 use Middag\WordPress\Database\WpTableNames;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use wpdb;
@@ -32,7 +31,6 @@ use wpdb;
  *
  * @internal
  */
-#[CoversNothing]
 final class AttachmentUninstallTest extends TestCase
 {
     #[Test]

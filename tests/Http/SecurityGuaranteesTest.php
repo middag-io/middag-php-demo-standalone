@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Tests\Support\Access\UndeclaredProbeController;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
@@ -71,7 +70,6 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @internal
  */
-#[CoversNothing]
 final class SecurityGuaranteesTest extends DemoTestCase
 {
     private const array JSON = ['HTTP_ACCEPT' => 'application/json'];

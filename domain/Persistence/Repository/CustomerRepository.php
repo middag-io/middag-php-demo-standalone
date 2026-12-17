@@ -116,12 +116,12 @@ final class CustomerRepository extends AbstractRepository
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param array<int, array<string, mixed>> $rows
      *
      * @return list<Customer>
      */
     private function hydrate(array $rows): array
     {
-        return array_map(fn (array $row): Customer => $this->mapper()->dbToDomain($row, []), $rows);
+        return array_map(fn (array $row): Customer => $this->mapper()->dbToDomain($row, []), array_values($rows));
     }
 }

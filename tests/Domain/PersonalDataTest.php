@@ -25,7 +25,6 @@ use Middag\Demo\Helpdesk\Persistence\Repository\AgentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\CommentRepository;
 use Middag\Demo\Helpdesk\Persistence\Repository\TicketRepository;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -38,7 +37,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * @internal
  */
-#[CoversNothing]
 final class PersonalDataTest extends DemoTestCase
 {
     private const int ALICE = 9_101;

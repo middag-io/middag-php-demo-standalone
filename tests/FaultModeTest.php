@@ -20,7 +20,6 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\Container\Faulty\FaultyModule;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Symfony\Component\Mailer\MailerInterface;
@@ -32,7 +31,6 @@ use Symfony\Component\Mime\Email;
  *
  * @internal
  */
-#[CoversNothing]
 final class FaultModeTest extends DemoTestCase
 {
     private string $flag = '';

@@ -25,7 +25,6 @@ use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Form\Schema\FieldSchemaReader;
 use Middag\Framework\Persistence\Query\RelationRef;
 use Middag\Ui\Form\Contract\FieldInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -35,7 +34,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class PersistenceSeamsTest extends DemoTestCase
 {
     #[Test]

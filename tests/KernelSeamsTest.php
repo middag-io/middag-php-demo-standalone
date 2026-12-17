@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Shell\Standalone\Maintenance\FlagFileMaintenanceGate;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\MaintenanceGateInterface;
 use Middag\Framework\Kernel\ShutdownCleanup;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -33,7 +32,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * @internal
  */
-#[CoversNothing]
 final class KernelSeamsTest extends DemoTestCase
 {
     #[Test]

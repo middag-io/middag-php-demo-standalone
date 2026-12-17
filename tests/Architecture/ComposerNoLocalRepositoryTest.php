@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -28,7 +27,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class ComposerNoLocalRepositoryTest extends TestCase
 {
     #[Test]

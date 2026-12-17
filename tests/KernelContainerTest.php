@@ -28,7 +28,6 @@ use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Kernel\Contract\ConfigResolverInterface;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -43,7 +42,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class KernelContainerTest extends DemoTestCase
 {
     #[Test]

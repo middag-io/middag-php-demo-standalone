@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Shells\Moodle;
 
 use advanced_testcase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use xmldb_field;
 use xmldb_index;
 use xmldb_table;
@@ -31,7 +30,6 @@ use xmldb_table;
  *
  * @internal
  */
-#[CoversNothing]
 final class FailureTableTest extends advanced_testcase
 {
     private const string TABLE = 'local_middaghelpdesk_failed';

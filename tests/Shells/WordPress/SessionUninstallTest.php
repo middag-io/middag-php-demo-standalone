@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Demo\Helpdesk\Shell\WordPress\Lifecycle\HelpdeskUninstall;
 use Middag\WordPress\Http\Session\WpSessionStorage;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use wpdb;
@@ -31,7 +30,6 @@ use wpdb;
  *
  * @internal
  */
-#[CoversNothing]
 final class SessionUninstallTest extends TestCase
 {
     private const string OTHER = 'another-plugin';

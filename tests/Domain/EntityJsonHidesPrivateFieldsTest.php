@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\Entity\Agent;
 use Middag\Demo\Helpdesk\Entity\Attachment;
 use Middag\Demo\Helpdesk\Entity\Comment;
 use Middag\Demo\Helpdesk\Entity\Ticket;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +29,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class EntityJsonHidesPrivateFieldsTest extends TestCase
 {
     #[Test]

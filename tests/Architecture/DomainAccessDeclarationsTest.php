@@ -25,7 +25,6 @@ use Middag\Framework\Http\Security\AccessRequirementReader;
 use Middag\Framework\Http\Security\RouteAccessReport;
 use Middag\Framework\Http\Security\RouteAccessRow;
 use Middag\Framework\Persistence\Event\ModelEvent;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +51,6 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * @internal
  */
-#[CoversNothing]
 final class DomainAccessDeclarationsTest extends TestCase
 {
     /** The public routes of the standalone target: the domain's one, then the shell's login routes. */

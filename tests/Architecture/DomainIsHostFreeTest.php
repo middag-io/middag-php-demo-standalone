@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Architecture;
 
 use FilesystemIterator;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +32,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 final class DomainIsHostFreeTest extends TestCase
 {
     #[Test]

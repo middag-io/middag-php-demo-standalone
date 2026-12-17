@@ -29,6 +29,7 @@ use Middag\Framework\Http\Attribute\Middleware;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Controller\AbstractApiController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -59,6 +60,8 @@ final class TicketApiController extends AbstractApiController
     #[Route('/api/entities/customers', name: 'api.entities.customers', methods: ['GET'])]
     public function customers(): JsonResponse
     {
+        \assert($this->request instanceof Request);
+
         $search = (string) $this->request->query->get('q', '');
 
         return $this->jsonResponse(['data' => $this->sources->resolve('helpdesk_customers', $search)]);
@@ -67,6 +70,8 @@ final class TicketApiController extends AbstractApiController
     #[Route('/api/entities/agents', name: 'api.entities.agents', methods: ['GET'])]
     public function agents(): JsonResponse
     {
+        \assert($this->request instanceof Request);
+
         $search = (string) $this->request->query->get('q', '');
 
         return $this->jsonResponse(['data' => $this->sources->resolve('helpdesk_agents', $search)]);

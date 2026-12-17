@@ -32,7 +32,6 @@ use Middag\Framework\Http\Contract\CapabilityCheckerInterface;
 use Middag\Framework\Http\Contract\CapabilityDefinitionInterface;
 use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use PhpToken;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerInterface;
 use RecursiveDirectoryIterator;
@@ -59,7 +58,6 @@ use Symfony\Contracts\Cache\CacheInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class StandaloneSecurityDefaultsTest extends DemoTestCase
 {
     protected function setUp(): void

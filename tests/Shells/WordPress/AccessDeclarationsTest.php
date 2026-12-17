@@ -20,7 +20,6 @@ use Middag\Demo\Helpdesk\Security\SuperviseCapability;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel;
 use Middag\Framework\Http\Security\RouteAccessRow;
 use Middag\WordPress\Http\Routing\WpRouteAccessReport;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +31,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 final class AccessDeclarationsTest extends TestCase
 {
     #[Test]

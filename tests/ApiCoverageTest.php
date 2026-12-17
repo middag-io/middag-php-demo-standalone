@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests;
 
 use FilesystemIterator;
 use Middag\Demo\Helpdesk\Tests\Coverage\ApiInventory;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +34,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 #[Group('api-coverage')]
 final class ApiCoverageTest extends TestCase
 {

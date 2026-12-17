@@ -176,7 +176,8 @@ final class DashboardController extends AbstractController
 
         $rows = [];
         foreach ($counts as $ymd => $count) {
-            $rows[] = ['date' => date('m-d', strtotime($ymd)), 'created' => (float) $count];
+            // $ymd is the 'Y-m-d' key built above: its last five characters are the label.
+            $rows[] = ['date' => substr((string) $ymd, 5), 'created' => (float) $count];
         }
 
         return $rows;

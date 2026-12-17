@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests\Http;
 
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -27,7 +26,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class ErrorCodesTableTest extends DemoTestCase
 {
     private const array JSON = ['HTTP_ACCEPT' => 'application/json'];

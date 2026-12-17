@@ -18,7 +18,6 @@ namespace Middag\Demo\Helpdesk\Tests\Domain;
 use Middag\Demo\Helpdesk\Shell\WordPress\Kernel as WordPressKernel;
 use Middag\Framework\Database\Schema\SchemaAttributeReader;
 use Middag\WordPress\Bus\WpFailureTable;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
@@ -39,7 +38,6 @@ use SimpleXMLElement;
  *
  * @internal
  */
-#[CoversNothing]
 final class SchemaParityTest extends TestCase
 {
     /** The logical names carry no prefix; the Moodle dialect puts the plugin's table prefix before them. */

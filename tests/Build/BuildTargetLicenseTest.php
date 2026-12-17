@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests\Build;
 
 use FilesystemIterator;
 use Middag\Demo\Build\LicenseRules;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -43,7 +42,6 @@ use ZipArchive;
  *
  * @internal
  */
-#[CoversNothing]
 #[Group('build')]
 final class BuildTargetLicenseTest extends TestCase
 {

@@ -35,7 +35,6 @@ use Middag\Framework\Kernel\Container\TestServiceContainerPass;
 use Middag\Framework\Kernel\Module\AbstractModule;
 use Middag\Framework\Persistence\Contract\EntityTypeInterface;
 use Middag\Framework\Persistence\Contract\EntityTypeRegistryInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -55,7 +54,6 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
  *
  * @internal
  */
-#[CoversNothing]
 final class DomainDiscoveryTest extends TestCase
 {
     #[Test]

@@ -24,6 +24,7 @@ use Middag\Framework\Http\Attribute\Auth;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
 use Middag\Framework\Http\Controller\AbstractController;
 use Middag\Framework\Http\Inertia\InertiaResponse;
+use Middag\Ui\Form\Contract\FormSchemaNodeInterface;
 use Middag\Ui\Form\FormHeaderNode;
 use Middag\Ui\Page\PageBuilder;
 use Middag\Ui\Region\RegionBuilder;
@@ -82,9 +83,12 @@ final class LoginController extends AbstractController
         // hand-built: the renderer emits the canonical @middag-io/react
         // FormFieldNode value objects, and middag-io/ui's RegionBuilder::formPanel wraps it.
         $rendered = $this->renderers->get(RenderTarget::Props)->render($this->form)->props;
+
         // The renderer already emits FormSchemaNodeInterface value objects; a
         // header node built from the same value objects heads the form.
-        $schema = [new FormHeaderNode('Demo operator sign-in'), ...($rendered['schema'] ?? [])];
+        /** @var list<FormSchemaNodeInterface> $renderedSchema the nodes the props renderer emits. */
+        $renderedSchema = array_values(is_array($rendered['schema'] ?? null) ? $rendered['schema'] : []);
+        $schema = [new FormHeaderNode('Demo operator sign-in'), ...$renderedSchema];
         $login = $this->generateUrl('login');
 
         $contract = PageBuilder::page('demo.login')

@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\Command\EscalateSlaCommand;
 use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Symfony\Component\Messenger\Envelope;
@@ -36,7 +35,6 @@ use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class MessengerFailureTransportTest extends DemoTestCase
 {
     #[Test]
