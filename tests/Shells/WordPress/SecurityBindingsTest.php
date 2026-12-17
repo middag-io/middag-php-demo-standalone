@@ -26,7 +26,6 @@ use Middag\WordPress\Http\WpRestKernel;
 use Middag\WordPress\Security\WpCallbackGate;
 use Middag\WordPress\Security\WpCapabilityChecker;
 use Middag\WordPress\Security\WpNonceVerifier;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -46,7 +45,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * @internal
  */
-#[CoversNothing]
 final class SecurityBindingsTest extends TestCase
 {
     #[Test]

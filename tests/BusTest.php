@@ -24,7 +24,6 @@ use Middag\Demo\Helpdesk\Schedule\SweepSlaCommand;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Bus\Attribute\RecurringCommand;
 use Middag\Framework\Bus\Command\CommandSerializer;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use Symfony\Component\Messenger\Envelope;
@@ -38,7 +37,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * @internal
  */
-#[CoversNothing]
 final class BusTest extends DemoTestCase
 {
     #[Test]

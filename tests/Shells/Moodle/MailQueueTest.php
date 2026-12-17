@@ -21,7 +21,6 @@ use Middag\Demo\Helpdesk\Command\MailNewTicketCommand;
 use Middag\Demo\Helpdesk\Event\TicketCreated;
 use Middag\Demo\Helpdesk\Shell\Moodle\Kernel;
 use Middag\Framework\Kernel\Container\EventDispatcherRegistrar;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The new-ticket mail on Moodle, as MailFailureTest proves it on the
@@ -34,7 +33,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  *
  * @internal
  */
-#[CoversNothing]
 final class MailQueueTest extends advanced_testcase
 {
     protected function setUp(): void

@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Domain;
 
 use FilesystemIterator;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -33,7 +32,6 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * @internal
  */
-#[CoversNothing]
 final class RoutePrefixTest extends TestCase
 {
     /** Path fragments that belong to a host mount, never to a domain route. */

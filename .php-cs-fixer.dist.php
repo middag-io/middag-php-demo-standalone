@@ -45,10 +45,17 @@ return (new Config())
         '@PhpCsFixer' => true,
 
         // Emit PHPUnit metadata as attributes, not doc-comments — PHPUnit 11
-        // deprecates doc-comment metadata, and `@PhpCsFixer`'s
-        // `php_unit_test_class_requires_covers` would otherwise inject a
-        // doc-comment `@coversNothing` into every test class.
+        // deprecates doc-comment metadata.
         'php_unit_attributes' => true,
+
+        // A test class without a #[CoversClass] is not a test that covers
+        // nothing. `php_unit_test_class_requires_covers`, which `@PhpCsFixer`
+        // turns on, was writing #[CoversNothing] over every test class of the
+        // demo, and PHPUnit throws away the whole coverage of a test marked
+        // that way: the measured line coverage was 1.4% instead of 92.9%. The
+        // demo states what it covers in COVERAGE.md, the @api ledger, not in a
+        // per-class attribute.
+        'php_unit_test_class_requires_covers' => false,
 
         'header_comment' => [
             'header' => $header,

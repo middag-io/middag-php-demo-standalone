@@ -20,7 +20,6 @@ use Middag\Demo\Helpdesk\Persistence\Repository\AttachmentRepository;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Framework\Filesystem\Contract\FilesystemInterface;
 use Middag\Framework\Http\Contract\AuthenticatorInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +31,6 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @internal
  */
-#[CoversNothing]
 final class AttachmentTest extends DemoTestCase
 {
     private const string CONTENTS = "line one\nline two\n";

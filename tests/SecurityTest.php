@@ -24,7 +24,6 @@ use Middag\Framework\Kernel\Bootstrap\EnvConfigResolver;
 use Middag\Framework\Security\Contract\SignatureVerifierInterface;
 use Middag\Framework\Security\Enum\SignatureEncoding;
 use Middag\Framework\Security\HmacSignatureVerifier;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Symfony\Component\HttpClient\HttpClient;
@@ -38,7 +37,6 @@ use Symfony\Component\PasswordHasher\PasswordHasherInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class SecurityTest extends DemoTestCase
 {
     /** @var null|resource */

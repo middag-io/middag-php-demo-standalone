@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace Middag\Demo\Helpdesk\Tests\Domain;
 
 use FilesystemIterator;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -31,7 +30,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 final class TranslationCatalogueTest extends TestCase
 {
     private const string ID = '/^[a-z][a-z0-9_]*$/';

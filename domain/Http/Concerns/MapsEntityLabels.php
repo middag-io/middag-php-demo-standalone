@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace Middag\Demo\Helpdesk\Http\Concerns;
 
+use Middag\Framework\Persistence\Contract\EntityInterface;
+
 /**
  * Builds an `id => display-label` map from a list of data-mapper entities.
  *
@@ -26,7 +28,7 @@ namespace Middag\Demo\Helpdesk\Http\Concerns;
 trait MapsEntityLabels
 {
     /**
-     * @param list<object> $entities
+     * @param list<EntityInterface> $entities
      *
      * @return array<int, string>
      */

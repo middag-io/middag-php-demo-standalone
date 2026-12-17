@@ -19,7 +19,6 @@ use FilesystemIterator;
 use Middag\Demo\Helpdesk\Tests\Architecture\PhpFacts;
 use Middag\Demo\Helpdesk\Tests\Architecture\ShellTable;
 use Middag\Demo\Helpdesk\Tests\Architecture\StandaloneOnly;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -38,7 +37,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 #[Group('build')]
 final class BuildTargetArtifactTest extends TestCase
 {

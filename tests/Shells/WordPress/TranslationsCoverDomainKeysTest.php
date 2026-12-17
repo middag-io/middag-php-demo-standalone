@@ -17,7 +17,6 @@ namespace Middag\Demo\Helpdesk\Tests\Shells\WordPress;
 
 use FilesystemIterator;
 use Middag\Demo\Helpdesk\Tests\Build\BuildTargetWordPressArtifactTest;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -34,7 +33,6 @@ use SplFileInfo;
  *
  * @internal
  */
-#[CoversNothing]
 final class TranslationsCoverDomainKeysTest extends TestCase
 {
     private static string $work = '';

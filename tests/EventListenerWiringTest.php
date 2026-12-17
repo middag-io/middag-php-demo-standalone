@@ -22,7 +22,6 @@ use Middag\Demo\Helpdesk\Persistence\Model\Ticket;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
 use Middag\Demo\Helpdesk\Tests\Support\Mail\MailSpyModule;
 use Middag\Demo\Helpdesk\Tests\Support\Mail\SpyMailer;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -38,7 +37,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * @internal
  */
-#[CoversNothing]
 final class EventListenerWiringTest extends DemoTestCase
 {
     #[Test]

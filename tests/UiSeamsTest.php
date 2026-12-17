@@ -28,7 +28,6 @@ use Middag\Ui\Page\PageContract;
 use Middag\Ui\Shared\Enum\Emphasis;
 use Middag\Ui\Shared\Enum\Tone;
 use Middag\Ui\Shared\ValueObject\Translatable;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
@@ -44,7 +43,6 @@ use Symfony\Component\Routing\RequestContext;
  *
  * @internal
  */
-#[CoversNothing]
 final class UiSeamsTest extends DemoTestCase
 {
     protected function setUp(): void

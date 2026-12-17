@@ -21,7 +21,6 @@ use Middag\Framework\Http\Contract\CapabilityDefinitionInterface;
 use Middag\WordPress\Security\Enum\WooCommerceCapability;
 use Middag\WordPress\Security\Enum\WpCapability;
 use Middag\WordPress\Security\WpCapabilityMap;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -37,7 +36,6 @@ use ReflectionClass;
  *
  * @internal
  */
-#[CoversNothing]
 final class CapabilityMapTest extends TestCase
 {
     /** The default grants of DEMO-002, as RoleInstaller writes them. */

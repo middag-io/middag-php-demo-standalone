@@ -22,7 +22,6 @@ use Middag\Framework\Logging\LoggerFactory;
 use Middag\Framework\Logging\NullActorResolver;
 use Middag\Framework\Logging\NullOriginResolver;
 use Middag\Framework\Logging\Redactor\DefaultSecretRedactor;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -36,7 +35,6 @@ use Symfony\Component\Filesystem\Filesystem;
  *
  * @internal
  */
-#[CoversNothing]
 final class LoggingSeamsTest extends TestCase
 {
     #[Test]

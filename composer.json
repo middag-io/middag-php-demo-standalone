@@ -92,6 +92,7 @@
       "@check:stan",
       "@check:vendor"
     ],
+    "check:composer": "@composer validate --no-check-publish --no-check-lock --strict",
     "check:vendor": "@php bin/check-vendor-ghosts.php",
     "check:lint": "find domain shells/standalone/src shells/standalone/config shells/standalone/public tests bin -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null && php -l shells/standalone/app.php > /dev/null && php -l shells/standalone/bin/console > /dev/null && php -l .php-cs-fixer.dist.php > /dev/null && php -l .php-rector.php > /dev/null",
     "check:coverage-md": [

@@ -25,7 +25,6 @@ use Middag\Framework\Http\Security\AccessOutcome;
 use Middag\Framework\Kernel\Contract\HookManagerInterface;
 use Middag\WordPress\Http\WpSurface;
 use Middag\WordPress\Security\WpCallbackGate;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use wpdb;
@@ -47,7 +46,6 @@ use wpdb;
  *
  * @internal
  */
-#[CoversNothing]
 final class TwoPluginsOneSiteTest extends TestCase
 {
     private const string FIXTURE_PING = '/wp-admin/admin.php?page=' . FixtureKernel::COMPONENT . '&route=%2Fping';

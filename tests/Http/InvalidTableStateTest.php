@@ -19,7 +19,6 @@ use Middag\Demo\Helpdesk\Http\AgentRosterQuery;
 use Middag\Demo\Helpdesk\Http\TicketQueueQuery;
 use Middag\Demo\Helpdesk\Shell\Standalone\Seed\UserSeeder;
 use Middag\Demo\Helpdesk\Tests\Support\DemoTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -35,7 +34,6 @@ use PHPUnit\Framework\Attributes\Test;
  *
  * @internal
  */
-#[CoversNothing]
 final class InvalidTableStateTest extends DemoTestCase
 {
     protected function setUp(): void

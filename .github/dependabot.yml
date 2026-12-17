@@ -17,3 +17,26 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  # The library dependencies of the demo (composer.json + composer.lock). Majors
+  # come as separate PRs; minors and patches are grouped. A version is offered
+  # only after 7 days. A bump meant to ship a release is retyped fix(deps) by
+  # hand: release-please skips chore(deps).
+  - package-ecosystem: composer
+    directories:
+      - /
+      - /shells/standalone
+      - /shells/moodle
+      - /shells/wordpress
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      composer:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore
+      include: scope

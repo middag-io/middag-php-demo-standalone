@@ -22,7 +22,6 @@ use Middag\Framework\Persistence\Model;
 use Middag\Framework\Persistence\ModelQuery;
 use Middag\Framework\Persistence\Query\QueryBuilder;
 use PhpToken;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -57,7 +56,6 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  *
  * @internal
  */
-#[CoversNothing]
 final class DomainReachesStorageThroughRepositoriesTest extends TestCase
 {
     private const string MODELS = 'Middag\Demo\Helpdesk\Persistence\Model\\';

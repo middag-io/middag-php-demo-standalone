@@ -18,6 +18,9 @@ schema can change in any release without notice; build on `middag-io/framework` 
 Hub page, with what the demo shows and how to run it:
 [docs.middag.dev — Demo Application](https://docs.middag.dev/framework/reference/demo-standalone/).
 
+Every Symfony API this application uses, and the file that uses it:
+[Works like Symfony](docs/works-like-symfony.md).
+
 ## Help and status
 
 - **Status:** maintained with the framework and ui: each

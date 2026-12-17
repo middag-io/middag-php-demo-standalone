@@ -31,7 +31,6 @@ use Middag\Framework\Kernel\Facade\FacadeSwapPass;
 use Middag\Moodle\Http\Security\MoodleAuthenticator;
 use Middag\Moodle\Http\Security\MoodleSesskeyVerifier;
 use Middag\Moodle\Security\MoodleCapabilityChecker;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use ReflectionProperty;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -48,7 +47,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * @internal
  */
-#[CoversNothing]
 final class SecurityBindingsTest extends advanced_testcase
 {
     public function testThePortsResolveToTheAdapterClassesWithNoDecorator(): void
