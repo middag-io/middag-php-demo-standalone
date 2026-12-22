@@ -16,7 +16,7 @@ jobs:
   # The reusable CI of the library family (php-library-ci of middag-io/actions),
   # pinned by commit SHA. It replaces the four php-library-check steps this
   # workflow used to call directly; the jobs it cannot express stay below as
-  # jobs of this repository and the repository's own ci-required aggregates
+  # jobs of this repository and the repository's own ci-gate aggregates
   # them, the pattern middag-php-moodle follows.
   #
   # checks: PHP 8.3 to 8.6, with the platform pin (PHP 8.3.0) kept, so the demo
@@ -309,7 +309,7 @@ jobs:
   # drive real auth + navigation + business flows in Chromium (desktop + mobile),
   # after the skip check and the core suite of DEMO-004 with its report check.
   # GitHub-hosted runners only: the repository is public, and a self-hosted
-  # runner would run the code of a pull request from a fork. Part of CI required.
+  # runner would run the code of a pull request from a fork. Part of ci-gate.
   e2e:
     name: Playwright E2E (full-stack, PHP ${{ matrix.php }})
     # DEMO-003: the license check runs before the E2E jobs.
@@ -515,7 +515,7 @@ jobs:
   # DEMO_REQUIRE_UI_DIST=1 turns a missing bundle into a failure,
   # --fail-on-skipped fails the run on any skip, and the JUnit log must hold
   # the test with no skipped, failure or error element. The testdox output
-  # names each test that ran. Part of CI required.
+  # names each test that ran. Part of ci-gate.
   license-real-ui-bundle:
     name: License of the real ui bundle
     runs-on: ubuntu-24.04
@@ -756,7 +756,7 @@ jobs:
   # a pull request only when it touches what the Moodle target is built from
   # or tested by (domain/, shells/moodle/, ui/, e2e/, the build script and
   # the license files it reads, the locks or this workflow). A job-level condition, not a paths filter on the
-  # trigger: CI required must always report.
+  # trigger: ci-gate must always report.
   moodle-e2e-changes:
     name: Moodle E2E path detection
     runs-on: ubuntu-24.04
@@ -785,7 +785,7 @@ jobs:
   # the port of its wwwroot, and driven by the same Playwright suite as the
   # standalone target (E2E_TARGET=moodle). The specs the target cannot run are
   # listed in its excludedSpecs (e2e/targets/moodle.ts) and printed by the run.
-  # Mail is off ($CFG->noemailever). Part of CI required.
+  # Mail is off ($CFG->noemailever). Part of ci-gate.
   moodle-e2e:
     name: Playwright E2E (Moodle 4.5, PHP 8.3, pgsql)
     needs: [moodle-e2e-changes, license-per-folder]
@@ -959,7 +959,7 @@ jobs:
   # from or tested by (domain/, shells/wordpress/, tests/Shells/WordPress/,
   # ui/, e2e/, the build script and the license files it reads, the locks,
   # the site script or this workflow). A job-level condition, not a paths
-  # filter on the trigger: CI required must always report.
+  # filter on the trigger: ci-gate must always report.
   wordpress-e2e-changes:
     name: WordPress E2E path detection
     runs-on: ubuntu-24.04
@@ -991,7 +991,7 @@ jobs:
   # active beside the help desk and the site also served by Apache and nginx
   # (wordpress-web-servers.sh). .github/scripts/wordpress-e2e-site.sh builds the site and
   # reports the recurring plan (wp action-scheduler action list, wp cron event
-  # list). Part of CI required.
+  # list). Part of ci-gate.
   wordpress-e2e:
     name: E2E (WordPress ${{ matrix.wordpress }}, PHP ${{ matrix.php }})
     needs: [wordpress-e2e-changes, license-per-folder]
@@ -1152,7 +1152,7 @@ jobs:
 
   # The plugin without Action Scheduler: activation stops with the adapter's
   # message, which names SweepSlaCommand (its cron expression needs Action
-  # Scheduler), and the plugin stays inactive. Part of CI required.
+  # Scheduler), and the plugin stays inactive. Part of ci-gate.
   wordpress-without-action-scheduler:
     name: WordPress activation without Action Scheduler
     needs: [wordpress-e2e-changes, license-per-folder]
@@ -1220,7 +1220,7 @@ jobs:
   # seeded supervisor signs in, with DEMO_USER_PASSWORD or, without it, with the
   # password seed:demo prints. The script fails on any line of the block it
   # does not know, so the README cannot gain a step this job does not run.
-  # Part of CI required.
+  # Part of ci-gate.
   quickstart:
     name: README quick start (${{ matrix.password }} password)
     runs-on: ubuntu-24.04
@@ -1251,31 +1251,6 @@ jobs:
         env:
           DEMO_USER_PASSWORD: ${{ matrix.password == 'chosen' && 'quickstart-ci' || '' }}
         run: bash .github/scripts/quickstart.sh README.md
-
-  # One stable check name for the branch rules: it fails if any job above
-  # failed or was cancelled, so the rules do not list each PHP version of the
-  # matrix. A skipped job does not fail it.
-  ci-required:
-    name: CI required
-    if: always()
-    needs: [ci, php-library-check-highest, php-library-check-highest-81, php-library-check-lowest, ui-check, docker-build, license-per-folder, license-real-ui-bundle, php-oss-purity-check, e2e, e2e-highest, moodle-phpunit, quickstart, moodle-e2e-changes, moodle-e2e, wordpress-e2e-changes, wordpress-e2e, wordpress-without-action-scheduler]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Fail if a CI job failed or was cancelled
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *)
-                echo "::error::a required CI job ended as ${result}"
-                exit 1
-                ;;
-            esac
-          done
 
   # The aggregated gate, under the name the organization uses. It fails when a
   # job above failed, was cancelled or was skipped. A skip is accepted only for a
